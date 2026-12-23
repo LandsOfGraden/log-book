@@ -262,6 +262,9 @@ section.class { margin-top: 26px; }
 .tray-toggle[aria-pressed="true"] { background: rgba(255,255,255,.16); border-color: var(--gold); }
 .tray-toggle[aria-pressed="true"]::before { content: "\2713  "; }
 .tray-toggle:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+/* Four or more feature buttons sit two to a row. */
+#rollFeats { flex-wrap: wrap; }
+#rollFeats .btn:first-child:nth-last-child(n+4), #rollFeats .btn:first-child:nth-last-child(n+4) ~ .btn { flex-basis: 40%; }
 .turn-acts small { display: block; font-size: 11px; color: var(--muted); }
 .w-name { font-weight: 800; font-size: 16px; overflow-wrap: anywhere; }
 .w-dice { display: flex; align-items: center; gap: 6px; color: var(--tone); font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -578,9 +581,12 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
 .cast-bank, .cast-row { justify-content: space-between; }
 .tray .res-label { color: inherit; opacity: .65; }
 .tray .step, .tray .btn.ghost { background: rgba(255,255,255,.12); border-color: transparent; color: var(--tray-fg); }
+#castBurst { width: 100%; margin-top: 8px; }
+.tray #castBurst[aria-pressed="true"] { background: var(--gold); color: #1B2B33; }
 #castTotal { display: block; font-size: 26px; white-space: nowrap; }
 .cast-spirit b { min-width: 20px; text-align: center; font-size: 18px; }
 .cast-row { padding: 3px 0; font-size: 14px; font-weight: 700; }
+.cast-hit { display: block; font-size: 12px; font-weight: 400; opacity: .8; }
 .pop-options { display: flex; flex-direction: column; gap: 8px; }
 .pop-opt {
   font: inherit; font-weight: 800; display: flex; justify-content: space-between; align-items: center; gap: 12px;
@@ -668,6 +674,7 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
           <button class="step adj" id="castMore" type="button" aria-label="Take back 1 Spirit">+</button>
         </div>
       </div>
+      <button class="btn ghost" id="castBurst" type="button" aria-pressed="false" hidden></button>
       <div id="castDone"></div>
       <div class="actions" id="again" hidden></div>
     </div>
@@ -944,6 +951,12 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
 
   /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
   var UPDATES = [
+    { version: '0.13.0', title: 'Willbender levels', notes: [
+      'Willbenders can cast Aether Blast, the first damage spell. Turn on Burst before a cast to hit a wider area.',
+      'Casting a damage spell also rolls a d20 plus half your Intelligence to hit.',
+      'Willbenders also gain seven class features between levels 2 and 18.',
+      'Use Aether Step, Aether Overload and Spell Rend from the Roller, and Twin Cast after a spell succeeds.',
+      'Tap New combat on the Roller when a fight begins to make your first spell half cost again.' ] },
     { version: '0.12.0', title: 'Install as an app', notes: [
       'Install LOG Book from your browser menu to open it from its own icon, without the browser bars.' ] },
     { version: '0.11.0', title: 'Export and import', notes: [
@@ -2041,16 +2054,23 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
         { id: 'moved', label: 'Moved', text: '+1d4 damage', damageDie: 4 }
       ] },
     /* Spells are cast in the dice tray. tn is the base Target Number (a spell without one is cast with no roll), healing marks the Healing property,
-       heal is the stat whose value is restored, effect is what happens instead, halfMax costs half of maximum Energy, and uses works as it does for features. */
+       heal is the stat whose value is restored, damage is {die, stat}, burst is an optional extra on a damage spell ({cost, die, text}), effect is what happens instead, halfMax costs half of maximum Energy, and uses works as it does for features. */
     'healing-touch': { id: 'healing-touch', name: 'Healing Touch', cost: 2, spell: true, tn: 10, healing: true, heal: 'spirit',
       text: 'Touch spell. Restore HP equal to your Spirit to an ally within 1 tile.' },
     'aethereal-wave': { id: 'aethereal-wave', name: 'Aethereal Wave', cost: 4, spell: true, healing: true,
       text: 'Remove one poison or disease from allies within a 3 tile cone.', effect: 'remove one poison or disease from allies within a 3 tile cone.' },
     'overflowing-spirit': { id: 'overflowing-spirit', name: 'Overflowing Spirit', halfMax: true, spell: true, uses: 'full rest',
-      text: 'Your healing spells heal twice as much. Lasts 1 minute.', effect: 'your healing spells heal twice as much for 1 minute.' }
+      text: 'Your healing spells heal twice as much. Lasts 1 minute.', effect: 'your healing spells heal twice as much for 1 minute.' },
+    'aether-blast': { id: 'aether-blast', name: 'Aether Blast', cost: 2, spell: true, tn: 12, damage: { die: 6, stat: 'spirit' }, burst: { cost: 2, die: 4, text: '2-tile burst' },
+      text: 'Ranged spell. Deal 1d6 + Spirit damage. Spend 2 more Energy to deal +1d4 damage in a 2-tile burst.' }
   };
   var TN_MIN = 5;
-  function techCost(t) { return t.halfMax ? Math.floor(derivedOf(C).energy / 2) : t.cost; }
+  function halfEnergy() { return Math.floor(derivedOf(C).energy / 2); }
+  /* Spirit Efficiency halves the first spell of each combat. */
+  function halfCost(t) { return !!t.spell && hasFeature('spirit-efficiency') && !C.used['spirit-efficiency']; }
+  function techCost(t, burst) { var n = (t.halfMax ? halfEnergy() : t.cost) + (burst ? t.burst.cost : 0); return halfCost(t) ? Math.floor(n / 2) : n; }
+  /* When a used feature or spell comes back. */
+  function regainText(uses) { return 'Regain it ' + (uses === 'combat' ? 'in your next combat.' : uses === 'rest' ? 'on a rest.' : 'on a full rest.'); }
   /* A spell's properties and limits, such as " · Healing · TN 8". */
   function spellTags(t, tn) { return (t.healing ? ' \u00B7 Healing' : '') + (t.tn ? ' \u00B7 TN ' + tn : '') + (t.uses ? ' \u00B7 Once per ' + t.uses : ''); }
   /* Intelligence lowers a spell's Target Number. */
@@ -2068,8 +2088,8 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
   PCLASSES[0].techniques = [{ id: 'aether-slam', level: 1 }];
   PCLASSES[1].techniques = [{ id: 'aether-strike', level: 1 }];
   PCLASSES[2].techniques = [{ id: 'healing-touch', level: 1 }, { id: 'aethereal-wave', level: 6 }, { id: 'overflowing-spirit', level: 12 }];
-  /* Class features, unlocked by level. Optional fields: at (always-on AT), acc (always-on accuracy), cost ({ap} or {up}), free (used on your turn at no cost, with a button on the Roller), uses ('rest', 'day' or 'full rest', one use each),
-     auto (triggers by itself), stat (shows the damage that stat blocks), anytime (free, and usable outside your turn), morale (heals Spirit x Morale Level), modes (choices when used). Uses are saved by id, so keep ids stable. */
+  /* Class features, unlocked by level. Optional fields: at (always-on AT), acc (always-on accuracy), cost ({ap} or {up}), free (used on your turn at no cost, with a button on the Roller), uses ('combat', 'rest', 'day' or 'full rest', one use each),
+     energy ('half' spends half of maximum Energy), auto (triggers by itself), stat (shows the damage that stat blocks), anytime (free, and usable outside your turn), morale (heals Spirit x Morale Level), modes (choices when used). Uses are saved by id, so keep ids stable. */
   PCLASSES.forEach(function (c) { c.features = []; });
   PCLASSES[0].features = [
     { id: 'bulwark-training', name: 'Bulwark Training', level: 2, kind: 'Always on', at: 1, text: 'Gain +1 AT.' },
@@ -2101,8 +2121,18 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
       text: 'Prevent all damage dealt to allies within range this turn, or heal all wounds on targets within range. The range is your Movement.',
       modes: [{ label: 'Prevent damage', text: 'prevent all damage dealt to allies within ' }, { label: 'Heal wounds', text: 'heal all wounds on targets within ' }] }
   ];
+  PCLASSES[3].techniques = [{ id: 'aether-blast', level: 1 }];
+  PCLASSES[3].features = [
+    { id: 'spirit-efficiency', name: 'Spirit Efficiency', level: 2, kind: 'Automatic', auto: true, uses: 'combat', text: 'The first spell you cast each combat costs half the Energy.' },
+    { id: 'primed-stance', name: 'Primed Stance', level: 3, kind: 'Always on', text: 'Your spells deal additional damage equal to your Intelligence.' },
+    { id: 'aether-step', name: 'Aether Step', level: 6, kind: 'Free', free: true, uses: 'rest', text: 'Once per rest, teleport a number of tiles equal to half your Movement.' },
+    { id: 'aether-overload', name: 'Aether Overload', level: 9, kind: 'Free', free: true, uses: 'rest', energy: 'half', text: 'Once per rest, double the damage or healing of the spells you cast this turn.' },
+    { id: 'spell-rend', name: 'Spell Rend', level: 12, kind: 'Free', free: true, uses: 'rest', text: 'Once per rest, reduce an enemy\u2019s AT and DT by 1d4. The reduction shrinks by 1 each round.' },
+    { id: 'twin-cast', name: 'Twin Cast', level: 15, kind: 'Choose after casting', uses: 'rest', text: 'Once per rest, after you cast a spell successfully, double its outcome as if you had cast it twice.' },
+    { id: 'absolute-conduit', name: 'Absolute Conduit', level: 18, kind: 'Always on', text: 'While you have no wounds, your spells cannot be countered or disrupted.' }
+  ];
   /* Features that stay active for a while, and the field in C.turn that tracks each one. */
-  var TIMED = { 'fortified-stance': 'stance', 'defensive-surge': 'surge', 'evasive-step': 'evade', 'unseen-predator': 'hidden', 'protective-grace': 'grace' };
+  var TIMED = { 'aether-overload': 'overload', 'spell-rend': 'rend', 'fortified-stance': 'stance', 'defensive-surge': 'surge', 'evasive-step': 'evade', 'unseen-predator': 'hidden', 'protective-grace': 'grace' };
   /* Dropping to 0 Health gives one Wound, rolled on the table for how many you then have. Wound ids are saved, so keep them stable.
      Effects: at, dt, acc (attack rolls), all (every stat), move (tiles), half (halve movement), moveMax, dmgDie (taken off weapon damage).
      options is a second result, rolled unless choose is set. A mainhand or offhand option makes that hand unusable, and a stat option takes 1 off that stat. */
@@ -2163,7 +2193,8 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
   function plus(label, n) { return (n < 0 ? ' \u2212 ' : ' + ') + (label ? label + ' ' : '') + Math.abs(n); }
   /* Each turn gives 2 Action Points and 1 Utility Point. A reaction spends the Utility Point. */
   var TURN_AP = 2, TURN_UP = 1, SURGE_AT = 2, EVADE = 1, GRACE = 1;
-  /* stance and grace count the ends of your turn left before Fortified Stance and Protective Grace stop. overflow is Overflowing Spirit. */
+  /* stance and grace count the ends of your turn left before Fortified Stance and Protective Grace stop. overflow is Overflowing Spirit.
+     overload is Aether Overload, and rend is how far Spell Rend lowers the enemy's AT and DT. */
   function normTurn(t) {
     t = t && typeof t === 'object' ? t : {};
     return {
@@ -2175,7 +2206,9 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
       evade: t.evade === true,
       hidden: t.hidden === true,
       grace: Math.min(2, clampInt(t.grace)),
-      overflow: t.overflow === true
+      overflow: t.overflow === true,
+      overload: t.overload === true,
+      rend: Math.min(4, clampInt(t.rend))
     };
   }
   var PCLASS_BY_ID = {};
@@ -3516,6 +3549,7 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
       t.ap = 0;
       if (t.stance && --t.stance === 0) ended.push('Fortified Stance');
       if (t.grace && --t.grace === 0) ended.push('Protective Grace');
+      if (t.overload) { t.overload = false; ended.push('Aether Overload'); }
     } else {
       t.active = true;
       t.ap = TURN_AP;
@@ -3524,10 +3558,11 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
       C.wounds.forEach(function (w) { w.ready = false; });
       if (t.surge) { t.surge = false; ended.push('Defensive Surge'); }
       if (t.evade) { t.evade = false; ended.push('Evasive Step'); }
+      if (t.rend && --t.rend === 0) ended.push('Spell Rend');
     }
     persist();
     refreshCombat();
-    var msg = ended.length ? ended.join(' and ') + ' ended.' : '';
+    var msg = ended.length ? ended.join(' and ') + ' ended.' : (t.active && t.rend ? 'Spell Rend: the enemy now has \u2212' + t.rend + ' AT and DT.' : '');
     showNote('featMsg', msg);
     turnNote(msg);
     techNote('');
@@ -3549,14 +3584,24 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
       return;
     }
     if (f.free && !f.anytime && !t.active) { showNote('featMsg', 'Start your turn to use ' + f.name + '.'); return; }
+    if (f.energy && currentEnergy() < halfEnergy()) {
+      var poor = 'Not enough Energy for ' + f.name + '. It costs ' + halfEnergy() + ' and you have ' + currentEnergy() + '.';
+      showNote('featMsg', poor); turnNote(poor);
+      return;
+    }
     if (f.cost) t[k] -= f.cost[k];
+    if (f.energy) changeEnergy(halfEnergy());
     if (f.uses) C.used[f.id] = true;
     /* Used on your own turn, "next turn" is the one after this. */
     if (f.id === 'fortified-stance') t.stance = t.active ? 2 : 1;
+    else if (f.id === 'spell-rend') t.rend = rand(4);
     else if (TIMED[f.id]) t[TIMED[f.id]] = true;
     persist();
     refreshCombat();
-    var tiles = derivedOf(C).movement, msg = f.id === 'evasive-step' ? 'Evasive Step: move 1 tile. +1 AT and DT until your next turn starts.'
+    var tiles = derivedOf(C).movement, step = Math.floor(tiles / 2), msg = f.id === 'aether-step' ? 'Aether Step: teleport up to ' + step + (step === 1 ? ' tile.' : ' tiles.')
+      : f.id === 'aether-overload' ? 'Aether Overload: ' + halfEnergy() + ' Energy spent. Your spells do double damage or healing this turn.'
+      : f.id === 'spell-rend' ? 'Spell Rend: rolled ' + t.rend + '. The enemy has \u2212' + t.rend + ' AT and DT, shrinking by 1 each time your turn starts.'
+      : f.id === 'evasive-step' ? 'Evasive Step: move 1 tile. +1 AT and DT until your next turn starts.'
       : f.id === 'tactical-shift' ? 'Tactical Shift: move up to ' + tiles + ' tiles for no AP.'
       : f.id === 'unseen-predator' ? 'Unseen Predator: you are invisible until you are detected.'
       : f.morale ? 'Rallying Light: allies within 6 tiles heal ' + rallyHeal() + ' HP.' + (hasFeature('protective-grace') ? ' ' + GRACE_TEXT : '')
@@ -3569,6 +3614,8 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
   function rallyHeal() { return Math.max(0, statOf('spirit')) * (C.morale || 0); }
 
   function featureNow(f) {
+    if (f.id === 'aether-overload' && C.turn.overload) return 'Active until the end of this turn: your spells do double damage or healing.';
+    if (f.id === 'spell-rend' && C.turn.rend) return 'The enemy has \u2212' + C.turn.rend + ' AT and DT. This shrinks by 1 when your turn starts.';
     if (f.id === 'protective-grace' && C.turn.grace) return 'You have +1 AT and DT, and +1 to checks, until the end of ' + (C.turn.active && C.turn.grace === 1 ? 'this turn.' : 'your next turn.');
     if (f.id === 'fortified-stance' && C.turn.stance) return C.turn.stance === 2 ? 'Active until the end of your next turn.' : (C.turn.active ? 'Active until the end of this turn.' : 'Active until the end of your next turn.');
     if ((f.id === 'defensive-surge' && C.turn.surge) || (f.id === 'evasive-step' && C.turn.evade)) return 'Active until the start of your next turn.';
@@ -3578,7 +3625,7 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
 
   /* A feature's kind, cost and limit, such as "Reaction · 1 UP · Once per rest". */
   function featMeta(f) {
-    return [f.kind, f.cost ? (f.cost.ap ? f.cost.ap + ' AP' : f.cost.up + ' UP') : '', f.uses ? 'Once per ' + f.uses : ''].filter(Boolean).join(' \u00B7 ');
+    return [f.kind, f.cost ? (f.cost.ap ? f.cost.ap + ' AP' : f.cost.up + ' UP') : '', f.energy ? 'Half of max Energy' : '', f.uses ? 'Once per ' + f.uses : ''].filter(Boolean).join(' \u00B7 ');
   }
 
   function renderFeatures() {
@@ -3593,8 +3640,10 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
       box.appendChild(el('span', 'tech-text', f.text));
       if (f.stat) box.appendChild(el('span', 'feat-now', 'Reduces damage by ' + Math.max(0, statOf(f.stat)) + '.'));
       if (f.morale) box.appendChild(moraleRow());
+      if (f.id === 'primed-stance') box.appendChild(el('span', 'feat-now', 'Spell damage: ' + (statOf('intelligence') < 0 ? '' : '+') + num(statOf('intelligence')) + '.'));
+      if (f.id === 'absolute-conduit') box.appendChild(el('span', 'feat-now', C.wounds.length ? 'Off while you have a wound.' : 'Active: you have no wounds.'));
       if (now) box.appendChild(el('span', 'feat-now', now));
-      else if (spent) box.appendChild(el('span', 'feat-now', 'Used. Regain it on ' + (f.uses === 'rest' ? 'a rest.' : 'a full rest.')));
+      else if (spent) box.appendChild(el('span', 'feat-now', 'Used. ' + regainText(f.uses)));
       var acts = el('div', 'feat-acts');
       function act(label, cls, fn) { var b = el('button', cls, label); b.type = 'button'; b.setAttribute('aria-label', label + ': ' + f.name); b.addEventListener('click', fn); acts.appendChild(b); }
       if (now) act(f.id === 'unseen-predator' ? 'Detected' : 'End early', 'btn ghost', function () {
@@ -3602,7 +3651,7 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
         persist(); refreshCombat();
       });
       if ((f.cost || f.free) && !now && !spent) (f.modes || [null]).forEach(function (m) { act(m ? m.label : 'Use', 'btn', function () { useFeature(f, m); }); });
-      if (spent) act('Regain use', 'btn ghost', function () { delete C.used[f.id]; persist(); renderFeatures(); });
+      if (spent) act(f.uses === 'combat' ? 'New combat' : 'Regain use', 'btn ghost', function () { regainUse(f); });
       if (acts.firstChild) box.appendChild(acts);
       host.appendChild(box);
     });
@@ -3620,12 +3669,29 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
       });
       quick.appendChild(b);
     }); });
+    /* Once per combat features come back when the player says a new fight has begun. */
+    have.filter(function (f) { return f.uses === 'combat'; }).forEach(function (f) {
+      var b = el('button', 'btn ghost', 'New combat');
+      b.type = 'button';
+      b.appendChild(el('small', null, C.used[f.id] ? f.name + ' used' : f.name + ' ready'));
+      b.disabled = !C.used[f.id];
+      b.addEventListener('click', function () { regainUse(f); turnNote('New combat: ' + f.name + ' is ready.'); });
+      quick.appendChild(b);
+    });
     quick.hidden = !quick.firstChild;
     var later = (pc ? pc.techniques : []).filter(function (x) { return x.level > (C.level || 1); }).map(function (x) { return { level: x.level, name: TECHNIQUES[x.id].name, text: TECHNIQUES[x.id].text }; })
       .concat(all.filter(function (f) { return have.indexOf(f) < 0; })).sort(function (a, b) { return a.level - b.level; }), dl = $('featLaterList');
     $('featLater').hidden = !later.length;
     dl.innerHTML = '';
     later.forEach(function (f) { dl.appendChild(el('dt', null, 'Level ' + f.level)); dl.appendChild(el('dd', null, f.name + ': ' + f.text)); });
+  }
+
+  function regainUse(f) {
+    delete C.used[f.id];
+    persist();
+    renderFeatures();
+    buildTechniques();
+    if (casting) renderCast();
   }
 
   /* Morale Level, set by hand until morale has rules of its own. */
@@ -3648,7 +3714,7 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
   /* A rest (1 hour) brings back once per rest features. A full rest (8 hours) also starts a new day and restores Health and Energy.
      Either one outlasts the fight, so timed effects, the turn and the dodge lock reset. Wounds stay. */
   function takeRest(full) {
-    featuresOf(C).forEach(function (f) { if (full || f.uses === 'rest') delete C.used[f.id]; });
+    featuresOf(C).forEach(function (f) { if (full || f.uses === 'rest' || f.uses === 'combat') delete C.used[f.id]; });
     techniquesOf(C).forEach(function (t) { if (full || t.uses === 'rest') delete C.used[t.id]; });
     if (full) C.lost = { health: 0, energy: 0 };
     C.turn = normTurn(null);
@@ -3913,6 +3979,7 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
     resRefs.movement.val.classList.toggle('hurt', !!slowed);
     halfBtn.hidden = !C.turn.stance;
     renderWounds();
+    if (hasFeature('absolute-conduit')) renderFeatures();
   }
 
   function buildSheet() {
@@ -4178,6 +4245,7 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
   /* Takes the spell out of the tray. */
   function endCast() {
     casting = null;
+    $('castBurst').hidden = true;
     $('castBank').hidden = true;
     $('castDone').innerHTML = '';
     updateUndoBtn();
@@ -4192,7 +4260,7 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
   function castBlock() {
     var hands = woundMods(C).hands;
     if (castItem().dice.bothHands && (hands.mainhand || hands.offhand || (slotEntry(C, 'mainhand') && slotEntry(C, 'offhand')))) return 'The ' + castItem().name + ' needs both hands to cast. Your other hand has to be empty and uninjured.';
-    if (casting.t.uses && C.used[casting.t.id]) return casting.casts ? '' : casting.t.name + ' is used. Regain it on ' + (casting.t.uses === 'rest' ? 'a rest.' : 'a full rest.');
+    if (casting.t.uses && C.used[casting.t.id]) return casting.casts ? '' : casting.t.name + ' is used. ' + regainText(casting.t.uses);
     if (currentEnergy() < techCost(casting.t)) return 'Not enough Energy. ' + casting.t.name + ' costs ' + techCost(casting.t) + ' and you have ' + currentEnergy() + '.';
     return actionBlock('spell');
   }
@@ -4201,7 +4269,7 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
   function renderNoRoll() {
     var t = casting.t, go = $('castGo'), why = castBlock(), done = !!(t.uses && C.used[t.id]);
     subEl.textContent = castItem().name + ' \u00B7 ' + techCost(t) + ' Energy' + (t.uses ? ' \u00B7 Once per ' + t.uses : '');
-    $('castBank').hidden = true;
+    $('castBank').hidden = $('castBurst').hidden = true;
     $('castFinish').hidden = true;
     diceEl.innerHTML = '';
     go.hidden = done && casting.casts > 0;
@@ -4218,6 +4286,7 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
     changeEnergy(cost);
     casting.casts++;
     if (t.uses) C.used[t.id] = true;
+    if (halfCost(t)) C.used['spirit-efficiency'] = true;
     if (t.id === 'overflowing-spirit') C.turn.overflow = true;
     persist();
     logCast('Cast', [], '', cost + ' Energy \u00B7 ' + t.effect);
@@ -4230,20 +4299,36 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
     buildTechniques();
     renderCast();
   }
+  /* A damage spell's roll to hit: d20 + half of Intelligence, compared with the target's AT. Meeting the AT hits. */
+  function rollSpellHit() {
+    var d = rand(20), half = Math.floor(statOf('intelligence') / 2), acc = woundMods(C).acc, n = d + half + acc;
+    return { n: n, text: 'd20 (' + d + ')' + plus('half Int', half) + (acc ? plus('Wounds', acc) : '') + ' = ' + n };
+  }
+  /* What a damage spell deals, with every feature that adds to it. */
+  function rollSpellDamage(t, burst) {
+    var d = rand(t.damage.die), st = statOf(t.damage.stat), n = d + st, text = '1d' + t.damage.die + ' (' + d + ')' + plus(STAT_NAME[t.damage.stat], st);
+    if (hasFeature('primed-stance')) { var int = statOf('intelligence'); n += int; text += plus('Int', int); }
+    if (burst) { var b = rand(t.burst.die); n += b; text += ' + 1d' + t.burst.die + ' (' + b + ')'; }
+    n = Math.max(0, n);
+    if (C.turn.overload) { n *= 2; text = '(' + text + ') \u00D7 2'; }
+    return { n: n, text: text + ' = ' + n };
+  }
   /* What a healing spell restores, with every feature that adds to it. */
   function rollHeal(t) {
     var base = Math.max(0, statOf(t.heal)), n = base, text = '';
     if (t.healing && hasFeature('restorative-practices')) { var d = rand(4); n += d; text = STAT_NAME[t.heal] + ' ' + base + ' + 1d4 (' + d + ')'; }
-    if (t.healing && C.turn.overflow) { text = (text ? '(' + text + ')' : STAT_NAME[t.heal] + ' ' + base) + ' \u00D7 2'; n *= 2; }
+    var times = (t.healing && C.turn.overflow ? 2 : 1) * (C.turn.overload ? 2 : 1);
+    if (times > 1) { text = (text ? '(' + text + ')' : STAT_NAME[t.heal] + ' ' + base) + ' \u00D7 ' + times; n *= times; }
     return { n: n, text: text ? text + ' = ' + n : '' };
   }
 
   function renderCast() {
     if (!C.equipped.some(function (e) { return e.uid === casting.uid; })) return;
     if (!casting.t.tn) { renderNoRoll(); return; }
-    var t = casting.t, tn = spellTN(t), int = statOf('intelligence'), it = castItem(), open = casting.open, go = $('castGo'), fin = $('castFinish');
-    subEl.textContent = it.name + ' ' + it.dice.n + 'd' + it.dice.s + ' \u00B7 TN ' + tn + ' \u00B7 ' + t.cost + ' Energy';
+    var t = casting.t, cost = techCost(t), tn = spellTN(t), int = statOf('intelligence'), it = castItem(), open = casting.open, go = $('castGo'), fin = $('castFinish');
+    subEl.textContent = it.name + ' ' + it.dice.n + 'd' + it.dice.s + ' \u00B7 TN ' + tn + ' \u00B7 ' + cost + ' Energy' + (halfCost(t) ? ' (half cost)' : '');
     $('castBank').hidden = !open;
+    $('castBurst').hidden = !(open && t.burst);
     if (casting.dice) casting.dice.forEach(function (d) {
       d.el.setAttribute('aria-pressed', d.state === 'bank' ? 'true' : 'false');
       d.el.classList.toggle('used', d.state === 'used');
@@ -4260,14 +4345,22 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
       calcEl.textContent = [casting.dice ? casting.msg : (why ? '' : ready), why].filter(Boolean).join(' ');
       return;
     }
-    var sum = sumOf(diceIn('bank')), poor = currentEnergy() < t.cost;
+    var sum = sumOf(diceIn('bank')), poor = currentEnergy() < cost;
+    if (t.burst) {
+      var bb = $('castBurst'), afford = currentEnergy() >= techCost(t, true);
+      if (!afford) casting.burst = false;
+      if (casting.burst) cost = techCost(t, true);
+      bb.disabled = !afford;
+      bb.setAttribute('aria-pressed', casting.burst ? 'true' : 'false');
+      bb.textContent = 'Burst: +1d' + t.burst.die + ' in a ' + t.burst.text + ' (+' + (techCost(t, true) - techCost(t)) + ' Energy)';
+    }
     casting.spirit = Math.min(casting.spirit, Math.max(0, sum - tn), spiritLeft());
     var total = sum - casting.spirit;
     $('castTotal').textContent = total + ' / ' + tn;
     $('castSpirit').textContent = spiritLeft() - casting.spirit;
     $('castLess').disabled = total <= tn || casting.spirit >= spiritLeft();
     $('castMore').disabled = casting.spirit < 1;
-    go.textContent = total < tn ? 'Cast' : 'Cast (' + (total === tn ? t.cost - 1 : t.cost) + ' Energy)';
+    go.textContent = total < tn ? 'Cast' : 'Cast (' + (total === tn ? Math.max(0, cost - 1) : cost) + ' Energy)';
     go.disabled = total < tn || poor;
     /* A roll that can still cast has to be used at least once. */
     fin.hidden = !(casting.casts || poor || sumOf(diceIn('free')) + sum < tn);
@@ -4307,7 +4400,7 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
       d.state = 'free'; d.el = b; d.die = die;
       diceEl.appendChild(b);
     });
-    casting.dice = dice; casting.casts = 0; casting.spirit = 0; casting.msg = ''; casting.rolling = true;
+    casting.dice = dice; casting.casts = 0; casting.spirit = 0; casting.burst = false; casting.msg = ''; casting.rolling = true;
     renderCast();
     playRattle(0.6);
     timers.push(setInterval(function () {
@@ -4323,10 +4416,14 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
       /* Spirit only lowers a total, so a roll below the Target Number can never be saved. */
       var total = sumOf(dice), tn = spellTN(casting.t);
       if (total < tn) {
-        changeEnergy(casting.t.cost);
-        logCast('Fail', dice, total, dice.map(function (d) { return d.v; }).join(' + ') + ' = ' + total + ' vs TN ' + tn + ' \u00B7 ' + casting.t.cost + ' Energy');
+        var lost = techCost(casting.t);
+        if (halfCost(casting.t)) C.used['spirit-efficiency'] = true;
+        changeEnergy(lost);
+        renderFeatures();
+        buildTechniques();
+        logCast('Fail', dice, total, dice.map(function (d) { return d.v; }).join(' + ') + ' = ' + total + ' vs TN ' + tn + ' \u00B7 ' + lost + ' Energy');
         casting.open = false;
-        casting.msg = 'All your dice add up to ' + total + ', below ' + tn + '. The spell does not cast and ' + casting.t.cost + ' Energy is spent.';
+        casting.msg = 'All your dice add up to ' + total + ', below ' + tn + '. The spell does not cast and ' + lost + ' Energy is spent.';
       }
       renderCast();
     }, 600));
@@ -4334,35 +4431,63 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
 
   function castSpell() {
     var t = casting.t, tn = spellTN(t), dice = diceIn('bank'), sum = sumOf(dice), total = sum - casting.spirit;
-    if (total < tn || currentEnergy() < t.cost) return;
-    var exact = total === tn, cost = t.cost - (exact ? 1 : 0), healed = rollHeal(t), heal = healed.n, grace = hasFeature('protective-grace');
+    var burst = !!casting.burst, full = techCost(t, burst);
+    if (total < tn || currentEnergy() < full) return;
+    var exact = total === tn, cost = Math.max(0, full - (exact ? 1 : 0)), grace = !t.damage && hasFeature('protective-grace');
+    var done = t.damage ? rollSpellDamage(t, burst) : rollHeal(t), heal = done.n;
+    var hit = t.damage ? rollSpellHit() : null;
+    var does = t.damage ? 'deals ' + done.n + ' damage' + (burst ? ' in a ' + t.burst.text : '') : 'heals ' + done.n + ' HP';
     C.spiritUsed = (C.spiritUsed || 0) + casting.spirit;
+    if (halfCost(t)) C.used['spirit-efficiency'] = true;
     changeEnergy(cost);
-    logCast(exact ? 'Exact match' : 'Cast', dice, total, dice.map(function (d) { return d.v; }).join(' + ') + (casting.spirit ? plus('Spirit', -casting.spirit) : '') + ' = ' + total + ' vs TN ' + tn + ' \u00B7 ' + cost + ' Energy \u00B7 heals ' + (healed.text || heal));
+    renderFeatures();
+    buildTechniques();
+    logCast(exact ? 'Exact match' : 'Cast', dice, total, dice.map(function (d) { return d.v; }).join(' + ') + (casting.spirit ? plus('Spirit', -casting.spirit) : '') + ' = ' + total + ' vs TN ' + tn + ' \u00B7 ' + cost + ' Energy \u00B7 ' + (hit ? 'to hit ' + hit.text + ' \u00B7 ' : '') + (t.damage ? 'deals ' : 'heals ') + (done.text || done.n) + (burst ? ' in a ' + t.burst.text : ''));
     dice.forEach(function (d) { d.state = 'used'; });
     casting.spirit = 0;
+    casting.burst = false;
     casting.casts++;
-    var row = el('div', 'cast-row'), me = el('button', 'btn ghost', 'Heal me');
-    row.appendChild(el('span', null, 'Cast ' + casting.casts + (exact ? ' (exact)' : '') + ': heals ' + heal + ' HP' + (healed.text ? '. ' + healed.text + '.' : '') + (grace ? (healed.text ? ' ' : '. ') + GRACE_TEXT : '')));
-    me.type = 'button';
-    me.addEventListener('click', function () {
-      var max = maxOf('health');
-      C.lost.health = Math.max(0, Math.min(max, C.lost.health || 0) - heal);
-      if (grace) C.turn.grace = C.turn.active ? 2 : 1;
-      persist();
-      refreshCombat();
-
-      row.replaceChild(el('span', null, 'You: ' + (max - C.lost.health) + ' / ' + max + ' HP'), me);
-    });
-    row.appendChild(me);
+    function doneRow(text) {
+      var row = el('div', 'cast-row'), me = el('button', 'btn ghost', 'Heal me');
+      row.appendChild(el('span', null, text));
+      if (t.damage) return row;
+      me.type = 'button';
+      me.addEventListener('click', function () {
+        var max = maxOf('health');
+        C.lost.health = Math.max(0, Math.min(max, C.lost.health || 0) - heal);
+        if (grace) C.turn.grace = C.turn.active ? 2 : 1;
+        persist();
+        refreshCombat();
+        row.replaceChild(el('span', null, 'You: ' + (max - C.lost.health) + ' / ' + max + ' HP'), me);
+      });
+      row.appendChild(me);
+      return row;
+    }
+    var row = doneRow('Cast ' + casting.casts + (exact ? ' (exact)' : '') + ': ' + (hit ? hit.n + ' to hit, ' : '') + does + (done.text ? '. ' + done.text + '.' : '') + (grace ? (done.text ? ' ' : '. ') + GRACE_TEXT : ''));
+    if (hit) row.firstChild.appendChild(el('small', 'cast-hit', 'To hit: ' + hit.text + '. Hits AT ' + hit.n + ' or lower. A target with DT can roll to dodge and must beat ' + hit.n + '.'));
     $('castDone').appendChild(row);
+    /* Twin Cast repeats one successful spell's outcome. Its button goes from every cast once it is used. */
+    if (hasFeature('twin-cast') && !C.used['twin-cast']) {
+      var twin = el('button', 'btn ghost twin', 'Twin Cast'), nth = casting.casts;
+      twin.type = 'button';
+      twin.addEventListener('click', function () {
+        C.used['twin-cast'] = true;
+        persist();
+        renderFeatures();
+        row.parentNode.insertBefore(doneRow('Twin Cast of cast ' + nth + ': ' + does + ' again.'), row.nextSibling);
+        Array.prototype.forEach.call($('castDone').querySelectorAll('.twin'), function (b) { b.remove(); });
+        logCast('Twin Cast', [], '', does + ' again');
+      });
+      row.appendChild(twin);
+    }
     playLand(); buzz(20);
     turnNote('');
     if (sumOf(diceIn('free')) < tn) { casting.open = false; casting.msg = diceIn('free').length ? 'Your remaining dice cannot reach ' + tn + '.' : 'Spell finished.'; }
-    else if (currentEnergy() < t.cost) casting.open = false;
+    else if (currentEnergy() < techCost(t)) casting.open = false;
     renderCast();
   }
 
+  $('castBurst').addEventListener('click', function () { casting.burst = !casting.burst; renderCast(); });
   $('castLess').addEventListener('click', function () { casting.spirit++; renderCast(); });
   $('castMore').addEventListener('click', function () { casting.spirit--; renderCast(); });
 
@@ -4379,7 +4504,7 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
       b.appendChild(el('span', 'tech-meta', techCost(t) + ' Energy \u00B7 ' + (t.spell ? 'Spell' + spellTags(t, t.tn ? spellTN(t) : 0) : (t.strike ? 'Standard strike' : 'Technique')) + (t.save ? ' \u00B7 DC ' + techDC(t) : '')));
       b.appendChild(el('span', 'tech-text', t.text));
       var lit = t.id === 'overflowing-spirit' && C.turn.overflow, spent = !!(t.uses && C.used[t.id]);
-      if (lit || spent) b.appendChild(el('span', 'feat-now', lit ? 'Active: your healing spells heal twice as much.' : 'Used. Regain it on ' + (t.uses === 'rest' ? 'a rest.' : 'a full rest.')));
+      if (lit || spent) b.appendChild(el('span', 'feat-now', lit ? 'Active: your healing spells heal twice as much.' : 'Used. ' + regainText(t.uses)));
       b.classList.toggle('on', lit);
       var pick = el('div', 'tech-pick');
       pick.hidden = true;
