@@ -1,0 +1,83 @@
+/* The roadmap, and what is new in each version. The newest version here is the app version. */
+
+/* What's being worked on, shown as a numbered list on the main menu: [title, description]. */
+var ROADMAP = [
+  ['All basic classes', 'Vanguard, Skirmisher, Willshaper and Willbender.'],
+  ['Cantrips', 'Conservative energy spells.'],
+  ['Combat spells', 'Less conservative and more BANG... BOOM.'],
+  ['Support spells', 'Less conservative and more helpful and handy.'],
+  ['Expanded items list', 'More armor options, including helms, gloves, boots, trinkets, shields and more.'],
+  ['Affinity system', 'Characters gain an inherent affinity, such as fire/ice or time/decay. These develop into affinity classes that grant bonuses at levels 4, 5, 7, 8, 10, 11, 13, 14, 16, 17, 19 and 20. For example, a Vanguard of the Pyre and a Willshaper of the Pyre both have a fire affinity class.']
+];
+
+/* What's new, newest first. The top entry's version is the app version shown on the main menu. */
+var UPDATES = [
+  { version: '0.13.1', title: 'Tidier code', notes: [
+    'The code is now split into smaller files. Nothing about how the app works has changed.' ] },
+  { version: '0.13.0', title: 'Willbender levels', notes: [
+    'Willbenders can cast Aether Blast, the first damage spell. Turn on Burst before a cast to hit a wider area.',
+    'Casting a damage spell also rolls a d20 plus half your Intelligence to hit.',
+    'Willbenders also gain seven class features between levels 2 and 18.',
+    'Use Aether Step, Aether Overload and Spell Rend from the Roller, and Twin Cast after a spell succeeds.',
+    'Tap New combat on the Roller when a fight begins to make your first spell half cost again.' ] },
+  { version: '0.12.0', title: 'Install as an app', notes: [
+    'Install LOG Book from your browser menu to open it from its own icon, without the browser bars.' ] },
+  { version: '0.11.0', title: 'Export and import', notes: [
+    'Back up your characters, or move them to another device, as a file or a code.',
+    'Find Export or import in your character list, or Import a character on the main menu if you have none.' ] },
+  { version: '0.10.1', title: 'Swipe fix', notes: [
+    'Swiping quickly between the Roller, Character and Items pages no longer freezes the app.' ] },
+  { version: '0.10.0', title: 'Willshaper levels', notes: [
+    'Willshapers gain five class features and two new spells between levels 2 and 18.',
+    'Restorative Practices, Protective Grace and Overflowing Spirit apply when you cast a healing spell.',
+    'Set your Morale Level under Rallying Light to see how much it heals.' ] },
+  { version: '0.9.0', title: 'Roadmap', notes: [
+    'The main menu now has a roadmap of the features being worked on.' ] },
+  { version: '0.8.1', title: 'Shorter updates list', notes: [
+    'The main menu now shows only the newest update. Tap View more changes to see the rest.' ] },
+  { version: '0.8.0', title: 'Skirmisher features', notes: [
+    'Skirmishers gain seven class features between levels 2 and 18.',
+    'Choose Flanking or Ambush in the dice tray when they apply to an attack.',
+    'Use Evasive Step, Tactical Shift and Unseen Predator from the Roller.' ] },
+  { version: '0.7.1', title: 'Casting order', notes: [
+    'Tapping an implement now asks you to select a spell first.',
+    'Spells are now rolled, banked and cast in the dice tray instead of a pop-up window.',
+    'The Spirit pool counts down as you spend it.',
+    'The Battle sword is now the Katana.' ] },
+  { version: '0.7.0', title: 'Actions cost points', notes: [
+    'Attacks and spells now spend Action Points, and stop when you run out.',
+    'Attacking outside your turn is an opportunity attack for 1 Utility Point.',
+    'Start your turn, move and use utility actions from the Roller.',
+    'Tapping a weapon or technique gets it ready in the tray. It rolls when you press Roll to hit.',
+    'Unequip weapons and implements from the Roller.' ] },
+  { version: '0.6.0', title: 'Spellcasting', notes: [
+    'Cast spells by banking dice to reach a Target Number.',
+    'The Willshaper learns the first spell, Healing Touch.',
+    'Four implements to cast with: Wand, Focus, Tome and Staff.' ] },
+  { version: '0.5.0', title: 'Injuries', notes: [
+    'Each Wound now rolls an injury, and its penalties apply to your sheet and rolls.',
+    'Your Health refills after a 1st or 2nd Wound, and leftover damage carries over.',
+    'Treat 1st and 2nd Wounds with a Medicine check during a rest.',
+    'An injured hand drops what it was holding into your bag.',
+    'Creating a character now shows what each class gains at every level.',
+    'Fixed overlapping text on weapon cards and in the dice tray. Roll results now show only in the tray.' ] },
+  { version: '0.4.0', title: 'Wounds and rests', notes: [
+    'Dropping to 0 HP now gives you a Wound. The third knocks you unconscious.',
+    'Rest (1 hour) brings back once per rest features.',
+    'Full rest (8 hours) also restores Health, Energy and once per day features.' ] },
+  { version: '0.3.0', title: 'Vanguard features', notes: [
+    'Vanguards gain seven class features between levels 2 and 18.',
+    'Track your Action Points and Utility Points each turn.',
+    'Limited features come back when you rest.' ] },
+  { version: '0.2.0', title: 'Main menu', notes: [
+    'The app now opens on a main menu.',
+    'Create a character or select one you have already made from here.',
+    'See what is new, and which version you are on.' ] },
+  { version: '0.1.1', title: 'Fixes', notes: [
+    'Aether Strike adds its bonus damage when you use poison coated ammo.',
+    'The roll log shows accuracy separately from your stat.',
+    'The Repeater crossbow no longer shows crit multipliers.',
+    'Switching characters or unequipping a weapon mid-roll cancels the roll.' ] },
+  { version: '0.1.0', title: 'First version', notes: [
+    'Dice roller, character sheet and item list.' ] }
+];
