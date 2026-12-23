@@ -1,0 +1,17 @@
+{
+  "id": "/log-book/",
+  "name": "Lands of Graden: LOG Book",
+  "short_name": "LOG Book",
+  "description": "Characters, dice, items and spells for the Lands of Graden tabletop RPG.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1B2B33",
+  "theme_color": "#1B2B33",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
