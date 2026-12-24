@@ -40,19 +40,19 @@ function updateDefence() {
   defRefs.dtTile.classList.toggle('locked', fails >= 2);
 }
 
-/* Dodge roll: d20 + DT + Agility must beat the incoming attack roll. Two failed dodges in a row lock dodging
+/* Dodge roll: d20 + DT + half Agility must beat the incoming attack roll. Two failed dodges in a row lock dodging
    until you block the next attack with AT or a full round passes out of range of an enemy. */
 var dodging = false;
 function dodgeMods() {
   var arm = null;
   C.equipped.forEach(function (e) { var it = itemOf(e.itemId); if (it.kind === 'armour' && !arm) arm = it; });
-  return { dt: (arm && arm.dt != null ? arm.dt : 0) + woundMods(C).dt + (C.turn.evade ? EVADE : 0) + (C.turn.grace ? GRACE : 0), agi: statOf('agility') };
+  return { dt: (arm && arm.dt != null ? arm.dt : 0) + woundMods(C).dt + (C.turn.evade ? EVADE : 0) + (C.turn.grace ? GRACE : 0), agi: halfStat('agility') };
 }
 function renderDodge() {
   var m = dodgeMods(), fails = C.dodgeFails || 0, locked = fails >= 2;
   $('dodgeInfo').textContent = locked
     ? 'Dodge locked after 2 failed dodges in a row. Use AT against the next attack, or let a full round pass out of range of an enemy.'
-    : 'Rolls d20' + plus('DT', m.dt) + plus('Agi', m.agi) + '. Beat the attack roll to dodge. Failed dodges in a row: ' + fails + ' of 2.';
+    : 'Rolls d20' + plus('DT', m.dt) + plus('half Agi', m.agi) + '. Beat the attack roll to dodge. Failed dodges in a row: ' + fails + ' of 2.';
   $('dodgeRoll').disabled = locked || dodging;
   $('dodgeIncoming').disabled = locked;
   $('dodgeReset').hidden = fails === 0;
@@ -107,7 +107,7 @@ $('dodgeRoll').addEventListener('click', function () {
     C.dodgeFails = ok ? 0 : Math.min(2, (C.dodgeFails || 0) + 1);
     persist();
     updateDefence();
-    var mathText = r + plus('DT', m.dt) + plus('Agi', m.agi) + ' = ' + total + ' vs ' + incoming;
+    var mathText = r + plus('DT', m.dt) + plus('half Agi', m.agi) + ' = ' + total + ' vs ' + incoming;
     out.textContent = (ok ? 'Dodged! ' : 'Failed. ') + mathText;
     out.classList.add(ok ? 'ok' : 'bad');
     rollHistory.unshift({ name: 'Dodge \u00B7 ' + (ok ? 'Success' : 'Fail'), n: 1, s: 20, tone: 'var(--b)', vals: [r], matches: 0, mult: 1, total: total, bonus: 0, stat: null, text: mathText });

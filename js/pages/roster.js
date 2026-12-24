@@ -47,6 +47,8 @@ function afterCharChange() {
   updateUndoBtn();
   showNote('resMsg', '');
   showNote('featMsg', '');
+  showNote('lifeMsg', '');
+  showNote('coinMsg', '');
   disarmFull();
   renderChar();
   updateOwned();

@@ -1,8 +1,8 @@
 /* Every item in the game, and how items are described. */
 
-/* ==== ITEMS: every item is written here, in this order: weapons, armour, implements, ammo ====
+/* ==== ITEMS: every item is written here, in this order: weapons, armour, implements, ammo, tools ====
    Each group is added to ITEMS, which the Items page reads. Ids are made from names (ammo has its own) and are stored in saved characters,
-   so renaming an item loses it for characters who own it. */
+   so renaming an item loses it for characters who own it. Costs and descriptions are in item-info.js. */
 
 /* Multiplier table per weapon: number of matching dice -> multiplier.
    Default is 2 alike = x2, 3 alike = x3, and so on. A weapon can override it
@@ -56,22 +56,32 @@ IMPLEMENTS.forEach(function (m) {
   ITEM_BY_ID[it.id] = it;
 });
 /* Ammo comes in bundles of 10 and stacks in the bag. Each ranged shot uses one, and the ammo class has to match the weapon class.
-   Basic ammo is 1 crest per bundle, coated ammo 10 crests. Each matching die on the attack makes the coated effect die one size bigger. */
+   Each matching die on the attack makes the coated effect die one size bigger. */
 var AMMO_BUNDLE = 10;
 var DIE_STEPS = [4, 6, 8, 10, 12, 20];
 CLASSES.forEach(function (c) {
   var low = c.id.toLowerCase();
-  var basic = { id: 'basic-ammo-' + low, name: 'Class ' + c.id + ' ammo', kind: 'ammo', category: 'ammo', ammo: null, cost: 1, n: 0, s: 0, mult: {}, cls: c };
-  var poison = { id: c.id === 'A' ? 'poison-coated-1' : 'poison-coated-1-' + low, name: 'Class ' + c.id + ' poison coated (1)', kind: 'ammo', category: 'ammo', cost: 10, n: 0, s: 0, mult: {}, cls: c,
+  var basic = { id: 'basic-ammo-' + low, name: 'Class ' + c.id + ' ammo', kind: 'ammo', category: 'ammo', ammo: null, n: 0, s: 0, mult: {}, cls: c };
+  var poison = { id: c.id === 'A' ? 'poison-coated-1' : 'poison-coated-1-' + low, name: 'Class ' + c.id + ' poison coated (1)', kind: 'ammo', category: 'ammo', n: 0, s: 0, mult: {}, cls: c,
     ammo: { label: 'Poison', save: 'Might save 12', turns: 1, die: 4, text: 'Target makes a Might save 12, or is poisoned for 1 turn.' } };
   [basic, poison].forEach(function (it) { ITEMS.push(it); ITEM_BY_ID[it.id] = it; });
+});
+/* Tools and supplies, mostly from lifestyles. They sit in the bag and have no numbers. */
+var TOOL_CLASS = { id: 'Tool', tone: 'var(--muted)', name: 'Tools' };
+var TOOLS = ['Writing tools', 'Spellbook', 'Preserved rations', 'Musical instrument', 'Costume', 'Artisan\u2019s tools', 'Thieves\u2019 tools', 'Sailor\u2019s gear', 'Ritual components',
+  'Ledger', 'Scales', 'Fine clothes', 'Tent', 'Travel rations', 'Disguise kit', 'Healer\u2019s kit', 'Pickaxe', 'Lantern', 'Farming tools', 'Map case', 'Compass', 'Tinkerer\u2019s kit',
+  'Seal of office', 'Fine attire', 'Animal care supplies', 'Soul Crafter\u2019s apprentice tools'];
+TOOLS.forEach(function (n) {
+  var it = { id: slug(n), name: n, kind: 'tool', category: 'tool', n: 0, s: 0, mult: {}, cls: TOOL_CLASS };
+  ITEMS.push(it);
+  ITEM_BY_ID[it.id] = it;
 });
 var UNKNOWN = { id: '?', name: 'Unknown item', n: 0, s: 0, mult: {}, cls: { id: '?', tone: 'var(--muted)' } };
 function itemOf(id) { return ITEM_BY_ID[id] || UNKNOWN; }
 
 var CLASS_STAT_LABEL = { A: 'Agi', B: 'Agi or Might', C: 'Might' };
 
-var DMG_STAT_LABEL = { A: 'Agi', B: 'higher of Agi or Might', C: 'Might' };
+var DMG_STAT_LABEL = { A: 'half Agi', B: 'half the higher of Agi or Might', C: 'half Might' };
 function dmgText(it) {
   if (it.kind === 'ammo') return it.ammo ? it.ammo.label + ' d' + it.ammo.die + ', bigger with each matching die' : '';
   if (it.kind === 'implement') return it.dice.text;
@@ -79,10 +89,18 @@ function dmgText(it) {
   return 'Damage d' + it.dmg + ' + ' + (DMG_STAT_LABEL[it.cls.id] || '');
 }
 
+/* An item's price in the largest coins that fit, such as "1 Crest" or "2 Crests, 5 Marks". */
+function costText(it) {
+  var info = ITEM_INFO[it.id];
+  return info && info.cost ? marksText(info.cost) : 'No price yet';
+}
+function itemDesc(it) { return (ITEM_INFO[it.id] && ITEM_INFO[it.id].text) || 'Description to be added at a later date.'; }
+
 function itemMeta(it) {
   if (it.kind === 'armour') return it.weight + ' armour \u00B7 AT ' + it.at + ' \u00B7 DT ' + (it.dt == null ? '\u2014' : it.dt);
-  if (it.kind === 'ammo') return 'Ammo \u00B7 Class ' + it.cls.id + ' weapons \u00B7 ' + AMMO_BUNDLE + ' per bundle \u00B7 ' + it.cost + (it.cost === 1 ? ' crest' : ' crests') + (it.ammo ? ' \u00B7 ' + it.ammo.text : '');
+  if (it.kind === 'ammo') return 'Ammo \u00B7 Class ' + it.cls.id + ' weapons \u00B7 ' + AMMO_BUNDLE + ' per bundle' + (it.ammo ? ' \u00B7 ' + it.ammo.text : '');
   if (it.kind === 'implement') return 'Implement \u00B7 Class ' + it.cls.id + ' \u00B7 ' + (it.dice.twohand ? 'Two handed' : 'One hand' + (it.dice.bothHands ? ', both to cast' : '')) + ' \u00B7 ' + it.dice.n + 'd' + it.dice.s;
+  if (it.kind === 'tool') return 'Tools and supplies';
   if (!it.n) return 'Not in the item list';
   var mods = it.nocrit ? '' : Object.keys(it.mult).sort(function (x, y) { return x - y; })
     .map(function (k) { return '×' + it.mult[k]; }).join(' ');

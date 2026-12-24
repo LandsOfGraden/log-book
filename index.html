@@ -13,7 +13,7 @@
 <meta name="claude:search" content="A mobile dice roller for a custom tabletop RPG. Tap a weapon from Class A (light finesse), Class B (versatile) or Class C (heavy) and its dice tumble onto a tray with a running total and roll history. Similar to a dice app or virtual dice tray. Other pages hold a list of all items, a bag you fill from it, and a character sheet where you equip items from the bag.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Nunito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=0.15.0">
+<link rel="stylesheet" href="css/style.css?v=0.21.1">
 </head>
 <body>
 
@@ -80,7 +80,7 @@
     </div>
   </div>
 
-  <details class="guide"><summary>How attack rolls work</summary>Attack rolls add your weapon class stat: Class A uses Agility, Class B the higher of Agility or Might, Class C Might. Matching dice earn a damage modifier: two alike is ×2, three alike is ×3, and so on.</details>
+  <details class="guide"><summary>How attack rolls work</summary>Attack and damage rolls add half your weapon class stat, rounded down: Class A uses Agility, Class B the higher of Agility or Might, Class C Might. Matching dice earn a damage modifier: two alike is ×2, three alike is ×3, and so on.</details>
 
   <section class="panel" aria-label="Turn">
     <div class="turn-bar">
@@ -104,7 +104,7 @@
       <span class="ammo-label" id="ammoLabel">Ammo</span>
       <div class="ammo-chips" id="ammoChips" role="group" aria-labelledby="ammoLabel"></div>
     </div>
-    <p class="empty" id="rollerEmpty">Nothing equipped. Equip a weapon on the <a href="#character">Character</a> page to roll it here.</p>
+    <p class="empty" id="rollerEmpty">Nothing equipped. Equip a weapon on the <a href="#gear">Gear</a> page to roll it here.</p>
   </section>
 
   <section class="panel" id="skillsSection">
@@ -163,10 +163,24 @@
     <div class="def-grid" id="defGrid"></div>
   </section>
   <section class="panel" id="featSection">
-    <h2>Class features</h2>
-    <div class="feats" id="featList"></div>
+    <details class="fold" id="featFold">
+      <summary><h2>Class features <span class="count" id="featCount"></span></h2></summary>
+      <div class="feats" id="featList"></div>
+      <details class="guide" id="featLater"><summary>Later levels</summary><dl id="featLaterList"></dl></details>
+    </details>
     <p class="note" id="featMsg" role="status" aria-live="polite" hidden></p>
-    <details class="guide" id="featLater"><summary>Later levels</summary><dl id="featLaterList"></dl></details>
+  </section>
+  <section class="panel" id="lifeSection">
+    <details class="fold" id="lifeFold">
+      <summary><h2>Lifestyle <span class="count" id="lifeCount"></span></h2></summary>
+      <div class="feats" id="lifeList"></div>
+    </details>
+    <div id="lifeNone" hidden>
+      <h2>Lifestyle</h2>
+      <p class="hint">What you did before adventuring. It gives an innate skill, a feature, a perk and starting gear.</p>
+      <button class="btn" id="lifeChoose" type="button">Choose a lifestyle</button>
+    </div>
+    <p class="note" id="lifeMsg" role="status" aria-live="polite" hidden></p>
   </section>
   <section class="panel">
     <h2>Stats</h2>
@@ -175,25 +189,42 @@
   </section>
   <section class="panel">
     <h2>Skills</h2>
-    <p class="hint">Each skill uses the score of its stat. Tap a skill marked ▾ to choose which stat it uses.</p>
+    <p class="hint">Each skill uses the score of its stat. Your innate skill has a gold border and its bonus included. Tap a skill marked ▾ to choose which stat it uses.</p>
     <ul class="skill-grid" id="skillList"></ul>
   </section>
+  <p class="status" id="saveStatus" aria-live="polite"></p>
+ </div>
+
+ <div id="page-gear" class="page" hidden>
+  <div class="page-head">
+    <h1>Gear</h1>
+    <p>What you have equipped, your wealth and your bag.</p>
+  </div>
   <section class="panel">
     <h2>Equipped <span class="count" id="eqCount"></span></h2>
     <div class="slot-grid" id="slotGrid"></div>
+  </section>
+  <section class="panel">
+    <h2>Wealth <span class="count" id="wealthTotal"></span></h2>
+    <div class="coins" id="coinGrid" role="group" aria-label="Coins"></div>
+    <div class="coin-row">
+      <label class="coin-amt"><input class="adj-amt" id="coinAmt" type="text" inputmode="numeric" maxlength="6" value="1" autocomplete="off"><span id="coinAmtLabel">Marks</span></label>
+      <button class="btn" id="coinAdd" type="button">Add</button>
+      <button class="btn ghost" id="coinSpend" type="button">Spend</button>
+    </div>
+    <p class="note" id="coinMsg" role="status" aria-live="polite" hidden></p>
   </section>
   <section class="panel">
     <h2>Bag <span class="count" id="bagCount"></span></h2>
     <ul class="item-list" id="bagList"></ul>
     <p class="empty" id="bagEmpty">Your bag is empty. Add items from the <a href="#items">Items</a> page.</p>
   </section>
-  <p class="status" id="saveStatus" aria-live="polite"></p>
  </div>
 
  <div id="page-items" class="page" hidden>
   <div class="page-head">
     <h1>Items</h1>
-    <p>Every item in the game. Add what you find to your bag.</p>
+    <p>Every item in the game. Tap one to see its details and add it to your bag.</p>
   </div>
   <div class="filter-rows" id="itemFilters" role="group" aria-label="Filter items"></div>
   <ul class="item-list" id="itemList"></ul>
@@ -242,6 +273,10 @@
     <a class="tab" href="#character" aria-current="page">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/></svg>
       Character
+    </a>
+    <a class="tab" href="#gear">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0112 0v9a1.5 1.5 0 01-1.5 1.5h-9A1.5 1.5 0 016 19z"/><path d="M9.5 4.5V3h5v1.5M9 14h6v3H9z"/></svg>
+      Gear
     </a>
     <a class="tab" href="#items">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7h11M9 12h11M9 17h11"/><circle cx="4.5" cy="7" r=".6"/><circle cx="4.5" cy="12" r=".6"/><circle cx="4.5" cy="17" r=".6"/></svg>
@@ -338,34 +373,39 @@
 </div>
 
 <!-- The code. Data loads first and main.js last. The ?v= number makes browsers fetch new files after an update, so change every one with each version. -->
-<script src="js/util.js?v=0.15.0"></script>
-<script src="js/data/updates.js?v=0.15.0"></script>
-<script src="js/data/stats.js?v=0.15.0"></script>
-<script src="js/data/items.js?v=0.15.0"></script>
-<script src="js/data/races.js?v=0.15.0"></script>
-<script src="js/data/classes.js?v=0.15.0"></script>
-<script src="js/data/wounds.js?v=0.15.0"></script>
-<script src="js/rules.js?v=0.15.0"></script>
-<script src="js/character.js?v=0.15.0"></script>
-<script src="js/equipment.js?v=0.15.0"></script>
-<script src="js/ammo.js?v=0.15.0"></script>
-<script src="js/sound.js?v=0.15.0"></script>
-<script src="js/settings.js?v=0.15.0"></script>
-<script src="js/dice.js?v=0.15.0"></script>
-<script src="js/spells.js?v=0.15.0"></script>
-<script src="js/turn.js?v=0.15.0"></script>
-<script src="js/wounds.js?v=0.15.0"></script>
-<script src="js/defence.js?v=0.15.0"></script>
-<script src="js/transfer.js?v=0.15.0"></script>
-<script src="js/pages/menu.js?v=0.15.0"></script>
-<script src="js/pages/roster.js?v=0.15.0"></script>
-<script src="js/pages/wizard.js?v=0.15.0"></script>
-<script src="js/pages/level-up.js?v=0.15.0"></script>
-<script src="js/pages/character.js?v=0.15.0"></script>
-<script src="js/pages/roller.js?v=0.15.0"></script>
-<script src="js/pages/items.js?v=0.15.0"></script>
-<script src="js/navigation.js?v=0.15.0"></script>
-<script src="js/main.js?v=0.15.0"></script>
+<script src="js/util.js?v=0.21.1"></script>
+<script src="js/data/updates.js?v=0.21.1"></script>
+<script src="js/data/stats.js?v=0.21.1"></script>
+<script src="js/data/items.js?v=0.21.1"></script>
+<script src="js/data/item-info.js?v=0.21.1"></script>
+<script src="js/data/lifestyles.js?v=0.21.1"></script>
+<script src="js/data/coins.js?v=0.21.1"></script>
+<script src="js/data/races.js?v=0.21.1"></script>
+<script src="js/data/classes.js?v=0.21.1"></script>
+<script src="js/data/wounds.js?v=0.21.1"></script>
+<script src="js/rules.js?v=0.21.1"></script>
+<script src="js/character.js?v=0.21.1"></script>
+<script src="js/equipment.js?v=0.21.1"></script>
+<script src="js/ammo.js?v=0.21.1"></script>
+<script src="js/wealth.js?v=0.21.1"></script>
+<script src="js/sound.js?v=0.21.1"></script>
+<script src="js/settings.js?v=0.21.1"></script>
+<script src="js/dice.js?v=0.21.1"></script>
+<script src="js/spells.js?v=0.21.1"></script>
+<script src="js/turn.js?v=0.21.1"></script>
+<script src="js/lifestyle.js?v=0.21.1"></script>
+<script src="js/wounds.js?v=0.21.1"></script>
+<script src="js/defence.js?v=0.21.1"></script>
+<script src="js/transfer.js?v=0.21.1"></script>
+<script src="js/pages/menu.js?v=0.21.1"></script>
+<script src="js/pages/roster.js?v=0.21.1"></script>
+<script src="js/pages/wizard.js?v=0.21.1"></script>
+<script src="js/pages/level-up.js?v=0.21.1"></script>
+<script src="js/pages/character.js?v=0.21.1"></script>
+<script src="js/pages/roller.js?v=0.21.1"></script>
+<script src="js/pages/items.js?v=0.21.1"></script>
+<script src="js/navigation.js?v=0.21.1"></script>
+<script src="js/main.js?v=0.21.1"></script>
 
 </body>
 </html>

@@ -53,6 +53,8 @@ function statOf(id, c) {
   var m = woundMods(c);
   return (c.stats[id] || 0) + m.all + (m.stats[id] || 0);
 }
+/* The bonus a stat adds to attack rolls, damage, dodge, Movement and Awareness: half the stat, rounded down. */
+function halfStat(id, c) { return Math.floor(statOf(id, c) / 2); }
 /* Each turn gives 2 Action Points and 1 Utility Point. A reaction spends the Utility Point. */
 var TURN_AP = 2, TURN_UP = 1, SURGE_AT = 2, EVADE = 1, GRACE = 1;
 /* stance and grace count the ends of your turn left before Fortified Stance and Protective Grace stop. overflow is Overflowing Spirit.
@@ -74,10 +76,10 @@ function normTurn(t) {
   };
 }
 function derivedOf(c) {
-  var m = statOf('might', c), a = statOf('agility', c), sp = statOf('spirit', c), w = statOf('wisdom', c);
-  var lb = c.levelBonus || {}, hurt = woundMods(c), move = 4 + a + hurt.move;
+  var m = statOf('might', c), a = statOf('agility', c), sp = statOf('spirit', c);
+  var lb = c.levelBonus || {}, hurt = woundMods(c), move = 4 + halfStat('agility', c) + hurt.move;
   if (hurt.half) move = Math.floor(move / 2);
-  return { health: Math.max(0, (c.racial.health || 0) + m + a + (lb.health || 0)), energy: Math.max(0, (c.racial.energy || 0) + a + sp + (lb.energy || 0)), awareness: a + w, movement: Math.max(0, Math.min(hurt.moveMax, move)) };
+  return { health: Math.max(0, (c.racial.health || 0) + m + a + (lb.health || 0)), energy: Math.max(0, (c.racial.energy || 0) + a + sp + (lb.energy || 0)), awareness: halfStat('agility', c) + halfStat('wisdom', c), movement: Math.max(0, Math.min(hurt.moveMax, move)) };
 }
 
 function maxOf(id) { return derivedOf(C)[id]; }
@@ -97,7 +99,7 @@ function weaponStat(clsId) {
 
 function weaponBonus(it) {
   var id = weaponStat(it.cls.id);
-  return { id: id, value: id ? statOf(id) : 0 };
+  return { id: id, value: id ? halfStat(id) : 0 };
 }
 
 /* Techniques from your class that you have unlocked. */

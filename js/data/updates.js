@@ -13,6 +13,30 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.21.1', title: 'Who are you?', notes: [
+    'Choosing a lifestyle now opens with an introduction.' ] },
+  { version: '0.21.0', title: 'Prices and starting wealth', notes: [
+    'Every item now has a price. These are early values and may change.',
+    'Each lifestyle starts with its own amount of coins.' ] },
+  { version: '0.20.0', title: 'Tidier Items page', notes: [
+    'Each item now shows just its name, cost and description. Tap it for its details and to add it to your bag.' ] },
+  { version: '0.19.1', title: 'Crowd Pleaser rerolls', notes: [
+    'Gladiators can tap one of their melee hit dice to reroll it.' ] },
+  { version: '0.19.0', title: 'Lifestyles', notes: [
+    'Choose one of 21 lifestyles when you create a character. Each gives an innate skill, a feature, a perk and starting gear.',
+    'Characters you already have can choose one on the Character page.',
+    'Nature and Persuasion are new skills, and the Items page has a Tools category.' ] },
+  { version: '0.18.0', title: 'Balanced stat bonuses', notes: [
+    'Stats now add half their value, rounded down, to attack rolls, weapon and spell damage, dodge, Movement and Awareness.',
+    'Health, Energy, skills, healing and spell Target Numbers still use the full stat.' ] },
+  { version: '0.17.1', title: 'Clearer panels', notes: [
+    'Lines now separate the pages when three or more show side by side.' ] },
+  { version: '0.17.0', title: 'Wealth', notes: [
+    'Track your Shards, Marks, Crests, Crowns and Relics on the Gear page, above your bag.',
+    'Tap a coin, enter an amount, then add or spend it. Larger coins are broken into change when you need it.' ] },
+  { version: '0.16.0', title: 'Tidier character sheet', notes: [
+    'Your bag and equipment have their own Gear page, between Character and Items.',
+    'Class features on the Character page open and close when you tap the heading.' ] },
   { version: '0.15.0', title: 'Fits your screen', notes: [
     'Turn your phone or tablet sideways to see two pages at once, such as Roller and Character. Swipe to change the pair.',
     'Large screens show all three pages together.',

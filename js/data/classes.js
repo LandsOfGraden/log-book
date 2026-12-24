@@ -15,7 +15,7 @@ var PCLASSES = [
 var TECHNIQUES = {
   'aether-slam': { id: 'aether-slam', name: 'Aether Slam', cost: 2, strike: 'melee', bonusDamage: 'might',
     save: { stat: 'might', base: 8, check: 'Might' },
-    text: 'Standard strike. On hit, the enemy makes a Might check against your save DC (8 + Might). Push the enemy 1 tile and deal additional Might damage.',
+    text: 'Standard strike. On hit, the enemy makes a Might check against your save DC (8 + Might). Push the enemy 1 tile and deal additional damage equal to half your Might.',
     after: 'Push the enemy 1 tile.' }
   ,
   'aether-strike': { id: 'aether-strike', name: 'Aether Strike', cost: 2, strike: 'weapon',
@@ -33,7 +33,7 @@ var TECHNIQUES = {
   'overflowing-spirit': { id: 'overflowing-spirit', name: 'Overflowing Spirit', halfMax: true, spell: true, uses: 'full rest',
     text: 'Your healing spells heal twice as much. Lasts 1 minute.', effect: 'your healing spells heal twice as much for 1 minute.' },
   'aether-blast': { id: 'aether-blast', name: 'Aether Blast', cost: 2, spell: true, tn: 12, damage: { die: 6, stat: 'spirit' }, burst: { cost: 2, die: 4, text: '2-tile burst' },
-    text: 'Ranged spell. Deal 1d6 + Spirit damage. Spend 2 more Energy to deal +1d4 damage in a 2-tile burst.' }
+    text: 'Ranged spell. Deal 1d6 + half your Spirit damage. Spend 2 more Energy to deal +1d4 damage in a 2-tile burst.' }
 };
 PCLASSES.forEach(function (c) { c.techniques = []; });
 PCLASSES[0].techniques = [{ id: 'aether-slam', level: 1 }];
@@ -60,7 +60,7 @@ PCLASSES[1].features = [
   { id: 'evasive-step', name: 'Evasive Step', level: 6, kind: 'Free', free: true, uses: 'rest', text: 'Once per rest, move 1 tile and gain +1 AT and DT until the start of your next turn.' },
   { id: 'flanking-mastery', name: 'Flanking Mastery', level: 9, kind: 'Choose when attacking', text: 'Gain +1 Accuracy against enemies adjacent to allies.' },
   { id: 'tactical-shift', name: 'Tactical Shift', level: 12, kind: 'Free', free: true, uses: 'rest', text: 'Once per rest, move without costing an AP.' },
-  { id: 'ambush-advantage', name: 'Ambush Advantage', level: 15, kind: 'Choose when rolling damage', text: 'Deal additional Might and Agility damage to enemies who have not acted yet, or when striking while concealed.' },
+  { id: 'ambush-advantage', name: 'Ambush Advantage', level: 15, kind: 'Choose when rolling damage', text: 'Deal additional damage equal to half your Might plus half your Agility to enemies who have not acted yet, or when striking while concealed.' },
   { id: 'unseen-predator', name: 'Unseen Predator', level: 18, kind: 'Free', free: true, uses: 'rest', text: 'Once per rest, become invisible after movement, until you are detected.' }
 ];
 PCLASSES[2].features = [
@@ -75,7 +75,7 @@ PCLASSES[2].features = [
 PCLASSES[3].techniques = [{ id: 'aether-blast', level: 1 }];
 PCLASSES[3].features = [
   { id: 'spirit-efficiency', name: 'Spirit Efficiency', level: 2, kind: 'Automatic', auto: true, uses: 'combat', text: 'The first spell you cast each combat costs half the Energy.' },
-  { id: 'primed-stance', name: 'Primed Stance', level: 3, kind: 'Always on', text: 'Your spells deal additional damage equal to your Intelligence.' },
+  { id: 'primed-stance', name: 'Primed Stance', level: 3, kind: 'Always on', text: 'Your spells deal additional damage equal to half your Intelligence.' },
   { id: 'aether-step', name: 'Aether Step', level: 6, kind: 'Free', free: true, uses: 'rest', text: 'Once per rest, teleport a number of tiles equal to half your Movement.' },
   { id: 'aether-overload', name: 'Aether Overload', level: 9, kind: 'Free', free: true, uses: 'rest', energy: 'half', text: 'Once per rest, double the damage or healing of the spells you cast this turn.' },
   { id: 'spell-rend', name: 'Spell Rend', level: 12, kind: 'Free', free: true, uses: 'rest', text: 'Once per rest, reduce an enemy\u2019s AT and DT by 1d4. The reduction shrinks by 1 each round.' },

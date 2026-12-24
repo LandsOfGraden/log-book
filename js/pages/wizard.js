@@ -2,7 +2,7 @@
 
 /* ---- character creation ---- */
 var wiz = $('wiz'), wizBack = $('wizBack'), draft = null, wizStep = 0, wizHint = '';
-var WIZ_STEPS = ['Race', 'Name', 'Stats', 'Class', 'Review'];
+var WIZ_STEPS = ['Race', 'Name', 'Stats', 'Class', 'Lifestyle', 'Review'], LIFE_STEP = 4;
 var POINT_CAP = 3;
 
 function draftStepper(label, obj, key) {
@@ -79,7 +79,73 @@ function classLevels(c) {
   return list;
 }
 
-/* Race and class cards. Tapping one selects and opens it. Tapping it again closes or reopens it, and it stays selected. */
+/* A row of choices, where one is picked. */
+function choiceChips(label, rows, value, onPick) {
+  var box = el('div', 'race-picks'), chips = el('div', 'filters');
+  box.appendChild(el('p', 'hint', label));
+  chips.setAttribute('role', 'group');
+  chips.setAttribute('aria-label', label);
+  rows.forEach(function (r) {
+    var b = el('button', 'chip', r[1]);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', r[0] === value ? 'true' : 'false');
+    b.addEventListener('click', function () { onPick(r[0]); wizHint = ''; renderWizard(); });
+    chips.appendChild(b);
+  });
+  box.appendChild(chips);
+  return box;
+}
+
+/* What a lifestyle gives, with its choices. */
+function lifeDetail(l) {
+  var box = el('div', 'race-detail'), gear = lifeGearChoice(l);
+  function line(k, v) { var p = el('p', null); p.appendChild(el('strong', null, k + ' ')); p.appendChild(document.createTextNode(v)); box.appendChild(p); }
+  if (l.innate.length > 1) box.appendChild(choiceChips('Choose your innate skill.', l.innate.map(function (id) { return [id, skillName(id)]; }), draft.innate, function (v) { draft.innate = v; }));
+  if (gear) box.appendChild(choiceChips('Choose your ' + gear.label + '.', gear.pick.map(function (id) { return [id, itemOf(id).name]; }), draft.gear, function (v) { draft.gear = v; }));
+  line('Innate skill:', l.innate.map(skillName).join(' or ') + ' +' + innateValue(draft.level));
+  lifeParts(l).forEach(function (p) { line(p.kind + ':', (p.kind === 'Perk' ? '' : p.name + ' \u2014 ') + p.d.text); });
+  line('Gear:', lifeGearText(l, draft.gear));
+  line('Starting wealth:', marksText(l.wealth));
+  return box;
+}
+
+function lifeIntro() {
+  var box = el('div', 'life-intro');
+  box.appendChild(el('h3', null, LIFE_INTRO.title));
+  LIFE_INTRO.opening.forEach(function (t) { box.appendChild(el('p', null, t)); });
+  LIFE_INTRO.scenes.forEach(function (t) { box.appendChild(el('p', 'scene', t)); });
+  LIFE_INTRO.closing.forEach(function (t) { box.appendChild(el('p', null, t)); });
+  return box;
+}
+
+function lifeStep(body) {
+  body.appendChild(lifeIntro());
+  body.appendChild(el('h3', 'life-head', 'Lifestyles'));
+  body.appendChild(el('p', 'hint', 'Tap one to see what it gives. Your innate skill gets +2, and 1 more every 3 levels. M1 means you add 1d4 to the roll. Gear goes in your bag and wealth in your coins.'));
+  var list = el('div', 'race-list');
+  LIFESTYLES.forEach(function (l) {
+    var b = el('button', 'race-opt');
+    b.type = 'button';
+    b.setAttribute('aria-pressed', draft.lifestyle === l.id ? 'true' : 'false');
+    b.setAttribute('aria-expanded', isOpen('lifestyle', l.id) ? 'true' : 'false');
+    b.appendChild(el('span', 'race-name', l.name));
+    b.appendChild(el('span', 'race-sum', l.innate.map(skillName).join(' or ') + ' \u00B7 ' + l.feature.name));
+    b.addEventListener('click', function () {
+      if (draft.lifestyle !== l.id) { draft.innate = l.innate.length > 1 ? '' : l.innate[0]; draft.gear = ''; }
+      tapOption('lifestyle', l.id);
+    });
+    list.appendChild(b);
+    if (isOpen('lifestyle', l.id)) list.appendChild(lifeDetail(l));
+  });
+  body.appendChild(list);
+}
+/* What still has to be chosen on the lifestyle step, or ''. */
+function lifeMissing() {
+  var l = LIFE_BY_ID[draft.lifestyle], gear = l && lifeGearChoice(l);
+  return !l ? 'Choose a lifestyle to continue.' : !draft.innate ? 'Choose your innate skill.' : gear && !draft.gear ? 'Choose your ' + gear.label + '.' : '';
+}
+
+/* Race, class and lifestyle cards. Tapping one selects and opens it. Tapping it again closes or reopens it, and it stays selected. */
 function isOpen(key, id) { return draft[key] === id && !draft.closed; }
 function tapOption(key, id) {
   draft.closed = isOpen(key, id);
@@ -92,10 +158,15 @@ function tapOption(key, id) {
   card.scrollIntoView({ block: 'nearest' });
 }
 
+/* The step last drawn, so that a new step opens at its top but choosing something on a step does not move it. */
+var wizDrawn = -1;
 function renderWizard() {
   var body = $('wizBody');
   body.innerHTML = '';
-  $('wizStepLabel').textContent = 'Step ' + (wizStep + 1) + ' of ' + WIZ_STEPS.length + ' \u00B7 ' + WIZ_STEPS[wizStep];
+  if (wizDrawn !== wizStep) body.closest('.sheet-body').scrollTop = 0;
+  wizDrawn = wizStep;
+  $('wizTitle').textContent = draft.only ? 'Choose a lifestyle' : 'New character';
+  $('wizStepLabel').textContent = draft.only ? C.name || 'Unnamed' : 'Step ' + (wizStep + 1) + ' of ' + WIZ_STEPS.length + ' \u00B7 ' + WIZ_STEPS[wizStep];
   if (wizStep === 0) {
     body.appendChild(el('p', 'hint', 'Your race sets your starting Health and Energy bases, your stat bonuses, a unique feature, and a roleplay drawback. Drawbacks never impose combat penalties.'));
     var list = el('div', 'race-list');
@@ -234,6 +305,8 @@ function renderWizard() {
       }
     });
     body.appendChild(clist);
+  } else if (wizStep === LIFE_STEP) {
+    lifeStep(body);
   } else {
     var rr = RACE_BY_ID[draft.race], fin = draftFinal();
     var d = derivedOf({ stats: fin, racial: { health: rr.health, energy: rr.energy } });
@@ -249,20 +322,32 @@ function renderWizard() {
       var c = el('div', 'stat'); c.appendChild(el('div', 's-name', st.name)); c.appendChild(el('div', 'step-val', String(fin[st.id]))); sg.appendChild(c);
     });
     body.appendChild(sg);
+    var lf = LIFE_BY_ID[draft.lifestyle], ld = el('div', 'race-detail');
+    [['Lifestyle:', lf.name], ['Innate skill:', skillName(draft.innate) + ' +' + innateValue(1)], ['Gear:', lifeGearText(lf, draft.gear)], ['Starting wealth:', marksText(lf.wealth)]].forEach(function (x) {
+      var p = el('p', null); p.appendChild(el('strong', null, x[0] + ' ')); p.appendChild(document.createTextNode(x[1])); ld.appendChild(p);
+    });
+    body.appendChild(ld);
   }
   $('wizHint').textContent = wizHint;
-  $('wizBack2').hidden = wizStep === 0;
-  $('wizNext').textContent = wizStep === WIZ_STEPS.length - 1 ? 'Create character' : 'Next';
+  $('wizBack2').hidden = wizStep === 0 || !!draft.only;
+  $('wizNext').textContent = draft.only ? 'Save lifestyle' : wizStep === WIZ_STEPS.length - 1 ? 'Create character' : 'Next';
 }
 
 function openWizard() {
-  draft = { race: '', pclass: '', picks: [], name: '', points: {}, pool: null, rolling: false };
+  draft = { level: 1, lifestyle: '', innate: '', gear: '', race: '', pclass: '', picks: [], name: '', points: {}, pool: null, rolling: false };
   STATS.forEach(function (st) { draft.points[st.id] = 0; });
   wizStep = 0; wizHint = '';
   wiz.hidden = false; wizBack.hidden = false;
   renderWizard();
 }
-function closeWizard() { wiz.hidden = true; wizBack.hidden = true; }
+/* For characters made before lifestyles: only the lifestyle step, applied to the open character. */
+function openLifestyle() {
+  draft = { only: true, level: C.level, lifestyle: '', innate: '', gear: '' };
+  wizStep = LIFE_STEP; wizHint = '';
+  wiz.hidden = false; wizBack.hidden = false;
+  renderWizard();
+}
+function closeWizard() { wizDrawn = -1; wiz.hidden = true; wizBack.hidden = true; }
 
 function wizNext() {
   if (wizStep === 0) {
@@ -278,10 +363,21 @@ function wizNext() {
   }
   if (wizStep === 3 && !PCLASS_BY_ID[draft.pclass]) { wizHint = 'Choose a class to continue.'; renderWizard(); return; }
   if (wizStep === 1 && !draft.name.trim()) { wizHint = 'Give your character a name to continue.'; renderWizard(); return; }
+  if (wizStep === LIFE_STEP && lifeMissing()) { wizHint = lifeMissing(); draft.closed = false; renderWizard(); return; }
   wizHint = ''; draft.closed = false;
+  if (draft.only) {
+    C.lifestyle = draft.lifestyle;
+    C.innate = draft.innate;
+    giveLifeGear(C, lifeOf(C), draft.gear);
+    persist();
+    closeWizard();
+    afterCharChange();
+    return;
+  }
   if (wizStep < WIZ_STEPS.length - 1) { wizStep++; renderWizard(); return; }
   var rc = RACE_BY_ID[draft.race];
-  var ch = normChar({ name: draft.name.trim(), nameLocked: true, race: rc.id, pclass: draft.pclass, racial: { health: rc.health, energy: rc.energy }, stats: draftFinal() });
+  var ch = normChar({ name: draft.name.trim(), nameLocked: true, race: rc.id, pclass: draft.pclass, racial: { health: rc.health, energy: rc.energy }, stats: draftFinal(), lifestyle: draft.lifestyle, innate: draft.innate });
+  giveLifeGear(ch, lifeOf(ch), draft.gear);
   ch.id = newCid();
   /* Clear out untouched blank characters, such as the one a new player starts with. */
   R.order = R.order.filter(function (k) {

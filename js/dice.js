@@ -72,7 +72,7 @@ function setResult(n, unit, extra) {
 /* Empties the outcome and the note under it. */
 function clearResult() { setResult('', ''); $('dmg').textContent = ''; }
 
-function clearTimers() { timers.forEach(function (t) { clearTimeout(t); clearInterval(t); }); timers = []; }
+function clearTimers() { endPick(); timers.forEach(function (t) { clearTimeout(t); clearInterval(t); }); timers = []; }
 
 function addSparks(d) {
   ['s1', 's2', 's3'].forEach(function (c) {
@@ -84,11 +84,12 @@ function addSparks(d) {
 
 /* Undo: each roll keeps a snapshot of the tray from before it, the ammo it used and its log entry. */
 function takeSnap() {
+  endPick();
   return {
     title: titleEl.textContent, sub: subEl.textContent, dice: diceEl.innerHTML, calc: calcEl.textContent, dmg: $('dmg').textContent, result: $('trayResult').innerHTML,
     chipHidden: chipEl.hidden, chipClass: chipEl.className, chipText: chipEl.textContent,
     tone: document.getElementById('tray').style.getPropertyValue('--tone'),
-    cur: current ? { w: current.w, uid: current.uid, tech: current.tech, mode: current.mode, ammoItem: current.ammoItem, m: current.m, wb: current.wb, phase: current.phase } : null
+    cur: current ? { w: current.w, uid: current.uid, tech: current.tech, mode: current.mode, ammoItem: current.ammoItem, m: current.m, wb: current.wb, hit: current.hit, phase: current.phase } : null
   };
 }
 
@@ -125,7 +126,7 @@ function restoreSnap(sn) {
   againEl.hidden = true;
   var btn = sn.cur ? document.querySelector('.weapon[data-uid="' + sn.cur.uid + '"]') : null;
   if (!sn.cur || !btn) { current = null; return; }
-  current = { w: sn.cur.w, btn: btn, uid: sn.cur.uid, tech: sn.cur.tech, mode: sn.cur.mode, ammoItem: sn.cur.ammoItem, m: sn.cur.m, wb: sn.cur.wb, phase: sn.cur.phase };
+  current = { w: sn.cur.w, btn: btn, uid: sn.cur.uid, tech: sn.cur.tech, mode: sn.cur.mode, ammoItem: sn.cur.ammoItem, m: sn.cur.m, wb: sn.cur.wb, hit: sn.cur.hit, phase: sn.cur.phase };
   btn.classList.add('active');
   if (current.phase === 'hit' && current.m) { showActions(current.w, current.m, current.wb); againEl.hidden = false; }
   else if (current.phase === 'after') showAfterDamage(current.w, btn);
@@ -278,37 +279,123 @@ function roll(w, btn, tech, mode) {
   timers.push(setTimeout(function () {
     if (my !== token) return;
     clearInterval(flicker);
-    var base = finals.reduce(function (a, b) { return a + b; }, 0);
-    var m = analyze(finals, w);
-    var wb = weaponBonus(w), bonus = wb.value;
+    var m = analyze(finals, w), wb = weaponBonus(w);
     var acc = (mode && mode.accuracy ? mode.accuracy : 0) + flank;
     featuresOf(C).forEach(function (f) { acc += f.acc || 0; });
-    var hurt = woundMods(C).acc;
-    var total = base + bonus + acc + hurt;
-    var matched = Object.keys(m.counts).filter(function (k) { return m.max >= 2 && m.counts[k] === m.max; })
-      .map(function (k) { return k + 's'; }).join(' & ');
-    if (m.all.length) {
-      els.forEach(function (d, i) {
-        var gi = m.all.indexOf(finals[i]);
-        if (gi >= 0) {
-          d.style.setProperty('--mc', 'var(--match' + (gi === 0 ? '' : '-' + (gi + 1)) + ')');
-          d.classList.remove('land', 'max', 'min'); void d.offsetWidth; d.classList.add('match'); addSparks(d);
-        }
-      });
-      playClink(Math.min(m.all.length, 3));
-    }
-    chipEl.hidden = false;
-    chipEl.className = 'mult-chip' + (m.mult > 1 ? '' : ' none');
-    chipEl.textContent = m.max >= 2 ? m.max + ' matching (' + matched + ')' + (w.nocrit ? ' \u00B7 no crit' : ' · ×' + m.mult) : 'No match';
-    calcEl.textContent = finals.join(' + ') + (wb.id ? plus(STAT_SHORT[wb.id], bonus) : '') + (acc ? plus('Accuracy', acc) : '') + (hurt ? plus('Wound', hurt) : '') + ' = ' + total;
-    showActions(w, m, wb);
-    againEl.hidden = false;
-    logRoll(entry, { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name, n: w.n, s: w.s, tone: w.cls.tone, vals: finals, matches: m.max, mult: m.mult, nocrit: w.nocrit, total: total, bonus: bonus, acc: acc, hurt: hurt, stat: wb.id });
+    var h = { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name, n: w.n, s: w.s, tone: w.cls.tone, vals: finals, matches: m.max, mult: m.mult, nocrit: w.nocrit, bonus: wb.value, acc: acc, hurt: woundMods(C).acc, stat: wb.id };
+    h.total = hitTotal(h);
+    current.hit = h;
+    markMatches(els, finals, m);
+    showHit(w, h, m, wb);
+    logRoll(entry, h);
     if (rollHistory.length > 12) rollHistory.pop();
     renderLog();
     buzz(25);
   }, base + (els.length - 1) * step + 260));
 }
+
+/* A finished hit roll is its log entry, kept in current.hit so that a die can still be rerolled. */
+function hitTotal(h) { return h.vals.reduce(function (a, b) { return a + b; }, 0) + h.bonus + h.acc + h.hurt; }
+/* Colours each group of matching dice. */
+function markMatches(els, vals, m) {
+  if (!m.all.length) return;
+  els.forEach(function (d, i) {
+    var gi = m.all.indexOf(vals[i]);
+    if (gi < 0) return;
+    d.style.setProperty('--mc', 'var(--match' + (gi === 0 ? '' : '-' + (gi + 1)) + ')');
+    d.classList.remove('land', 'max', 'min'); void d.offsetWidth; d.classList.add('match'); addSparks(d);
+  });
+  playClink(Math.min(m.all.length, 3));
+}
+/* The match, the sum and what can be rolled next. */
+function showHit(w, h, m, wb) {
+  var matched = m.vals.map(function (k) { return k + 's'; }).join(' & ');
+  chipEl.hidden = false;
+  chipEl.className = 'mult-chip' + (m.mult > 1 ? '' : ' none');
+  chipEl.textContent = m.max >= 2 ? m.max + ' matching (' + matched + ')' + (w.nocrit ? ' \u00B7 no crit' : ' · ×' + m.mult) : 'No match';
+  calcEl.textContent = h.vals.join(' + ') + (h.stat ? plus('half ' + STAT_SHORT[h.stat], h.bonus) : '') + (h.acc ? plus('Accuracy', h.acc) : '') + (h.hurt ? plus('Wound', h.hurt) : '') + ' = ' + h.total;
+  showActions(w, m, wb);
+  againEl.hidden = false;
+}
+
+/* ---- rerolling one hit die ---- */
+var picking = null;
+function canPick() { return !!current && current.phase === 'hit' && !!current.hit && current.w.type === 'melee' && !rollInFlight(); }
+/* Makes the dice of a finished melee hit roll tappable. name is the feature, and onUse runs once a die is chosen. */
+function startPick(name, onUse) {
+  picking = { name: name, onUse: onUse };
+  diceEl.classList.add('picking');
+  Array.prototype.forEach.call(diceEl.children, function (d, i) {
+    d.setAttribute('role', 'button');
+    d.setAttribute('tabindex', '0');
+    d.setAttribute('aria-label', 'Reroll the ' + current.hit.vals[i]);
+  });
+  $('dmg').textContent = name + ': tap the die you want to reroll.';
+  againEl.innerHTML = '';
+  addAction('Cancel', function () { endPick(); showActions(current.w, current.m, current.wb); });
+}
+function endPick() {
+  if (!picking) return;
+  picking = null;
+  diceEl.classList.remove('picking');
+  Array.prototype.forEach.call(diceEl.children, function (d) { ['role', 'tabindex', 'aria-label'].forEach(function (a) { d.removeAttribute(a); }); });
+  $('dmg').textContent = '';
+}
+/* The new result always replaces the old one. It is part of the same attack, so undo takes back both. */
+function rerollDie(i) {
+  var name = picking.name, use = picking.onUse, h = current.hit, w = current.w, wb = current.wb, was = h.vals[i], now = rand(w.s);
+  var entry = undoStack[undoStack.length - 1], els = Array.prototype.slice.call(diceEl.children), d = els[i], face = d.querySelector('.face');
+  clearTimers();
+  unlockAudio();
+  use();
+  var my = ++token;
+  redoStack = [];
+  if (entry) entry.logged = false;   /* counts as a roll in flight until it lands */
+  updateUndoBtn();
+  againEl.hidden = true;
+  els.forEach(function (x, k) {
+    x.classList.remove('land', 'max', 'min', 'match');
+    x.style.removeProperty('--mc');
+    x.querySelectorAll('.spark').forEach(function (s) { s.remove(); });
+    if (k !== i && h.vals[k] === w.s) x.classList.add('max');
+    else if (k !== i && h.vals[k] === 1) x.classList.add('min');
+  });
+  d.classList.add('rolling');
+  var flicker = setInterval(function () { face.textContent = rand(w.s); }, 70), wait = reduce ? 120 : 620;
+  timers.push(flicker);
+  playRattle(wait / 1000);
+  timers.push(setTimeout(function () {
+    if (my !== token) return;
+    clearInterval(flicker);
+    d.classList.remove('rolling');
+    face.textContent = now;
+    d.classList.add('land');
+    if (now === w.s) d.classList.add('max');
+    else if (now === 1) d.classList.add('min');
+    playLand();
+    buzz(20);
+    h.vals = h.vals.slice();
+    h.vals[i] = now;
+    var m = analyze(h.vals, w);
+    h.matches = m.max;
+    h.mult = m.mult;
+    h.total = hitTotal(h);
+    h.note = name + ': ' + was + ' \u2192 ' + now;
+    if (entry) entry.logged = true;
+    markMatches(els, h.vals, m);
+    showHit(w, h, m, wb);
+    $('dmg').textContent = name + ': rerolled a ' + was + ' into a ' + now + '.';
+    renderLog();
+  }, wait));
+}
+function pickDie(e) {
+  var d = picking && e.target.closest ? e.target.closest('.die') : null, i = d ? Array.prototype.indexOf.call(diceEl.children, d) : -1;
+  if (i < 0) return;
+  e.preventDefault();
+  rerollDie(i);
+}
+diceEl.addEventListener('click', pickDie);
+diceEl.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') pickDie(e); });
 
 function renderLog() {
   logEl.innerHTML = '';
@@ -336,7 +423,7 @@ function renderLog() {
       li.querySelector('.l-name').appendChild(mt);
     }
     li.querySelector('.l-total').textContent = h.total;
-    li.querySelector('.l-vals').textContent = h.text || (h.vals.join(' + ') + (h.stat ? plus(STAT_SHORT[h.stat], h.bonus) : '') + (h.acc ? plus('Accuracy', h.acc) : '') + (h.hurt ? plus('Wound', h.hurt) : ''));
+    li.querySelector('.l-vals').textContent = h.text || (h.vals.join(' + ') + (h.stat ? plus('half ' + STAT_SHORT[h.stat], h.bonus) : '') + (h.acc ? plus('Accuracy', h.acc) : '') + (h.hurt ? plus('Wound', h.hurt) : '')) + (h.note ? ' \u00B7 ' + h.note : '');
     logEl.appendChild(li);
   });
 }
@@ -349,11 +436,11 @@ function doDamage(w, btn, wb, mult, effect) {
   var my = ++token;
   var kind = effect ? 'Effect' : (mult > 1 ? 'Crit damage' : 'Damage');
   var tech = current && current.tech, mode = current && current.mode;
-  var extra = tech && tech.bonusDamage ? statOf(tech.bonusDamage) : 0;
+  var extra = tech && tech.bonusDamage ? halfStat(tech.bonusDamage) : 0;
   var xd = mode && mode.damageDie ? mode.damageDie : 0;
   var wd = woundMods(C).dmgDie, r3 = wd ? rand(wd) : 0;
   var r = rand(w.dmg), r2 = xd ? rand(xd) : 0, ambush = ambushDamage(), total = Math.max(0, r * mult + wb.value + extra + ambush + r2 - r3);
-  var tail = (mult > 1 ? ' ×' + mult : '') + (wb.id ? plus(STAT_SHORT[wb.id], wb.value) : '') + (extra ? plus(STAT_SHORT[tech.bonusDamage], extra) + ' (' + tech.name + ')' : '') + (ambush ? plus('Ambush', ambush) : '') + (xd ? ' + ' + r2 + ' (d' + xd + ')' : '') + (wd ? plus('', -r3) + ' (d' + wd + ' wound)' : '');
+  var tail = (mult > 1 ? ' ×' + mult : '') + (wb.id ? plus('half ' + STAT_SHORT[wb.id], wb.value) : '') + (extra ? plus('half ' + STAT_SHORT[tech.bonusDamage], extra) + ' (' + tech.name + ')' : '') + (ambush ? plus('Ambush', ambush) : '') + (xd ? ' + ' + r2 + ' (d' + xd + ')' : '') + (wd ? plus('', -r3) + ' (d' + wd + ' wound)' : '');
   subEl.textContent = (tech ? techLabel(tech, mode) + ' · ' : '') + kind + ' · d' + w.dmg + (xd ? ' + d' + xd : '');
   calcEl.textContent = '';
   clearResult();
@@ -461,7 +548,7 @@ function doPoison(w, btn, wb, ammoIt, matchDice) {
   var at = DIE_STEPS.indexOf(a.die);
   var size = DIE_STEPS[Math.min(DIE_STEPS.length - 1, at + matchDice)];
   var tech = current && current.tech, mode = current && current.mode;
-  var extra = tech && tech.bonusDamage ? statOf(tech.bonusDamage) : 0;
+  var extra = tech && tech.bonusDamage ? halfStat(tech.bonusDamage) : 0;
   var wd = woundMods(C).dmgDie, r3 = wd ? rand(wd) : 0;
   var xd = mode && mode.damageDie ? mode.damageDie : 0;
   var rd = rand(w.dmg), re = rand(size), rx = xd ? rand(xd) : 0;
@@ -499,7 +586,7 @@ function doPoison(w, btn, wb, ammoIt, matchDice) {
     pd.classList.remove('land', 'max', 'min'); void pd.offsetWidth; pd.classList.add('match');
     playLand();
     buzz(20);
-    var dmgLabel = rd + (wb.id ? plus(STAT_SHORT[wb.id], wb.value) : '') + (extra ? plus(STAT_SHORT[tech.bonusDamage], extra) + ' (' + tech.name + ')' : '') + (ambush ? plus('Ambush', ambush) : '') + (xd ? ' + ' + rx + ' (d' + xd + ')' : '') + (wd ? plus('', -r3) + ' (d' + wd + ' wound)' : '');
+    var dmgLabel = rd + (wb.id ? plus('half ' + STAT_SHORT[wb.id], wb.value) : '') + (extra ? plus('half ' + STAT_SHORT[tech.bonusDamage], extra) + ' (' + tech.name + ')' : '') + (ambush ? plus('Ambush', ambush) : '') + (xd ? ' + ' + rx + ' (d' + xd + ')' : '') + (wd ? plus('', -r3) + ' (d' + wd + ' wound)' : '');
     var effLabel = a.label + ' d' + size + ' \u2192 ' + re + (matchDice ? ' (d' + a.die + ', +' + matchDice + (matchDice === 1 ? ' size' : ' sizes') + ')' : '');
     setResult(total, 'damage', '+ ' + re + ' ' + a.label.toLowerCase());
     $('dmg').textContent = a.save + ' or poisoned for ' + a.turns + (a.turns === 1 ? ' turn' : ' turns') + '.';
@@ -529,7 +616,7 @@ function addToggle(label, key) {
   });
   againEl.appendChild(b);
 }
-function ambushBonus() { return Math.max(0, statOf('might')) + Math.max(0, statOf('agility')); }
+function ambushBonus() { return Math.max(0, halfStat('might')) + Math.max(0, halfStat('agility')); }
 function ambushDamage() { return current && current.ambush ? ambushBonus() : 0; }
 
 function showAfterDamage(w, btn) {
@@ -564,6 +651,11 @@ function showActions(w, m, wb) {
     addAction('Damage + ' + ammo.ammo.label, function () { doPoison(w, current.btn, wb, ammo, steps); });
   } else if (m.max >= 2 && w.effect) {
     addAction('Roll Effect', function () { doDamage(w, current.btn, wb, 1, true); });
+  }
+  var again = rerollPart();
+  if (again && w.type === 'melee' && !C.used[again.key]) {
+    addAction(again.name + ': reroll a die', function () { useLife(again); });
+    againEl.lastChild.classList.add('ghost');
   }
 }
 $('clear').addEventListener('click', function () { rollHistory = []; renderLog(); });

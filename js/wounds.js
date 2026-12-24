@@ -28,12 +28,18 @@ function woundCard(w) {
   if (w.ready) {
     var lab = el('label', null, 'Medicine score (yours or an ally\u2019s)'), inp = el('input');
     inp.type = 'text'; inp.inputMode = 'numeric'; inp.maxLength = 3; inp.autocomplete = 'off';
-    inp.value = statOf('wisdom');
+    inp.value = skillScore(SKILLS.find(function (s) { return s.id === 'medicine'; }));
     lab.appendChild(inp);
     box.appendChild(lab);
     var go = el('button', 'btn', 'Roll Medicine'); go.type = 'button';
-    go.addEventListener('click', function () { treatWound(w, parseInt(inp.value, 10) || 0); });
+    go.addEventListener('click', function () { treatWound(w, parseInt(inp.value, 10) || 0, false); });
     acts.appendChild(go);
+    /* A Healer's perk adds M1 when they treat the wound themselves. */
+    if (C.lifestyle === 'healer') {
+      var m1 = el('button', 'btn', 'Roll with M1 (+1d' + M1_DIE + ')'); m1.type = 'button';
+      m1.addEventListener('click', function () { treatWound(w, parseInt(inp.value, 10) || 0, true); });
+      acts.appendChild(m1);
+    }
   } else box.appendChild(el('p', 'wound-text', table.dc ? 'Can be treated during a rest.' : 'Cannot be treated during a rest. It needs major healing, ritual magic or specialized medical care.'));
   var rm = el('button', 'btn ghost', 'Remove'); rm.type = 'button';
   rm.setAttribute('aria-label', 'Remove ' + (x ? x.name : table.name));
@@ -72,10 +78,10 @@ function dropHeld() {
 }
 
 /* d20 + Medicine must reach the wound's number. Each rest allows one try per wound. */
-function treatWound(w, score) {
+function treatWound(w, score, withM1) {
   unlockAudio();
   var x = woundInfo(w), dc = WOUNDS[w.tier - 1].dc, name = x ? x.name : WOUNDS[w.tier - 1].name;
-  var r = rand(20), total = r + score, ok = total >= dc, mathText = r + plus('Medicine', score) + ' = ' + total + ' vs ' + dc;
+  var r = rand(20), m = withM1 ? rand(M1_DIE) : 0, total = r + score + m, ok = total >= dc, mathText = r + plus('Medicine', score) + (m ? plus('M1', m) : '') + ' = ' + total + ' vs ' + dc;
   w.ready = false;
   if (ok) C.wounds.splice(C.wounds.indexOf(w), 1);
   playLand(); buzz(20);

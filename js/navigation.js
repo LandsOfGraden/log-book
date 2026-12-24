@@ -1,12 +1,13 @@
 /* Switching between pages, by tab, address or swipe, and how many show side by side. */
 
 /* ---- pages (hash routing) ---- */
-var PAGES = ['roller', 'character', 'items'];
-/* Wide landscape screens show pages side by side: two on a phone or tablet, all three on a large screen. */
+var PAGES = ['roller', 'character', 'gear', 'items'];
+/* Wide landscape screens show pages side by side: two on a phone or tablet, three on a computer, all four on a very wide screen. */
 var WIDE_2 = window.matchMedia('(orientation: landscape) and (min-width: 600px)');
 var WIDE_3 = window.matchMedia('(orientation: landscape) and (min-width: 1200px)');
+var WIDE_4 = window.matchMedia('(orientation: landscape) and (min-width: 1600px)');
 var pageCols = 0, firstPage = 0;
-function colsNow() { return WIDE_3.matches ? 3 : WIDE_2.matches ? 2 : 1; }
+function colsNow() { return WIDE_4.matches ? 4 : WIDE_3.matches ? 3 : WIDE_2.matches ? 2 : 1; }
 /* True when the screen has been turned since the pages were last laid out. */
 function turned() { return colsNow() !== pageCols; }
 function route() {
@@ -20,12 +21,13 @@ function route() {
   /* Pages already showing stay where they are; otherwise move just far enough to show the chosen one. */
   if (!menu) firstPage = Math.max(0, Math.min(Math.max(firstPage, i - cols + 1), i, PAGES.length - cols));
   $('page-menu').hidden = !menu;
-  /* With all three pages showing there is nothing to switch between. */
+  /* With every page showing there is nothing to switch between. */
   var all = !menu && cols === PAGES.length;
   $('tabbar').hidden = menu || all;
   document.body.classList.toggle('all-pages', all);
   document.body.classList.toggle('on-menu', menu);
   document.body.classList.toggle('split', !menu && cols > 1);
+  document.body.classList.toggle('divided', !menu && cols > 2);
   document.body.style.setProperty('--cols', cols);
   PAGES.forEach(function (p, n) { $('page-' + p).hidden = menu || n < firstPage || n >= firstPage + cols; });
   document.querySelectorAll('.tab').forEach(function (t) {

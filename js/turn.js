@@ -93,6 +93,7 @@ function toggleTurn() {
   var msg = ended.length ? ended.join(' and ') + ' ended.' : (t.active && t.rend ? 'Spell Rend: the enemy now has \u2212' + t.rend + ' AT and DT.' : '');
   showNote('featMsg', msg);
   turnNote(msg);
+  showNote('lifeMsg', '');
   techNote('');
 }
 $('turnBtn').addEventListener('click', toggleTurn);
@@ -160,6 +161,9 @@ function renderFeatures() {
   var host = $('featList'), have = featuresOf(C), pc = PCLASS_BY_ID[C.pclass], all = pc ? pc.features : [];
   host.innerHTML = '';
   $('featSection').hidden = !all.length;
+  /* The count shows while the section is closed, so an active feature is not forgotten. */
+  var active = have.filter(featureNow).length;
+  $('featCount').textContent = have.length ? '(' + have.length + (active ? ', ' + active + ' active' : '') + ')' : '';
   have.forEach(function (f) {
     var now = featureNow(f), spent = !!C.used[f.id];
     var box = el('div', 'feat' + (now ? ' on' : (spent ? ' spent' : '')));
@@ -168,7 +172,7 @@ function renderFeatures() {
     box.appendChild(el('span', 'tech-text', f.text));
     if (f.stat) box.appendChild(el('span', 'feat-now', 'Reduces damage by ' + Math.max(0, statOf(f.stat)) + '.'));
     if (f.morale) box.appendChild(moraleRow());
-    if (f.id === 'primed-stance') box.appendChild(el('span', 'feat-now', 'Spell damage: ' + (statOf('intelligence') < 0 ? '' : '+') + num(statOf('intelligence')) + '.'));
+    if (f.id === 'primed-stance') box.appendChild(el('span', 'feat-now', 'Spell damage: ' + (halfStat('intelligence') < 0 ? '' : '+') + num(halfStat('intelligence')) + '.'));
     if (f.id === 'absolute-conduit') box.appendChild(el('span', 'feat-now', C.wounds.length ? 'Off while you have a wound.' : 'Active: you have no wounds.'));
     if (now) box.appendChild(el('span', 'feat-now', now));
     else if (spent) box.appendChild(el('span', 'feat-now', 'Used. ' + regainText(f.uses)));
@@ -206,6 +210,8 @@ function renderFeatures() {
     b.addEventListener('click', function () { regainUse(f); turnNote('New combat: ' + f.name + ' is ready.'); });
     quick.appendChild(b);
   });
+  addLifeButton(quick);
+  renderLifestyle();
   quick.hidden = !quick.firstChild;
   var later = (pc ? pc.techniques : []).filter(function (x) { return x.level > (C.level || 1); }).map(function (x) { return { level: x.level, name: TECHNIQUES[x.id].name, text: TECHNIQUES[x.id].text }; })
     .concat(all.filter(function (f) { return have.indexOf(f) < 0; })).sort(function (a, b) { return a.level - b.level; }), dl = $('featLaterList');
@@ -244,6 +250,8 @@ function moraleRow() {
 function takeRest(full) {
   featuresOf(C).forEach(function (f) { if (full || f.uses === 'rest' || f.uses === 'combat') delete C.used[f.id]; });
   techniquesOf(C).forEach(function (t) { if (full || t.uses === 'rest') delete C.used[t.id]; });
+  delete C.used['life-feature'];
+  delete C.used['life-perk'];
   if (full) C.lost = { health: 0, energy: 0 };
   C.turn = normTurn(null);
   C.spiritUsed = 0;
@@ -255,6 +263,7 @@ function takeRest(full) {
   refreshCombat();
   buildTechniques();
   showNote('featMsg', '');
+  showNote('lifeMsg', '');
   showNote('resMsg', (full ? 'Full rest: Health, Energy and all limited features restored.' : 'Rested: once per rest features are ready.') + (treatable.length ? ' You can try to treat your wounds.' : ''));
 }
 $('restBtn').addEventListener('click', function () { takeRest(false); });

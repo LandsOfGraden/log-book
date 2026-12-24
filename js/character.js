@@ -42,11 +42,14 @@ function normChar(d) {
   if (d && typeof d === 'object' && typeof d.id === 'string') out.id = d.id.slice(0, 40);
   out.race = (d && typeof d === 'object' && RACE_BY_ID[d.race]) ? d.race : '';
   out.pclass = (d && typeof d === 'object' && PCLASS_BY_ID[d.pclass]) ? d.pclass : '';
+  out.lifestyle = (d && typeof d === 'object' && LIFE_BY_ID[d.lifestyle]) ? d.lifestyle : '';
+  out.innate = out.lifestyle && LIFE_BY_ID[out.lifestyle].innate.indexOf(d.innate) >= 0 ? d.innate : '';
   out.level = (d && typeof d === 'object') ? Math.max(1, clampInt(d.level)) : 1;
   var dl = (d && typeof d === 'object' && d.levelBonus && typeof d.levelBonus === 'object') ? d.levelBonus : {};
   out.levelBonus = { health: Math.min(999, Math.max(0, Math.floor(Number(dl.health)) || 0)), energy: Math.min(999, Math.max(0, Math.floor(Number(dl.energy)) || 0)) };
   out.ammo = (d && typeof d === 'object' && typeof d.ammo === 'string') ? d.ammo.slice(0, 60) : '';
   out.dodgeFails = (d && typeof d === 'object') ? Math.min(2, clampInt(d.dodgeFails)) : 0;
+  out.coins = normCoins(d && d.coins);
   out.wounds = normWounds(d && d.wounds);
   out.turn = normTurn(d && d.turn);
   /* Spirit pool points spent this round, and the die a Tome is carrying over. */
@@ -57,6 +60,7 @@ function normChar(d) {
   var du = (d && typeof d === 'object' && d.used && typeof d.used === 'object') ? d.used : {};
   PCLASSES.forEach(function (c) { c.features.forEach(function (f) { if (f.uses && du[f.id] === true) out.used[f.id] = true; }); });
   Object.keys(TECHNIQUES).forEach(function (k) { if (TECHNIQUES[k].uses && du[k] === true) out.used[k] = true; });
+  if (out.lifestyle) lifeParts(LIFE_BY_ID[out.lifestyle]).forEach(function (p) { if (p.d.uses && du[p.key] === true) out.used[p.key] = true; });
   out.morale = d && d.morale !== undefined ? clampInt(d.morale) : 1;
   var dx = (d && typeof d === 'object' && d.lost && typeof d.lost === 'object') ? d.lost : {};
   out.lost = { health: Math.min(9999, Math.max(0, Math.floor(Number(dx.health)) || 0)), energy: Math.min(9999, Math.max(0, Math.floor(Number(dx.energy)) || 0)) };
@@ -103,7 +107,7 @@ function newCid() { return 'c' + Date.now().toString(36) + Math.random().toStrin
 function blankChar() { var c = normChar(null); c.id = newCid(); return c; }
 
 function isPristine(c) {
-  return !c.name && !c.race && !c.pclass && (c.level || 1) === 1 && !c.bag.length && !c.equipped.length &&
+  return !c.name && !c.race && !c.pclass && !c.lifestyle && (c.level || 1) === 1 && !c.bag.length && !c.equipped.length && !wealthOf(c) &&
     STATS.every(function (st) { return !c.stats[st.id]; }) && !c.racial.health && !c.racial.energy;
 }
 

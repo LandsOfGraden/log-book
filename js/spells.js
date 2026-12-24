@@ -31,7 +31,7 @@ function openCast(t) {
   var list = implementsOf(C), held = current && (current.phase === 'implement' || current.phase === 'cast');
   techNote('');
   if (C.wounds.some(function (w) { return w.id === 'shattered-jaw'; })) { techNote('Your shattered jaw stops you from casting ' + t.name + '.'); return; }
-  if (!list.length) { techNote('Equip an implement, such as a Wand, on the Character page to cast ' + t.name + '.'); return; }
+  if (!list.length) { techNote('Equip an implement, such as a Wand, on the Gear page to cast ' + t.name + '.'); return; }
   loadSpell(t, held ? current.uid : list[0].uid);
   showTray();
 }
@@ -114,13 +114,13 @@ function castNoRoll() {
 }
 /* A damage spell's roll to hit: d20 + half of Intelligence, compared with the target's AT. Meeting the AT hits. */
 function rollSpellHit() {
-  var d = rand(20), half = Math.floor(statOf('intelligence') / 2), acc = woundMods(C).acc, n = d + half + acc;
+  var d = rand(20), half = halfStat('intelligence'), acc = woundMods(C).acc, n = d + half + acc;
   return { d: d, n: n, adds: plus('half Int', half) + (acc ? plus('Wounds', acc) : ''), text: 'd20 (' + d + ')' + plus('half Int', half) + (acc ? plus('Wounds', acc) : '') + ' = ' + n };
 }
 /* What a damage spell deals, with every feature that adds to it. dice lists each die as [sides, result]. */
 function rollSpellDamage(t, burst, overload) {
-  var d = rand(t.damage.die), dice = [[t.damage.die, d]], st = statOf(t.damage.stat), n = d + st, text = '1d' + t.damage.die + ' (' + d + ')' + plus(STAT_NAME[t.damage.stat], st);
-  if (hasFeature('primed-stance')) { var int = statOf('intelligence'); n += int; text += plus('Int', int); }
+  var d = rand(t.damage.die), dice = [[t.damage.die, d]], st = halfStat(t.damage.stat), n = d + st, text = '1d' + t.damage.die + ' (' + d + ')' + plus('half ' + STAT_NAME[t.damage.stat], st);
+  if (hasFeature('primed-stance')) { var int = halfStat('intelligence'); n += int; text += plus('half Int', int); }
   if (burst) { var b = rand(t.burst.die); dice.push([t.burst.die, b]); n += b; text += ' + 1d' + t.burst.die + ' (' + b + ')'; }
   n = Math.max(0, n);
   if (overload) { n *= 2; text = '(' + text + ') \u00D7 2'; }

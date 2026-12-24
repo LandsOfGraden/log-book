@@ -35,7 +35,7 @@ function filterRow(label, opts, get, set) {
 function buildFilters() {
   var host = $('itemFilters');
   host.innerHTML = '';
-  host.appendChild(filterRow('Category', [['all', 'All'], ['weapon', 'Weapons'], ['implement', 'Implements'], ['armour', 'Armour'], ['ammo', 'Ammo']], function () { return itemCat; }, function (v) { itemCat = v; }));
+  host.appendChild(filterRow('Category', [['all', 'All'], ['weapon', 'Weapons'], ['implement', 'Implements'], ['armour', 'Armour'], ['ammo', 'Ammo'], ['tool', 'Tools']], function () { return itemCat; }, function (v) { itemCat = v; }));
   if (itemCat === 'weapon') {
     host.appendChild(filterRow('Type', [['all', 'All'], ['melee', 'Melee'], ['ranged', 'Ranged']], function () { return itemType; }, function (v) { itemType = v; }));
     host.appendChild(filterRow('Class', [['all', 'All'], ['A', 'A'], ['B', 'B'], ['C', 'C']], function () { return itemCls; }, function (v) { itemCls = v; }));
@@ -51,16 +51,36 @@ function itemShown(it) {
   return true;
 }
 
+/* Each item is a card with its name, cost and description. Tapping it opens the rest and Add to bag. One is open at a time. */
+var openItem = '';
+function toggleItem(id) {
+  openItem = openItem === id ? '' : id;
+  Array.prototype.forEach.call($('itemList').children, function (li) {
+    var open = li.dataset.id === openItem;
+    li.querySelector('.i-head').setAttribute('aria-expanded', open ? 'true' : 'false');
+    li.querySelector('.i-more').hidden = !open;
+    if (li.dataset.id === id) li.scrollIntoView({ block: 'nearest' });
+  });
+}
+
 function buildItems() {
   var host = $('itemList');
   host.innerHTML = '';
   ownedEls = [];
   ITEMS.filter(itemShown).forEach(function (it) {
-    var li = el('li', 'item');
+    var li = el('li', 'item shop'), head = el('button', 'i-head'), more = el('div', 'i-more');
+    li.dataset.id = it.id;
     li.style.setProperty('--tone', it.cls.tone);
-    li.appendChild(el('div', 'i-name', it.name));
-    li.appendChild(el('div', 'i-meta', itemMeta(it)));
-    li.appendChild(el('div', 'i-dmg', dmgText(it)));
+    head.type = 'button';
+    head.setAttribute('aria-expanded', openItem === it.id ? 'true' : 'false');
+    head.appendChild(el('span', 'i-name', it.name));
+    head.appendChild(el('span', 'i-cost', costText(it)));
+    head.appendChild(el('span', 'i-desc', itemDesc(it)));
+    head.addEventListener('click', function () { toggleItem(it.id); });
+    li.appendChild(head);
+    more.hidden = openItem !== it.id;
+    more.appendChild(el('div', 'i-meta', itemMeta(it)));
+    more.appendChild(el('div', 'i-dmg', dmgText(it)));
     var act = el('div', 'i-actions');
     var btn = el('button', 'btn', it.kind === 'ammo' ? 'Add ' + AMMO_BUNDLE + ' to bag' : 'Add to bag');
     btn.type = 'button';
@@ -77,7 +97,8 @@ function buildItems() {
     });
     act.appendChild(btn);
     act.appendChild(owned);
-    li.appendChild(act);
+    more.appendChild(act);
+    li.appendChild(more);
     host.appendChild(li);
     ownedEls.push({ id: it.id, el: owned });
   });

@@ -38,6 +38,7 @@ function showLevelStep() {
   if (!lvlPick) {
     var pc = PCLASS_BY_ID[C.pclass];
     var gains = pc ? pc.techniques.map(function (x) { return { level: x.level, name: TECHNIQUES[x.id].name }; }).concat(pc.features).filter(function (f) { return f.level === next; }).map(function (f) { return ' You gain ' + f.name + '.'; }).join('') : '';
+    if (lifeOf(C) && innateValue(next) > innateValue(C.level)) gains += ' Your innate skill rises to +' + innateValue(next) + '.';
     $('lvlPopText').textContent = 'Choose a resource path.' + (even ? ' You also gain a stat improvement at this level.' : '') + gains;
     PATHS.forEach(function (pt) {
       var b = el('button', 'pop-opt');

@@ -62,7 +62,7 @@ function buildTechniques() {
       }
       if (t.spell) { openCast(t); return; }
       var weapons = C.equipped.filter(function (e) { var it = itemOf(e.itemId); return it.n && (!t.strike || t.strike === 'weapon' || it.type === t.strike); });
-      if (!weapons.length) { techNote('Equip a ' + (t.strike && t.strike !== 'weapon' ? t.strike + ' ' : '') + 'weapon on the Character page to use ' + t.name + '.'); return; }
+      if (!weapons.length) { techNote('Equip a ' + (t.strike && t.strike !== 'weapon' ? t.strike + ' ' : '') + 'weapon on the Gear page to use ' + t.name + '.'); return; }
       if (currentEnergy() < t.cost) { techNote('Not enough Energy for ' + t.name + '. It costs ' + t.cost + ' and you have ' + currentEnergy() + '.'); return; }
       if (!t.modes) { chooseWeapon(null, weapons); return; }
       techNote('How are you attacking with ' + t.name + '?');
