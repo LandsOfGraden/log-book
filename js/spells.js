@@ -33,7 +33,7 @@ function openCast(t) {
   if (C.wounds.some(function (w) { return w.id === 'shattered-jaw'; })) { techNote('Your shattered jaw stops you from casting ' + t.name + '.'); return; }
   if (!list.length) { techNote('Equip an implement, such as a Wand, on the Character page to cast ' + t.name + '.'); return; }
   loadSpell(t, held ? current.uid : list[0].uid);
-  window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  showTray();
 }
 
 /* Gets a spell ready in the tray. Nothing is rolled or spent until its Roll button is tapped. */
@@ -42,12 +42,12 @@ function loadSpell(t, uid) {
   loadTray(it, btn, it.dice, '', '');
   current.phase = 'cast';
   current.tech = t;
-  casting = { t: t, uid: uid, dice: null, open: false, rolling: false, spirit: 0, casts: 0, msg: '' };
+  casting = { t: t, uid: uid, dice: null, open: false, rolling: false, spirit: 0, casts: 0, msg: '', hits: [], strike: null };
   titleEl.textContent = t.name;
   againEl.innerHTML = '';
-  addAction('Roll', function () { if (casting.open) castSpell(); else rollCast(); });
+  addAction('Roll', function () { if (casting.strike) strikeGo(); else if (casting.open) castSpell(); else rollCast(); });
   againEl.lastChild.id = 'castGo';
-  addAction('Finish', function () { casting.open = false; casting.msg = 'Spell finished.'; renderCast(); });
+  addAction('Finish', function () { if (casting.strike) strikeMissed(); else closeCast('Spell finished.'); });
   againEl.lastChild.id = 'castFinish';
   againEl.lastChild.className = 'btn ghost';
   againEl.hidden = false;
@@ -64,8 +64,9 @@ function endCast() {
 }
 /* Rolled dice have to be used, or finished with, before something else goes in the tray. */
 function castBusy() {
-  if (!casting || !(casting.open || casting.rolling)) return false;
-  if (casting.open) turnNote('Cast or finish ' + casting.t.name + ' in the tray first.');
+  if (!casting || !(casting.open || casting.rolling || casting.strike)) return false;
+  if (casting.strike) turnNote('Finish the roll to hit for ' + casting.t.name + ' in the tray first.');
+  else if (casting.open) turnNote('Cast or finish ' + casting.t.name + ' in the tray first.');
   return true;
 }
 /* Why the dice cannot be rolled right now, or nothing. */
@@ -114,16 +115,16 @@ function castNoRoll() {
 /* A damage spell's roll to hit: d20 + half of Intelligence, compared with the target's AT. Meeting the AT hits. */
 function rollSpellHit() {
   var d = rand(20), half = Math.floor(statOf('intelligence') / 2), acc = woundMods(C).acc, n = d + half + acc;
-  return { n: n, text: 'd20 (' + d + ')' + plus('half Int', half) + (acc ? plus('Wounds', acc) : '') + ' = ' + n };
+  return { d: d, n: n, adds: plus('half Int', half) + (acc ? plus('Wounds', acc) : ''), text: 'd20 (' + d + ')' + plus('half Int', half) + (acc ? plus('Wounds', acc) : '') + ' = ' + n };
 }
-/* What a damage spell deals, with every feature that adds to it. */
-function rollSpellDamage(t, burst) {
-  var d = rand(t.damage.die), st = statOf(t.damage.stat), n = d + st, text = '1d' + t.damage.die + ' (' + d + ')' + plus(STAT_NAME[t.damage.stat], st);
+/* What a damage spell deals, with every feature that adds to it. dice lists each die as [sides, result]. */
+function rollSpellDamage(t, burst, overload) {
+  var d = rand(t.damage.die), dice = [[t.damage.die, d]], st = statOf(t.damage.stat), n = d + st, text = '1d' + t.damage.die + ' (' + d + ')' + plus(STAT_NAME[t.damage.stat], st);
   if (hasFeature('primed-stance')) { var int = statOf('intelligence'); n += int; text += plus('Int', int); }
-  if (burst) { var b = rand(t.burst.die); n += b; text += ' + 1d' + t.burst.die + ' (' + b + ')'; }
+  if (burst) { var b = rand(t.burst.die); dice.push([t.burst.die, b]); n += b; text += ' + 1d' + t.burst.die + ' (' + b + ')'; }
   n = Math.max(0, n);
-  if (C.turn.overload) { n *= 2; text = '(' + text + ') \u00D7 2'; }
-  return { n: n, text: text + ' = ' + n };
+  if (overload) { n *= 2; text = '(' + text + ') \u00D7 2'; }
+  return { n: n, dice: dice, text: text + ' = ' + n };
 }
 /* What a healing spell restores, with every feature that adds to it. */
 function rollHeal(t) {
@@ -136,7 +137,10 @@ function rollHeal(t) {
 
 function renderCast() {
   if (!C.equipped.some(function (e) { return e.uid === casting.uid; })) return;
-  if (!casting.t.tn) { renderNoRoll(); return; }
+  if (!casting.t.tn) { $('castDone').hidden = false; renderNoRoll(); return; }
+  /* One damage spell's row would only repeat the big result. */
+  $('castDone').hidden = !!casting.t.damage && !casting.open && $('castDone').children.length < 2 && !$('castDone').querySelector('.twin');
+  if (casting.strike) { renderStrike(); return; }
   var t = casting.t, cost = techCost(t), tn = spellTN(t), int = statOf('intelligence'), it = castItem(), open = casting.open, go = $('castGo'), fin = $('castFinish');
   subEl.textContent = it.name + ' ' + it.dice.n + 'd' + it.dice.s + ' \u00B7 TN ' + tn + ' \u00B7 ' + cost + ' Energy' + (halfCost(t) ? ' (half cost)' : '');
   $('castBank').hidden = !open;
@@ -179,7 +183,10 @@ function renderCast() {
   calcEl.textContent = poor ? 'Not enough Energy to cast.' : total === tn ? 'Exact match: refunds 1 Energy.' : (total > tn ? 'Over by ' + (total - tn) + ': full Energy cost.' : 'Tap dice to bank them. You need ' + (tn - total) + ' more.');
 }
 function logCast(result, dice, total, text) {
-  rollHistory.unshift({ name: casting.t.name + ' \u00B7 ' + castItem().name + ' \u00B7 ' + result, n: dice.length, s: castItem().dice.s, tone: castItem().cls.tone, vals: dice.map(function (d) { return d.v; }), matches: 0, mult: 1, total: total, bonus: 0, stat: null, text: text });
+  logSpell(castItem().name + ' \u00B7 ' + result, dice.length, castItem().dice.s, dice.map(function (d) { return d.v; }), total, text);
+}
+function logSpell(what, n, sides, vals, total, text) {
+  rollHistory.unshift({ name: casting.t.name + ' \u00B7 ' + what, n: n, s: sides, tone: castItem().cls.tone, vals: vals, matches: 0, mult: 1, total: total, bonus: 0, stat: null, text: text });
   if (rollHistory.length > 12) rollHistory.pop();
   renderLog();
 }
@@ -201,6 +208,7 @@ function rollCast() {
   clearTimers();
   diceEl.innerHTML = '';
   $('castDone').innerHTML = '';
+  clearResult();
   dice.forEach(function (d) {
     var b = el('button', 'cast-die'), die = dieEl(x.s, d.carried ? '' : 'rolling');
     b.type = 'button';
@@ -246,27 +254,24 @@ function castSpell() {
   var burst = !!casting.burst, full = techCost(t, burst);
   if (total < tn || currentEnergy() < full) return;
   var exact = total === tn, cost = Math.max(0, full - (exact ? 1 : 0)), grace = !t.damage && hasFeature('protective-grace');
-  var done = t.damage ? rollSpellDamage(t, burst) : rollHeal(t), heal = done.n;
-  var hit = t.damage ? rollSpellHit() : null;
-  var does = t.damage ? 'deals ' + done.n + ' damage' + (burst ? ' in a ' + t.burst.text : '') : 'heals ' + done.n + ' HP';
+  /* A damage spell only forms here. It rolls to hit, then for damage, once the implement's dice are finished with. */
+  var done = t.damage ? null : rollHeal(t), does = done ? 'heals ' + done.n + ' HP' : '';
   C.spiritUsed = (C.spiritUsed || 0) + casting.spirit;
   if (halfCost(t)) C.used['spirit-efficiency'] = true;
   changeEnergy(cost);
   renderFeatures();
   buildTechniques();
-  logCast(exact ? 'Exact match' : 'Cast', dice, total, dice.map(function (d) { return d.v; }).join(' + ') + (casting.spirit ? plus('Spirit', -casting.spirit) : '') + ' = ' + total + ' vs TN ' + tn + ' \u00B7 ' + cost + ' Energy \u00B7 ' + (hit ? 'to hit ' + hit.text + ' \u00B7 ' : '') + (t.damage ? 'deals ' : 'heals ') + (done.text || done.n) + (burst ? ' in a ' + t.burst.text : ''));
+  logCast(exact ? 'Exact match' : 'Cast', dice, total, dice.map(function (d) { return d.v; }).join(' + ') + (casting.spirit ? plus('Spirit', -casting.spirit) : '') + ' = ' + total + ' vs TN ' + tn + ' \u00B7 ' + cost + ' Energy' + (done ? ' \u00B7 heals ' + (done.text || done.n) : '') + (burst ? ' \u00B7 ' + t.burst.text : ''));
   dice.forEach(function (d) { d.state = 'used'; });
   casting.spirit = 0;
   casting.burst = false;
   casting.casts++;
   function doneRow(text) {
-    var row = el('div', 'cast-row'), me = el('button', 'btn ghost', 'Heal me');
-    row.appendChild(el('span', null, text));
-    if (t.damage) return row;
+    var row = castRow(text), me = el('button', 'btn ghost', 'Heal me');
     me.type = 'button';
     me.addEventListener('click', function () {
       var max = maxOf('health');
-      C.lost.health = Math.max(0, Math.min(max, C.lost.health || 0) - heal);
+      C.lost.health = Math.max(0, Math.min(max, C.lost.health || 0) - done.n);
       if (grace) C.turn.grace = C.turn.active ? 2 : 1;
       persist();
       refreshCombat();
@@ -275,28 +280,146 @@ function castSpell() {
     row.appendChild(me);
     return row;
   }
-  var row = doneRow('Cast ' + casting.casts + (exact ? ' (exact)' : '') + ': ' + (hit ? hit.n + ' to hit, ' : '') + does + (done.text ? '. ' + done.text + '.' : '') + (grace ? (done.text ? ' ' : '. ') + GRACE_TEXT : ''));
-  if (hit) row.firstChild.appendChild(el('small', 'cast-hit', 'To hit: ' + hit.text + '. Hits AT ' + hit.n + ' or lower. A target with DT can roll to dodge and must beat ' + hit.n + '.'));
-  $('castDone').appendChild(row);
-  /* Twin Cast repeats one successful spell's outcome. Its button goes from every cast once it is used. */
-  if (hasFeature('twin-cast') && !C.used['twin-cast']) {
-    var twin = el('button', 'btn ghost twin', 'Twin Cast'), nth = casting.casts;
-    twin.type = 'button';
-    twin.addEventListener('click', function () {
-      C.used['twin-cast'] = true;
-      persist();
-      renderFeatures();
-      row.parentNode.insertBefore(doneRow('Twin Cast of cast ' + nth + ': ' + does + ' again.'), row.nextSibling);
-      Array.prototype.forEach.call($('castDone').querySelectorAll('.twin'), function (b) { b.remove(); });
-      logCast('Twin Cast', [], '', does + ' again');
-    });
-    row.appendChild(twin);
+  var name = 'Cast ' + casting.casts + (exact ? ' (exact)' : '') + ': ', row;
+  if (done) {
+    row = doneRow(name + does + (grace ? '. ' + GRACE_TEXT : ''));
+    setResult(done.n, 'healing');
+    addTwin(row, casting.casts, does, doneRow);
+  } else {
+    row = castRow(name + 'ready to roll to hit');
+    casting.hits.push({ nth: casting.casts, name: name, burst: burst, overload: !!C.turn.overload, row: row, step: 'ready' });
   }
+  $('castDone').appendChild(row);
   playLand(); buzz(20);
   turnNote('');
-  if (sumOf(diceIn('free')) < tn) { casting.open = false; casting.msg = diceIn('free').length ? 'Your remaining dice cannot reach ' + tn + '.' : 'Spell finished.'; }
-  else if (currentEnergy() < techCost(t)) casting.open = false;
+  if (sumOf(diceIn('free')) < tn) closeCast(diceIn('free').length ? 'Your remaining dice cannot reach ' + tn + '.' : 'Spell finished.');
+  else if (currentEnergy() < techCost(t)) closeCast('');
+  else renderCast();
+}
+function castRow(text) {
+  var row = el('div', 'cast-row');
+  row.appendChild(el('span', null, text));
+  return row;
+}
+/* Twin Cast repeats one successful spell's outcome. Its button goes from every cast once it is used. makeRow builds the repeat's row. */
+function addTwin(row, nth, does, makeRow) {
+  if (!hasFeature('twin-cast') || C.used['twin-cast']) return;
+  var twin = el('button', 'btn ghost twin', 'Twin Cast');
+  twin.type = 'button';
+  twin.addEventListener('click', function () {
+    C.used['twin-cast'] = true;
+    persist();
+    renderFeatures();
+    row.parentNode.insertBefore(makeRow('Twin Cast of cast ' + nth + ': ' + does + ' again'), row.nextSibling);
+    Array.prototype.forEach.call($('castDone').querySelectorAll('.twin'), function (b) { b.remove(); });
+    logCast('Twin Cast', [], '', does + ' again');
+  });
+  row.appendChild(twin);
+}
+
+/* ---- hitting with a damage spell ----
+   Every damage spell formed from one roll waits in casting.hits. Once the implement's dice are finished with, each becomes casting.strike in turn:
+   'ready' -> d20 to hit -> 'rolled' (the player says whether it hit) -> damage dice -> 'done' (only while another is waiting). */
+function closeCast(msg) {
+  casting.open = false;
+  casting.msg = msg;
+  nextStrike();
+}
+function nextStrike() {
+  var s = casting.strike = casting.hits.shift() || null;
+  if (s) {
+    clearResult();
+    diceEl.innerHTML = '';
+    var d = dieEl(20, 'waiting');
+    d.querySelector('.face').textContent = '?';
+    diceEl.appendChild(d);
+  }
   renderCast();
+}
+function renderStrike() {
+  var s = casting.strike, t = casting.t, go = $('castGo'), fin = $('castFinish'), n = s.hit ? s.hit.n : 0;
+  var which = casting.casts > 1 ? 'Cast ' + s.nth + ' of ' + casting.casts + ' \u00B7 ' : '';
+  $('castBank').hidden = $('castBurst').hidden = true;
+  go.disabled = false;
+  go.hidden = s.step === 'rolling';
+  fin.hidden = s.step !== 'rolled';
+  fin.textContent = 'Missed';
+  subEl.textContent = which + (s.damage ? 'Damage' : 'To hit \u00B7 d20' + (s.hit ? s.hit.adds : ' + half Int'));
+  if (s.step === 'ready') { go.textContent = 'Roll to hit'; calcEl.textContent = 'The spell is cast. Now roll to hit the target.'; }
+  else if (s.step === 'rolled') {
+    go.textContent = 'Hit: roll damage';
+    calcEl.textContent = 'Hits AT ' + n + ' or lower. A target with DT can roll to dodge and must beat ' + n + '.' + (s.burst ? ' Compare it with each target in the ' + t.burst.text + '.' : '');
+  }
+  else if (s.step === 'done') { go.textContent = 'Roll to hit: cast ' + casting.hits[0].nth; calcEl.textContent = casting.msg; }
+  else calcEl.textContent = '';
+  updateUndoBtn();
+}
+function strikeGo() {
+  var s = casting.strike;
+  turnNote('');
+  if (s.step === 'done') { nextStrike(); s = casting.strike; }
+  if (s.step === 'ready') {
+    s.hit = rollSpellHit();
+    s.step = 'rolling';
+    renderCast();
+    rollInTray([[20, s.hit.d]], function () {
+      s.step = 'rolled';
+      setResult(s.hit.n, 'to hit');
+      logSpell('To hit', 1, 20, [s.hit.d], s.hit.n, s.hit.text);
+      renderCast();
+    });
+  } else if (s.step === 'rolled') {
+    s.damage = rollSpellDamage(casting.t, s.burst, s.overload);
+    s.step = 'rolling';
+    renderCast();
+    rollInTray(s.damage.dice, function () {
+      var does = s.damage.n + ' damage';
+      setResult(s.damage.n, 'damage');
+      logSpell('Damage', 1, casting.t.damage.die, [], s.damage.n, s.damage.text + (s.burst ? ' in a ' + casting.t.burst.text : ''));
+      s.row.firstChild.textContent = s.name + does;
+      addTwin(s.row, s.nth, does, castRow);
+      endStrike(s.burst ? 'Every target hit in the ' + casting.t.burst.text + ' takes this.' : '');
+    });
+  }
+}
+function strikeMissed() {
+  var s = casting.strike;
+  s.row.firstChild.textContent = s.name + 'missed';
+  setResult('', 'Missed');
+  endStrike('');
+}
+/* Leaves the outcome in the tray until the next roll. */
+function endStrike(msg) {
+  casting.msg = msg;
+  if (casting.hits.length) casting.strike.step = 'done';
+  else { casting.strike = null; $('castFinish').textContent = 'Finish'; }
+  renderCast();
+}
+/* Rolls dice, each [sides, result], in the tray and then calls done. */
+function rollInTray(dice, done) {
+  clearTimers();
+  unlockAudio();
+  clearResult();
+  diceEl.innerHTML = '';
+  var my = ++token, wait = reduce ? 120 : 620;
+  var els = dice.map(function (x) { var d = dieEl(x[0], 'rolling'); diceEl.appendChild(d); return d; });
+  function tumble() { els.forEach(function (d, i) { d.querySelector('.face').textContent = rand(dice[i][0]); }); }
+  tumble();
+  timers.push(setInterval(tumble, 70));
+  playRattle(wait / 1000);
+  timers.push(setTimeout(function () {
+    if (my !== token) return;
+    clearTimers();
+    els.forEach(function (d, i) {
+      d.classList.remove('rolling');
+      d.querySelector('.face').textContent = dice[i][1];
+      d.classList.add('land');
+      if (dice[i][1] === dice[i][0]) d.classList.add('max');
+      else if (dice[i][1] === 1) d.classList.add('min');
+    });
+    playLand(); buzz(20);
+    done();
+  }, wait));
 }
 
 $('castBurst').addEventListener('click', function () { casting.burst = !casting.burst; renderCast(); });

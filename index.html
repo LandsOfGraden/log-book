@@ -13,7 +13,7 @@
 <meta name="claude:search" content="A mobile dice roller for a custom tabletop RPG. Tap a weapon from Class A (light finesse), Class B (versatile) or Class C (heavy) and its dice tumble onto a tray with a running total and roll history. Similar to a dice app or virtual dice tray. Other pages hold a list of all items, a bag you fill from it, and a character sheet where you equip items from the bag.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Nunito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=0.13.1">
+<link rel="stylesheet" href="css/style.css?v=0.15.0">
 </head>
 <body>
 
@@ -61,6 +61,7 @@
       </div>
       <div class="dice" id="dice"></div>
       <div class="match-row">
+        <div class="tray-result" id="trayResult"></div>
         <span class="mult-chip" id="multChip" hidden></span>
         <span class="calc" id="calc"></span>
       </div>
@@ -79,7 +80,7 @@
     </div>
   </div>
 
-  <p class="rule">Attack rolls add your weapon class stat: Class A uses Agility, Class B the higher of Agility or Might, Class C Might. Matching dice earn a damage modifier: two alike is ×2, three alike is ×3, and so on.</p>
+  <details class="guide"><summary>How attack rolls work</summary>Attack rolls add your weapon class stat: Class A uses Agility, Class B the higher of Agility or Might, Class C Might. Matching dice earn a damage modifier: two alike is ×2, three alike is ×3, and so on.</details>
 
   <section class="panel" aria-label="Turn">
     <div class="turn-bar">
@@ -118,15 +119,6 @@
     <button class="clear" id="clear" type="button">Clear</button>
   </div>
   <ul class="log" id="log"></ul>
- </div>
-
- <div id="page-items" class="page" hidden>
-  <div class="page-head">
-    <h1>Items</h1>
-    <p>Every item in the game. Add what you find to your bag.</p>
-  </div>
-  <div class="filter-rows" id="itemFilters" role="group" aria-label="Filter items"></div>
-  <ul class="item-list" id="itemList"></ul>
  </div>
 
  <div id="page-character" class="page" hidden>
@@ -196,6 +188,15 @@
     <p class="empty" id="bagEmpty">Your bag is empty. Add items from the <a href="#items">Items</a> page.</p>
   </section>
   <p class="status" id="saveStatus" aria-live="polite"></p>
+ </div>
+
+ <div id="page-items" class="page" hidden>
+  <div class="page-head">
+    <h1>Items</h1>
+    <p>Every item in the game. Add what you find to your bag.</p>
+  </div>
+  <div class="filter-rows" id="itemFilters" role="group" aria-label="Filter items"></div>
+  <ul class="item-list" id="itemList"></ul>
  </div>
 </div>
 
@@ -337,34 +338,34 @@
 </div>
 
 <!-- The code. Data loads first and main.js last. The ?v= number makes browsers fetch new files after an update, so change every one with each version. -->
-<script src="js/util.js?v=0.13.1"></script>
-<script src="js/data/updates.js?v=0.13.1"></script>
-<script src="js/data/stats.js?v=0.13.1"></script>
-<script src="js/data/items.js?v=0.13.1"></script>
-<script src="js/data/races.js?v=0.13.1"></script>
-<script src="js/data/classes.js?v=0.13.1"></script>
-<script src="js/data/wounds.js?v=0.13.1"></script>
-<script src="js/rules.js?v=0.13.1"></script>
-<script src="js/character.js?v=0.13.1"></script>
-<script src="js/equipment.js?v=0.13.1"></script>
-<script src="js/ammo.js?v=0.13.1"></script>
-<script src="js/sound.js?v=0.13.1"></script>
-<script src="js/settings.js?v=0.13.1"></script>
-<script src="js/dice.js?v=0.13.1"></script>
-<script src="js/spells.js?v=0.13.1"></script>
-<script src="js/turn.js?v=0.13.1"></script>
-<script src="js/wounds.js?v=0.13.1"></script>
-<script src="js/defence.js?v=0.13.1"></script>
-<script src="js/transfer.js?v=0.13.1"></script>
-<script src="js/pages/menu.js?v=0.13.1"></script>
-<script src="js/pages/roster.js?v=0.13.1"></script>
-<script src="js/pages/wizard.js?v=0.13.1"></script>
-<script src="js/pages/level-up.js?v=0.13.1"></script>
-<script src="js/pages/character.js?v=0.13.1"></script>
-<script src="js/pages/roller.js?v=0.13.1"></script>
-<script src="js/pages/items.js?v=0.13.1"></script>
-<script src="js/navigation.js?v=0.13.1"></script>
-<script src="js/main.js?v=0.13.1"></script>
+<script src="js/util.js?v=0.15.0"></script>
+<script src="js/data/updates.js?v=0.15.0"></script>
+<script src="js/data/stats.js?v=0.15.0"></script>
+<script src="js/data/items.js?v=0.15.0"></script>
+<script src="js/data/races.js?v=0.15.0"></script>
+<script src="js/data/classes.js?v=0.15.0"></script>
+<script src="js/data/wounds.js?v=0.15.0"></script>
+<script src="js/rules.js?v=0.15.0"></script>
+<script src="js/character.js?v=0.15.0"></script>
+<script src="js/equipment.js?v=0.15.0"></script>
+<script src="js/ammo.js?v=0.15.0"></script>
+<script src="js/sound.js?v=0.15.0"></script>
+<script src="js/settings.js?v=0.15.0"></script>
+<script src="js/dice.js?v=0.15.0"></script>
+<script src="js/spells.js?v=0.15.0"></script>
+<script src="js/turn.js?v=0.15.0"></script>
+<script src="js/wounds.js?v=0.15.0"></script>
+<script src="js/defence.js?v=0.15.0"></script>
+<script src="js/transfer.js?v=0.15.0"></script>
+<script src="js/pages/menu.js?v=0.15.0"></script>
+<script src="js/pages/roster.js?v=0.15.0"></script>
+<script src="js/pages/wizard.js?v=0.15.0"></script>
+<script src="js/pages/level-up.js?v=0.15.0"></script>
+<script src="js/pages/character.js?v=0.15.0"></script>
+<script src="js/pages/roller.js?v=0.15.0"></script>
+<script src="js/pages/items.js?v=0.15.0"></script>
+<script src="js/navigation.js?v=0.15.0"></script>
+<script src="js/main.js?v=0.15.0"></script>
 
 </body>
 </html>

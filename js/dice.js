@@ -54,12 +54,23 @@ function resetTray() {
   titleEl.textContent = 'Pick a weapon';
   subEl.textContent = 'Dice tray';
   calcEl.textContent = 'Tap a weapon or technique to get it ready.';
-  $('dmg').textContent = '';
+  clearResult();
   chipEl.hidden = true;
   againEl.innerHTML = '';
   againEl.hidden = true;
   showLegend();
 }
+
+/* The big, easy to read outcome of a roll, such as "10 damage". Its calculation goes in the roll log. */
+function setResult(n, unit, extra) {
+  var box = $('trayResult');
+  box.innerHTML = '';
+  if (n !== '') box.appendChild(el('b', null, String(n)));
+  if (unit) box.appendChild(el('span', null, unit));
+  if (extra) box.appendChild(el('small', null, extra));
+}
+/* Empties the outcome and the note under it. */
+function clearResult() { setResult('', ''); $('dmg').textContent = ''; }
 
 function clearTimers() { timers.forEach(function (t) { clearTimeout(t); clearInterval(t); }); timers = []; }
 
@@ -74,7 +85,7 @@ function addSparks(d) {
 /* Undo: each roll keeps a snapshot of the tray from before it, the ammo it used and its log entry. */
 function takeSnap() {
   return {
-    title: titleEl.textContent, sub: subEl.textContent, dice: diceEl.innerHTML, calc: calcEl.textContent, dmg: $('dmg').textContent,
+    title: titleEl.textContent, sub: subEl.textContent, dice: diceEl.innerHTML, calc: calcEl.textContent, dmg: $('dmg').textContent, result: $('trayResult').innerHTML,
     chipHidden: chipEl.hidden, chipClass: chipEl.className, chipText: chipEl.textContent,
     tone: document.getElementById('tray').style.getPropertyValue('--tone'),
     cur: current ? { w: current.w, uid: current.uid, tech: current.tech, mode: current.mode, ammoItem: current.ammoItem, m: current.m, wb: current.wb, phase: current.phase } : null
@@ -106,7 +117,7 @@ function restoreSnap(sn) {
   ++token;
   endCast();
   titleEl.textContent = sn.title; subEl.textContent = sn.sub; diceEl.innerHTML = sn.dice;
-  calcEl.textContent = sn.calc; $('dmg').textContent = sn.dmg;
+  calcEl.textContent = sn.calc; $('dmg').textContent = sn.dmg; $('trayResult').innerHTML = sn.result;
   chipEl.hidden = sn.chipHidden; chipEl.className = sn.chipClass; chipEl.textContent = sn.chipText;
   if (sn.tone) document.getElementById('tray').style.setProperty('--tone', sn.tone);
   document.querySelectorAll('.weapon').forEach(function (x) { x.classList.remove('active'); });
@@ -183,11 +194,12 @@ function loadTray(w, btn, dice, prefix, msg) {
   current = { w: w, btn: btn, uid: btn.dataset.uid, tech: null, mode: null, ammoItem: null };
   document.querySelectorAll('.weapon.active').forEach(function (x) { x.classList.remove('active'); });
   btn.classList.add('active');
+  if (!trayPinned()) showTray();
   document.getElementById('tray').style.setProperty('--tone', w.cls.tone);
   titleEl.textContent = w.name;
   subEl.textContent = prefix + dice.n + 'd' + dice.s + ' \u00B7 Class ' + w.cls.id;
   calcEl.textContent = msg;
-  $('dmg').textContent = '';
+  clearResult();
   chipEl.hidden = true;
   diceEl.innerHTML = '';
   for (var i = 0; i < dice.n; i++) {
@@ -227,7 +239,7 @@ function roll(w, btn, tech, mode) {
   titleEl.textContent = w.name;
   subEl.textContent = (tech ? techLabel(tech, mode) + ' · ' : '') + w.n + 'd' + w.s + ' · Class ' + w.cls.id + (shot ? ' \u00B7 ' + shot.name + ' (' + left + ' left)' : '');
   calcEl.textContent = '';
-  $('dmg').textContent = '';
+  clearResult();
   chipEl.hidden = true;
   againEl.hidden = true;
   diceEl.innerHTML = '';
@@ -344,7 +356,7 @@ function doDamage(w, btn, wb, mult, effect) {
   var tail = (mult > 1 ? ' ×' + mult : '') + (wb.id ? plus(STAT_SHORT[wb.id], wb.value) : '') + (extra ? plus(STAT_SHORT[tech.bonusDamage], extra) + ' (' + tech.name + ')' : '') + (ambush ? plus('Ambush', ambush) : '') + (xd ? ' + ' + r2 + ' (d' + xd + ')' : '') + (wd ? plus('', -r3) + ' (d' + wd + ' wound)' : '');
   subEl.textContent = (tech ? techLabel(tech, mode) + ' · ' : '') + kind + ' · d' + w.dmg + (xd ? ' + d' + xd : '');
   calcEl.textContent = '';
-  $('dmg').textContent = '';
+  clearResult();
   chipEl.hidden = true;
   againEl.hidden = true;
   diceEl.innerHTML = '';
@@ -388,7 +400,7 @@ function doDamage(w, btn, wb, mult, effect) {
     var label = r + tail;
     function finish() {
       if (my !== token) return;
-      calcEl.textContent = label + ' = ' + total;
+      setResult(total, 'damage');
       if (effect && w.effect) $('dmg').textContent = 'Effect: ' + w.effect;
       if (tech && techEffect(tech)) $('dmg').textContent = tech.name + ': ' + techEffect(tech);
       logRoll(entry, { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name + ' · ' + kind, n: 1, s: w.dmg, tone: w.cls.tone, vals: [r], matches: 0, mult: mult, total: total, bonus: wb.value + extra, stat: wb.id, text: label });
@@ -435,7 +447,7 @@ function showOutOfAmmo(w, btn) {
   diceEl.innerHTML = '';
   chipEl.hidden = true;
   againEl.hidden = true;
-  $('dmg').textContent = '';
+  clearResult();
   calcEl.textContent = 'No Class ' + w.cls.id + ' ammo in your bag. Add some from the Items page.';
 }
 
@@ -456,7 +468,7 @@ function doPoison(w, btn, wb, ammoIt, matchDice) {
   var ambush = ambushDamage(), total = Math.max(0, rd + wb.value + extra + ambush + rx - r3);
   subEl.textContent = (tech ? techLabel(tech, mode) + ' · ' : '') + 'Damage d' + w.dmg + (xd ? ' + d' + xd : '') + ' + ' + a.label + ' d' + size;
   calcEl.textContent = '';
-  $('dmg').textContent = '';
+  clearResult();
   chipEl.hidden = true;
   againEl.hidden = true;
   diceEl.innerHTML = '';
@@ -489,9 +501,9 @@ function doPoison(w, btn, wb, ammoIt, matchDice) {
     buzz(20);
     var dmgLabel = rd + (wb.id ? plus(STAT_SHORT[wb.id], wb.value) : '') + (extra ? plus(STAT_SHORT[tech.bonusDamage], extra) + ' (' + tech.name + ')' : '') + (ambush ? plus('Ambush', ambush) : '') + (xd ? ' + ' + rx + ' (d' + xd + ')' : '') + (wd ? plus('', -r3) + ' (d' + wd + ' wound)' : '');
     var effLabel = a.label + ' d' + size + ' \u2192 ' + re + (matchDice ? ' (d' + a.die + ', +' + matchDice + (matchDice === 1 ? ' size' : ' sizes') + ')' : '');
-    calcEl.textContent = 'Damage ' + dmgLabel + ' = ' + total + ' \u00B7 ' + effLabel;
+    setResult(total, 'damage', '+ ' + re + ' ' + a.label.toLowerCase());
     $('dmg').textContent = a.save + ' or poisoned for ' + a.turns + (a.turns === 1 ? ' turn' : ' turns') + '.';
-    logRoll(entry, { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name + ' \u00B7 Damage + ' + a.label, n: 1, s: w.dmg, tone: w.cls.tone, vals: [rd, re], matches: 0, mult: 1, total: total, bonus: wb.value, stat: wb.id, text: 'Damage ' + dmgLabel + ' = ' + total + ' \u00B7 ' + a.label + ' ' + re });
+    logRoll(entry, { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name + ' \u00B7 Damage + ' + a.label, n: 1, s: w.dmg, tone: w.cls.tone, vals: [rd, re], matches: 0, mult: 1, total: total, bonus: wb.value, stat: wb.id, text: 'Damage ' + dmgLabel + ' = ' + total + ' \u00B7 ' + effLabel });
     if (rollHistory.length > 12) rollHistory.pop();
     renderLog();
     showAfterDamage(w, btn);

@@ -17,7 +17,7 @@ function useTechnique(t, uid, mode) {
   if (!it || !btn) return;
   techNote('');
   prime(it, btn, t, mode);
-  window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  showTray();
 }
 
 function buildTechniques() {

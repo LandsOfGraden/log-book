@@ -7,11 +7,21 @@ var ROADMAP = [
   ['Combat spells', 'Less conservative and more BANG... BOOM.'],
   ['Support spells', 'Less conservative and more helpful and handy.'],
   ['Expanded items list', 'More armor options, including helms, gloves, boots, trinkets, shields and more.'],
-  ['Affinity system', 'Characters gain an inherent affinity, such as fire/ice or time/decay. These develop into affinity classes that grant bonuses at levels 4, 5, 7, 8, 10, 11, 13, 14, 16, 17, 19 and 20. For example, a Vanguard of the Pyre and a Willshaper of the Pyre both have a fire affinity class.']
+  ['Affinity system', 'Characters gain an inherent affinity, such as fire/ice or time/decay. These develop into affinity classes that grant bonuses at levels 4, 5, 7, 8, 10, 11, 13, 14, 16, 17, 19 and 20. For example, a Vanguard of the Pyre and a Willshaper of the Pyre both have a fire affinity class.'],
+  ['Group session integration', 'Players can interact with each other within a localized environment. Heal and buff, trade items amongst each other, view who is engaged with who in combat, and more.']
 ];
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.15.0', title: 'Fits your screen', notes: [
+    'Turn your phone or tablet sideways to see two pages at once, such as Roller and Character. Swipe to change the pair.',
+    'Large screens show all three pages together.',
+    'Pages now use the full width of the screen, with more cards in each row on tablets.' ] },
+  { version: '0.14.0', title: 'Clearer spell and damage rolls', notes: [
+    'Damage spells now go step by step: cast the spell, roll a d20 to hit, then roll damage if it hits.',
+    'Damage and healing show as one large number in the dice tray. The calculation is in the roll history.' ] },
+  { version: '0.13.2', title: 'Roadmap update', notes: [
+    'Group session integration is now on the roadmap.' ] },
   { version: '0.13.1', title: 'Tidier code', notes: [
     'The code is now split into smaller files. Nothing about how the app works has changed.' ] },
   { version: '0.13.0', title: 'Willbender levels', notes: [

@@ -1,18 +1,36 @@
-/* Switching between pages, by tab, address or swipe. */
+/* Switching between pages, by tab, address or swipe, and how many show side by side. */
 
 /* ---- pages (hash routing) ---- */
 var PAGES = ['roller', 'character', 'items'];
+/* Wide landscape screens show pages side by side: two on a phone or tablet, all three on a large screen. */
+var WIDE_2 = window.matchMedia('(orientation: landscape) and (min-width: 600px)');
+var WIDE_3 = window.matchMedia('(orientation: landscape) and (min-width: 1200px)');
+var pageCols = 0, firstPage = 0;
+function colsNow() { return WIDE_3.matches ? 3 : WIDE_2.matches ? 2 : 1; }
+/* True when the screen has been turned since the pages were last laid out. */
+function turned() { return colsNow() !== pageCols; }
 function route() {
   var h = (location.hash || '').replace('#', '');
   /* The app opens on the main menu, and the other pages need a character. */
   if (PAGES.indexOf(h) < 0 || !hasCharacter()) h = 'menu';
-  var menu = h === 'menu';
+  var menu = h === 'menu', i = PAGES.indexOf(h);
+  var cols = colsNow();
+  /* Turning the screen starts from the page before this one, so Character sits beside the Roller. */
+  if (cols !== pageCols) { firstPage = i - cols + 1; pageCols = cols; }
+  /* Pages already showing stay where they are; otherwise move just far enough to show the chosen one. */
+  if (!menu) firstPage = Math.max(0, Math.min(Math.max(firstPage, i - cols + 1), i, PAGES.length - cols));
   $('page-menu').hidden = !menu;
-  $('tabbar').hidden = menu;
+  /* With all three pages showing there is nothing to switch between. */
+  var all = !menu && cols === PAGES.length;
+  $('tabbar').hidden = menu || all;
+  document.body.classList.toggle('all-pages', all);
   document.body.classList.toggle('on-menu', menu);
-  PAGES.forEach(function (p) { $('page-' + p).hidden = (p !== h); });
+  document.body.classList.toggle('split', !menu && cols > 1);
+  document.body.style.setProperty('--cols', cols);
+  PAGES.forEach(function (p, n) { $('page-' + p).hidden = menu || n < firstPage || n >= firstPage + cols; });
   document.querySelectorAll('.tab').forEach(function (t) {
-    if (t.getAttribute('href') === '#' + h) t.setAttribute('aria-current', 'page');
+    var p = t.getAttribute('href').slice(1);
+    if (!$('page-' + p).hidden) t.setAttribute('aria-current', p === h ? 'page' : 'true');
     else t.removeAttribute('aria-current');
   });
   window.scrollTo(0, 0);
@@ -22,30 +40,35 @@ function route() {
 window.addEventListener('hashchange', route);
 /* Routes even when the hash is already set, since no hashchange fires then. */
 function goTo(page) { location.hash = page; route(); }
+/* Brings the dice tray into view. Side by side, each page scrolls by itself. */
+function showTray() {
+  var o = { top: 0, behavior: reduce || !trayPinned() ? 'auto' : 'smooth' };
+  if (document.body.classList.contains('split')) $('page-roller').scrollTo(o);
+  else window.scrollTo(o);
+}
+/* On short screens the tray scrolls away with the page instead of staying pinned. */
+function trayPinned() { return getComputedStyle(document.querySelector('.tray-wrap')).position === 'sticky'; }
 
-/* Swipe between pages. The page follows your finger and the page you are heading to slides in beside it. */
+/* Swipe between pages. The pages follow your finger and the one you are heading to slides in beside them. */
 (function () {
   var st = null, busy = false, SPEED = 0.45, FRACTION = 0.33;
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function blocked(t) {
     if (!$('page-menu').hidden) return true;
     if (!$('sheet').hidden || !$('skillPop').hidden || !$('rosterSheet').hidden || !$('xferSheet').hidden || !$('wiz').hidden || !$('lvlPop').hidden || !$('dodgePop').hidden) return true;
     return !!(t && t.closest && t.closest('input, textarea, select, [role="slider"], .sheet, .pop'));
   }
-  function curIndex() {
-    var i = PAGES.indexOf((location.hash || '').replace('#', ''));
-    return i < 0 ? PAGES.indexOf('character') : i;
-  }
+  function move(p, x) { p.style.transform = 'translateX(' + x + 'px)'; }
   function dropPeek() {
-    if (st && st.peekEl) { st.peekEl.classList.remove('peek'); st.peekEl.style.transform = ''; st.peekEl.hidden = true; }
-    if (st) { st.peekEl = null; st.peekIdx = -1; }
+    if (st.peekEl) { st.peekEl.classList.remove('peek'); st.peekEl.style.transform = ''; st.peekEl.hidden = true; }
+    st.peekEl = null; st.peekIdx = -1;
   }
+  /* Where the incoming page waits: one step past the pages showing, on the side it comes from. */
+  function peekFrom(dx) { return dx < 0 ? st.step * pageCols : -st.step; }
   function layout(dx) {
-    var W = window.innerWidth || 360;
-    var n = st.cur + (dx < 0 ? 1 : -1);
+    var n = dx < 0 ? st.first + pageCols : st.first - 1;
     if (n < 0 || n >= PAGES.length) {
       dropPeek();
-      st.curEl.style.transform = 'translateX(' + (dx * 0.25) + 'px)';
+      st.els.forEach(function (p) { move(p, dx * 0.25); });
       return;
     }
     if (st.peekIdx !== n) {
@@ -55,8 +78,8 @@ function goTo(page) { location.hash = page; route(); }
       st.peekEl.hidden = false;
       st.peekEl.classList.add('peek');
     }
-    st.curEl.style.transform = 'translateX(' + dx + 'px)';
-    st.peekEl.style.transform = 'translateX(' + (dx + (dx < 0 ? W : -W)) + 'px)';
+    st.els.forEach(function (p) { move(p, dx); });
+    move(st.peekEl, dx + peekFrom(dx));
   }
   function finish(commit, n) {
     var s = st;
@@ -64,39 +87,43 @@ function goTo(page) { location.hash = page; route(); }
     st = null; busy = false;
     document.documentElement.style.overflowX = '';
     if (!s) { route(); return; }
-    [s.curEl, s.peekEl].forEach(function (p) {
-      if (!p) return;
+    s.els.concat(s.peekEl || []).forEach(function (p) {
       p.style.transition = ''; p.style.transform = '';
       p.classList.remove('peek');
     });
-    if (location.hash !== s.hash) { route(); return; } /* a tab was tapped during the slide: that choice wins */
-    if (commit) { location.hash = PAGES[n]; route(); }
-    else if (s.peekEl) s.peekEl.hidden = true;
+    /* A swipe that slid back leaves everything as it was, including how far the page was scrolled. */
+    var same = location.hash === s.hash && !turned();
+    if (same && !commit) { if (s.peekEl) s.peekEl.hidden = true; return; }
+    /* A tab was tapped or the screen was turned during the slide: that wins. */
+    if (same) location.hash = PAGES[n];
+    route();
   }
   function settle(commit) {
-    var W = window.innerWidth || 360, dx = st.dx;
-    var n = st.peekIdx;
+    var s = st, dx = st.dx, n = st.peekIdx;
     commit = commit && n >= 0;
-    var curTo = commit ? (dx < 0 ? -W : W) : 0;
-    var peekTo = commit ? 0 : (dx < 0 ? W : -W);
     if (reduce) { finish(commit, n); return; }
     busy = true;
-    var tr = 'transform 260ms cubic-bezier(.2,.8,.2,1)';
-    st.curEl.style.transition = tr;
-    st.curEl.style.transform = 'translateX(' + curTo + 'px)';
-    if (st.peekEl) { st.peekEl.style.transition = tr; st.peekEl.style.transform = 'translateX(' + peekTo + 'px)'; }
-    var done = false;
-    function end() { if (done) return; done = true; finish(commit, n); }
-    st.curEl.addEventListener('transitionend', end, { once: true });
-    setTimeout(end, 340);
+    var by = commit ? (dx < 0 ? -st.step : st.step) : 0;
+    st.els.concat(st.peekEl || []).forEach(function (p) {
+      p.style.transition = 'transform 260ms cubic-bezier(.2,.8,.2,1)';
+      move(p, by + (p === st.peekEl ? peekFrom(dx) : 0));
+    });
+    setTimeout(function () { if (st === s) finish(commit, n); }, 270);
   }
+  /* Turning the screen changes how many pages show, so a swipe in progress is dropped. */
+  window.addEventListener('resize', function () {
+    if (!turned()) return;
+    if (st) finish(false, -1); else route();
+  });
   document.addEventListener('touchstart', function (e) {
     if (busy) return; /* the last swipe is still sliding into place and needs its record in st */
     if (st && st.lock === 'h') { settle(false); return; } /* a second finger mid-swipe: slide back */
     if (e.touches.length !== 1 || blocked(e.target)) { st = null; return; }
-    var t = e.touches[0], c = curIndex();
+    var t = e.touches[0], els = PAGES.map(function (p) { return $('page-' + p); }).filter(function (p) { return !p.hidden; });
+    /* One step is a whole screen for a single page, or one page and its gap when side by side. */
+    var step = pageCols > 1 ? els[1].offsetLeft - els[0].offsetLeft : window.innerWidth || 360;
     st = { x0: t.clientX, y0: t.clientY, lastX: t.clientX, lastT: Date.now(), v: 0, lock: null, dx: 0,
-           cur: c, hash: location.hash, curEl: $('page-' + PAGES[c]), peekEl: null, peekIdx: -1 };
+           first: firstPage, step: step, hash: location.hash, els: els, peekEl: null, peekIdx: -1 };
   }, { passive: true });
   document.addEventListener('touchmove', function (e) {
     if (!st || busy) return;
@@ -115,10 +142,9 @@ function goTo(page) { location.hash = page; route(); }
   function end(e) {
     if (!st || busy) { if (!busy) st = null; return; }
     if (st.lock !== 'h') { st = null; return; }
-    var W = window.innerWidth || 360;
     var dx = st.dx;
     var fast = Math.abs(st.v) > SPEED && Math.abs(dx) > 30 && (st.v < 0) === (dx < 0);
-    settle(Math.abs(dx) > W * FRACTION || fast);
+    settle(Math.abs(dx) > st.step * FRACTION || fast);
   }
   document.addEventListener('touchend', end, { passive: true });
   document.addEventListener('touchcancel', function () {
