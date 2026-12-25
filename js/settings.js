@@ -150,7 +150,25 @@ function setSetting(key, val) {
 }
 
 var sheetEl = $('sheet'), backEl = $('sheetBack'), menuBtn = $('menuBtn'), sheetFrom = menuBtn;
-function openSheet(e) { sheetFrom = e.currentTarget; sheetEl.hidden = false; backEl.hidden = false; $('sheetDone').focus(); }
+/* The pages inside settings. For a new one, add its tab and panel in index.html and a line here. */
+var SET_PAGES = [['setTabLook', 'setLook'], ['setTabSound', 'setSound']];
+function showSetPage(i) {
+  SET_PAGES.forEach(function (p, n) {
+    $(p[0]).setAttribute('aria-selected', String(n === i));
+    $(p[0]).tabIndex = n === i ? 0 : -1;
+    $(p[1]).hidden = n !== i;
+  });
+}
+SET_PAGES.forEach(function (p, i) { $(p[0]).addEventListener('click', function () { showSetPage(i); }); });
+$('setTabs').addEventListener('keydown', function (e) {
+  var step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+  var at = SET_PAGES.findIndex(function (p) { return p[0] === e.target.id; });
+  if (!step || at < 0) return;
+  at = (at + step + SET_PAGES.length) % SET_PAGES.length;
+  showSetPage(at);
+  $(SET_PAGES[at][0]).focus();
+});
+function openSheet(e) { showSetPage(0); sheetFrom = e.currentTarget; sheetEl.hidden = false; backEl.hidden = false; $('sheetDone').focus(); }
 function closeSheet() { sheetEl.hidden = true; backEl.hidden = true; sheetFrom.focus(); }
 menuBtn.addEventListener('click', openSheet);
 $('menuSettings').addEventListener('click', openSheet);
@@ -162,7 +180,9 @@ $('soundSwitch').addEventListener('click', function () {
   if (S.sound) { unlockAudio(); playClink(1); }
 });
 $('resetSettings').addEventListener('click', function () {
+  var sound = S.sound;
   S = JSON.parse(JSON.stringify(DEFAULTS));
+  S.sound = sound;
   saveSettings();
   applySettings();
 });

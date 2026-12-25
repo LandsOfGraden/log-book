@@ -20,7 +20,7 @@ try {
 } catch (e) {}
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Nunito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=0.28.0">
+<link rel="stylesheet" href="css/style.css?v=0.28.1">
 </head>
 <body>
 
@@ -29,7 +29,7 @@ try {
   <h1 class="menu-title">Lands of Graden</h1>
   <button class="btn menu-main" id="menuMain" type="button" aria-haspopup="dialog">Create A New Character</button>
   <button class="btn ghost menu-import" id="menuImport" type="button" aria-haspopup="dialog">Import a character</button>
-  <button class="btn ghost menu-import" id="menuSettings" type="button" aria-haspopup="dialog">Theme and dice colors</button>
+  <button class="btn ghost menu-import" id="menuSettings" type="button" aria-haspopup="dialog">Settings</button>
   <section class="panel">
     <h2>Roadmap</h2>
     <ol class="updates roadmap" id="roadmapList"></ol>
@@ -389,7 +389,11 @@ try {
     <h2 id="sheetTitle">Settings</h2>
     <button class="done" id="sheetDone" type="button">Done</button>
   </div>
-  <div class="sheet-body">
+  <div class="set-tabs" id="setTabs" role="tablist" aria-label="Settings pages">
+    <button type="button" role="tab" id="setTabLook" aria-controls="setLook" aria-selected="true">Theme and colors</button>
+    <button type="button" role="tab" id="setTabSound" aria-controls="setSound" aria-selected="false" tabindex="-1">Sound</button>
+  </div>
+  <div class="sheet-body" id="setLook" role="tabpanel" aria-labelledby="setTabLook">
     <section class="set">
       <h3 id="themeLabel">Theme</h3>
       <div class="theme-pick" id="themePick" role="group" aria-labelledby="themeLabel"></div>
@@ -399,10 +403,6 @@ try {
       <h3>Dice color: <span id="diceName"></span></h3>
       <div class="swatches" id="sw-dice"></div>
     </section>
-    <div class="row-switch">
-      <span id="soundLabel">Sound</span>
-      <button class="switch" id="soundSwitch" type="button" role="switch" aria-checked="true" aria-labelledby="soundLabel"></button>
-    </div>
     <section class="set">
       <h3>Matching dice</h3>
       <div class="set-row"><span class="set-name">First match</span><div class="swatches" id="sw-match1"></div></div>
@@ -413,48 +413,54 @@ try {
       <div class="set-row"><span class="set-name">Highest die</span><div class="swatches" id="sw-high"></div></div>
       <div class="set-row"><span class="set-name">Lowest die</span><div class="swatches" id="sw-low"></div></div>
     </section>
-    <button class="reset" id="resetSettings" type="button">Reset to defaults</button>
+    <button class="reset" id="resetSettings" type="button">Reset theme and colors</button>
+  </div>
+  <div class="sheet-body" id="setSound" role="tabpanel" aria-labelledby="setTabSound" hidden>
+    <div class="row-switch">
+      <span id="soundLabel">Dice sounds</span>
+      <button class="switch" id="soundSwitch" type="button" role="switch" aria-checked="true" aria-labelledby="soundLabel"></button>
+    </div>
   </div>
 </div>
 
 <!-- The code. Data loads first and main.js last. The ?v= number makes browsers fetch new files after an update, so change every one with each version. -->
-<script src="js/util.js?v=0.28.0"></script>
-<script src="js/data/updates.js?v=0.28.0"></script>
-<script src="js/data/stats.js?v=0.28.0"></script>
-<script src="js/data/items.js?v=0.28.0"></script>
-<script src="js/data/item-info.js?v=0.28.0"></script>
-<script src="js/data/lifestyles.js?v=0.28.0"></script>
-<script src="js/data/coins.js?v=0.28.0"></script>
-<script src="js/data/races.js?v=0.28.0"></script>
-<script src="js/data/classes.js?v=0.28.0"></script>
-<script src="js/data/wounds.js?v=0.28.0"></script>
-<script src="js/data/fatigue.js?v=0.28.0"></script>
-<script src="js/rules.js?v=0.28.0"></script>
-<script src="js/character.js?v=0.28.0"></script>
-<script src="js/equipment.js?v=0.28.0"></script>
-<script src="js/ammo.js?v=0.28.0"></script>
-<script src="js/wealth.js?v=0.28.0"></script>
-<script src="js/shop.js?v=0.28.0"></script>
-<script src="js/sound.js?v=0.28.0"></script>
-<script src="js/settings.js?v=0.28.0"></script>
-<script src="js/dice.js?v=0.28.0"></script>
-<script src="js/spells.js?v=0.28.0"></script>
-<script src="js/turn.js?v=0.28.0"></script>
-<script src="js/lifestyle.js?v=0.28.0"></script>
-<script src="js/skills.js?v=0.28.0"></script>
-<script src="js/wounds.js?v=0.28.0"></script>
-<script src="js/fatigue.js?v=0.28.0"></script>
-<script src="js/defence.js?v=0.28.0"></script>
-<script src="js/transfer.js?v=0.28.0"></script>
-<script src="js/pages/menu.js?v=0.28.0"></script>
-<script src="js/pages/roster.js?v=0.28.0"></script>
-<script src="js/pages/wizard.js?v=0.28.0"></script>
-<script src="js/pages/level-up.js?v=0.28.0"></script>
-<script src="js/pages/character.js?v=0.28.0"></script>
-<script src="js/pages/roller.js?v=0.28.0"></script>
-<script src="js/pages/items.js?v=0.28.0"></script>
-<script src="js/navigation.js?v=0.28.0"></script>
-<script src="js/main.js?v=0.28.0"></script>
+<script src="js/util.js?v=0.28.1"></script>
+<script src="js/data/updates.js?v=0.28.1"></script>
+<script src="js/data/stats.js?v=0.28.1"></script>
+<script src="js/data/items.js?v=0.28.1"></script>
+<script src="js/data/item-info.js?v=0.28.1"></script>
+<script src="js/data/lifestyles.js?v=0.28.1"></script>
+<script src="js/data/coins.js?v=0.28.1"></script>
+<script src="js/data/races.js?v=0.28.1"></script>
+<script src="js/data/classes.js?v=0.28.1"></script>
+<script src="js/data/wounds.js?v=0.28.1"></script>
+<script src="js/data/fatigue.js?v=0.28.1"></script>
+<script src="js/rules.js?v=0.28.1"></script>
+<script src="js/character.js?v=0.28.1"></script>
+<script src="js/equipment.js?v=0.28.1"></script>
+<script src="js/ammo.js?v=0.28.1"></script>
+<script src="js/wealth.js?v=0.28.1"></script>
+<script src="js/shop.js?v=0.28.1"></script>
+<script src="js/sound.js?v=0.28.1"></script>
+<script src="js/settings.js?v=0.28.1"></script>
+<script src="js/dice.js?v=0.28.1"></script>
+<script src="js/spells.js?v=0.28.1"></script>
+<script src="js/turn.js?v=0.28.1"></script>
+<script src="js/lifestyle.js?v=0.28.1"></script>
+<script src="js/skills.js?v=0.28.1"></script>
+<script src="js/wounds.js?v=0.28.1"></script>
+<script src="js/fatigue.js?v=0.28.1"></script>
+<script src="js/defence.js?v=0.28.1"></script>
+<script src="js/transfer.js?v=0.28.1"></script>
+<script src="js/pages/menu.js?v=0.28.1"></script>
+<script src="js/pages/roster.js?v=0.28.1"></script>
+<script src="js/pages/wizard.js?v=0.28.1"></script>
+<script src="js/pages/level-up.js?v=0.28.1"></script>
+<script src="js/pages/character.js?v=0.28.1"></script>
+<script src="js/pages/roller.js?v=0.28.1"></script>
+<script src="js/pages/items.js?v=0.28.1"></script>
+<script src="js/navigation.js?v=0.28.1"></script>
+<script src="js/main.js?v=0.28.1"></script>
 
 </body>
 </html>
