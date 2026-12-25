@@ -13,6 +13,8 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.29.0', title: 'Item search', notes: [
+    'Search for items by name on the Items page. The closest matches show first as you type, even with a spelling mistake.' ] },
   { version: '0.28.1', title: 'Settings pages', notes: [
     'Settings is now one button on the main menu, with a page for theme and colors and a page for sound.' ] },
   { version: '0.28.0', title: 'Themes and dice colors', notes: [

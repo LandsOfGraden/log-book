@@ -72,11 +72,37 @@ function toggleItem(id) {
   });
 }
 
+/* The search looks inside the chosen filters. If they hide every match, it offers to look through everything. */
+function renderSearchNote(n) {
+  var text = $('itemSearch').value.trim(), on = !!plainText(text);
+  $('itemSearchClear').hidden = !$('itemSearch').value;
+  $('itemList').classList.toggle('searching', on);
+  $('searchNote').hidden = !on;
+  $('searchNote').textContent = !on ? '' : n ? n + (n === 1 ? ' item found' : ' items found, closest first') : 'No items here match \u201C' + text + '\u201D.';
+  $('searchAll').hidden = !on || n > 0 || itemCat === 'all' || !searchItems(text, ITEMS).length;
+}
+
+$('itemSearch').addEventListener('input', function () {
+  openItem = '';
+  buildItems();
+  /* Bring the box to the top, so a phone's keyboard does not cover the results. */
+  if (this.value) this.parentNode.scrollIntoView({ block: 'start' });
+});
+$('itemSearch').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') this.blur(); /* puts the phone keyboard away */
+  if (e.key === 'Escape') { e.preventDefault(); clearSearch(); }
+});
+function clearSearch() { $('itemSearch').value = ''; buildItems(); $('itemSearch').focus(); }
+$('itemSearchClear').addEventListener('click', clearSearch);
+$('searchAll').addEventListener('click', function () { itemCat = 'all'; buildFilters(); buildItems(); });
+
 function buildItems() {
   var host = $('itemList');
   host.innerHTML = '';
   ownedEls = [];
-  ITEMS.filter(itemShown).forEach(function (it) {
+  var shown = searchItems($('itemSearch').value, ITEMS.filter(itemShown));
+  renderSearchNote(shown.length);
+  shown.forEach(function (it) {
     var li = el('li', 'item shop'), head = el('button', 'i-head'), more = el('div', 'i-more');
     li.dataset.id = it.id;
     li.style.setProperty('--tone', it.cls.tone);

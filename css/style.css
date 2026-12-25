@@ -377,6 +377,18 @@ body.on-menu { padding-bottom: 20px; }
 .i-dmg { grid-column: 1; font-size: 13.5px; font-weight: 800; color: var(--tone); font-variant-numeric: tabular-nums; min-width: 0; }
 .i-actions { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .i-owned { font-size: 12px; font-weight: 700; color: var(--muted); min-height: 1em; }
+.item-search { position: relative; margin: 0 0 14px; scroll-margin-top: 10px; }
+.item-list.searching { min-height: 80vh; align-content: start; } /* room to scroll the search box to the top when few items match */
+.item-search input {
+  width: 100%; min-height: 48px; padding: 10px 52px 10px 16px; border: 2px solid var(--line); border-radius: 14px;
+  background: var(--surface); color: var(--fg); font: inherit; font-size: 16px; font-weight: 700; -webkit-appearance: none; appearance: none;
+}
+.item-search input::placeholder { color: var(--muted); opacity: 1; }
+.item-search input::-webkit-search-cancel-button { display: none; }
+.item-search input:focus-visible, .item-search button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.item-search button { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; color: var(--muted); font: inherit; font-size: 24px; cursor: pointer; }
+.search-note { margin: 0 0 10px; font-size: 14px; font-weight: 700; color: var(--muted); overflow-wrap: anywhere; }
+.search-all { margin-bottom: 14px; }
 /* The Items page: a card opens to show its details. */
 .shop { display: block; padding: 0; }
 .i-head {
