@@ -13,6 +13,8 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.27.1', title: 'Smoother skill checks', notes: [
+    'Tapping a skill shows its Roll button on the Character page. Tap Roll to slide to the dice tray and roll there.' ] },
   { version: '0.27.0', title: 'Skill checks', notes: [
     'Tap a skill on the Character page to load its check in the dice tray, then roll it.' ] },
   { version: '0.26.0', title: 'Packs', notes: [

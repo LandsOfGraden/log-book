@@ -51,6 +51,8 @@ function showTray() {
 /* On short screens the tray scrolls away with the page instead of staying pinned. */
 function trayPinned() { return getComputedStyle(document.querySelector('.tray-wrap')).position === 'sticky'; }
 
+/* Slides to a page that is one step away, then calls done(true), or done(false) if something else changed the page on the way. Set up below, with swiping. */
+var slideTo;
 /* Swipe between pages. The pages follow your finger and the one you are heading to slides in beside them. */
 (function () {
   var st = null, busy = false, SPEED = 0.45, FRACTION = 0.33;
@@ -100,18 +102,38 @@ function trayPinned() { return getComputedStyle(document.querySelector('.tray-wr
     if (same) location.hash = PAGES[n];
     route();
   }
-  function settle(commit) {
+  function settle(commit, ms, done) {
     var s = st, dx = st.dx, n = st.peekIdx;
     commit = commit && n >= 0;
     if (reduce) { finish(commit, n); return; }
     busy = true;
     var by = commit ? (dx < 0 ? -st.step : st.step) : 0;
     st.els.concat(st.peekEl || []).forEach(function (p) {
-      p.style.transition = 'transform 260ms cubic-bezier(.2,.8,.2,1)';
+      p.style.transition = 'transform ' + (ms || 260) + 'ms ' + (ms ? 'cubic-bezier(.45,.05,.2,1)' : 'cubic-bezier(.2,.8,.2,1)');
       move(p, by + (p === st.peekEl ? peekFrom(dx) : 0));
     });
-    setTimeout(function () { if (st === s) finish(commit, n); }, 270);
+    setTimeout(function () { if (st === s) finish(commit, n); if (done) done(!$('page-' + PAGES[n]).hidden); }, (ms || 260) + 10);
   }
+  /* The record of a slide: what is showing now and how far one step is. One step is a whole screen for a single page, or one page and its gap when side by side. */
+  function begin(x, y) {
+    var els = PAGES.map(function (p) { return $('page-' + p); }).filter(function (p) { return !p.hidden; });
+    var step = pageCols > 1 ? els[1].offsetLeft - els[0].offsetLeft : window.innerWidth || 360;
+    return { x0: x, y0: y, lastX: x, lastT: Date.now(), v: 0, lock: null, dx: 0,
+             first: firstPage, step: step, hash: location.hash, els: els, peekEl: null, peekIdx: -1 };
+  }
+  slideTo = function (page, done) {
+    if (busy) return;
+    var n = PAGES.indexOf(page), before = n === firstPage - 1;
+    if (!$('page-' + page).hidden) { done(true); return; }
+    if (reduce || st || !(before || n === firstPage + pageCols)) { goTo(page); done(true); return; }
+    st = begin(0, 0);
+    st.lock = 'h';
+    st.dx = before ? 1 : -1;
+    document.documentElement.style.overflowX = 'hidden';
+    layout(st.dx);
+    void st.peekEl.offsetWidth; /* places the new page at its start, so it slides from there */
+    settle(true, 420, done);
+  };
   /* Turning the screen changes how many pages show, so a swipe in progress is dropped. */
   window.addEventListener('resize', function () {
     if (!turned()) return;
@@ -121,11 +143,7 @@ function trayPinned() { return getComputedStyle(document.querySelector('.tray-wr
     if (busy) return; /* the last swipe is still sliding into place and needs its record in st */
     if (st && st.lock === 'h') { settle(false); return; } /* a second finger mid-swipe: slide back */
     if (e.touches.length !== 1 || blocked(e.target)) { st = null; return; }
-    var t = e.touches[0], els = PAGES.map(function (p) { return $('page-' + p); }).filter(function (p) { return !p.hidden; });
-    /* One step is a whole screen for a single page, or one page and its gap when side by side. */
-    var step = pageCols > 1 ? els[1].offsetLeft - els[0].offsetLeft : window.innerWidth || 360;
-    st = { x0: t.clientX, y0: t.clientY, lastX: t.clientX, lastT: Date.now(), v: 0, lock: null, dx: 0,
-           first: firstPage, step: step, hash: location.hash, els: els, peekEl: null, peekIdx: -1 };
+    st = begin(e.touches[0].clientX, e.touches[0].clientY);
   }, { passive: true });
   document.addEventListener('touchmove', function (e) {
     if (!st || busy) return;

@@ -242,12 +242,14 @@ function buildSheet() {
   });
   var list = $('skillList');
   list.innerHTML = '';
+  closeSkillRow();
   skillRefs = {};
   SKILLS.forEach(function (sk) {
     var li = el('li', 'skill');
     var box = el('button', 'skill-in');
     box.type = 'button';
-    box.addEventListener('click', function () { primeSkill(sk); });
+    box.addEventListener('click', function () { pickSkill(sk); });
+    box.setAttribute('aria-expanded', 'false');
     box.appendChild(el('span', 'sk-name', sk.name));
     var lab = el('span', 'sk-stat');
     var val = el('span', 'sk-val', '0');
@@ -271,6 +273,7 @@ function updateSheetValues() {
   updateDefence();
   renderLoad();
   refreshSkillTray();
+  refreshSkillRow();
   SKILLS.forEach(function (sk) {
     var r = skillRefs[sk.id];
     if (!r) return;
@@ -279,7 +282,7 @@ function updateSheetValues() {
     r.val.classList.toggle('hurt', tired < 0);
     r.box.classList.toggle('innate', innateSkill(C) === sk.id);
     r.lab.textContent = STAT_SHORT[sid] + (plusBy ? ' +' + plusBy : '') + (tired ? ' \u2212' + (-tired) : '');
-    r.box.setAttribute('aria-label', sk.name + ', uses ' + STAT_NAME[sid] + ', value ' + score + '. Get a check ready.');
+    r.box.setAttribute('aria-label', sk.name + ', uses ' + STAT_NAME[sid] + ', value ' + score);
   });
 }
 

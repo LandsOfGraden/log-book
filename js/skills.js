@@ -1,39 +1,94 @@
-/* Skill checks in the dice tray: d20 + the skill's score. Tapping a skill gets its check ready, and nothing is rolled or spent until Roll is tapped. */
+/* Skill checks: d20 + the skill's score. Tapping a skill shows its Roll button under it, and tapping Roll slides to the dice tray and rolls there. */
 
 function skillById(id) { return SKILLS.find(function (s) { return s.id === id; }); }
 
-function primeSkill(sk) {
-  var busy = rollInFlight() || castBusy();
-  if (!busy) {
-    keepAttack();
-    clearTimers();
-    ++token;
-    endCast();
-    current = { skill: sk.id, phase: 'skill' };
-    document.querySelectorAll('.weapon.active').forEach(function (x) { x.classList.remove('active'); });
-    document.getElementById('tray').style.setProperty('--tone', 'var(--b)');
-    titleEl.textContent = sk.name;
-    calcEl.textContent = 'Ready to roll.';
-    clearResult();
-    chipEl.hidden = true;
-    diceEl.innerHTML = '';
-    var d = dieEl(20, 'waiting');
-    d.querySelector('.face').textContent = '?';
-    diceEl.appendChild(d);
-    refreshSkillTray();
-    turnNote('');
-    showSkillActions();
+/* The skill picked on the Character page, and the row under it with its Roll button. */
+var pickedSkill = null, pickRow = null;
+function closeSkillRow() {
+  if (pickRow) pickRow.li.remove();
+  if (pickedSkill && skillRefs[pickedSkill]) skillRefs[pickedSkill].box.setAttribute('aria-expanded', 'false');
+  pickedSkill = pickRow = null;
+}
+/* Tapping a skill opens its row, and tapping it again closes it. */
+function pickSkill(sk) {
+  var again = pickedSkill === sk.id;
+  closeSkillRow();
+  if (again) return;
+  pickedSkill = sk.id;
+  var li = el('li', 'skill-go'), sum = el('span', 'sk-sum'), go = el('button', 'btn'), swap = null;
+  go.type = 'button';
+  go.addEventListener('click', function () { rollFromSheet(sk); });
+  li.appendChild(sum);
+  if (sk.stats.length > 1) {
+    li.classList.add('two');
+    swap = el('button', 'btn ghost');
+    swap.type = 'button';
+    swap.addEventListener('click', function () { swapSkillStat(sk); });
+    li.appendChild(swap);
   }
-  if ($('page-roller').hidden) goTo('roller');
-  showTray();
+  li.appendChild(go);
+  pickRow = { li: li, sum: sum, go: go, swap: swap };
+  var box = skillRefs[sk.id].box;
+  box.setAttribute('aria-expanded', 'true');
+  box.parentNode.after(li);
+  refreshSkillRow();
+  li.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+}
+/* Keeps the row right when stats, fatigue, packs or Action Points change. */
+function refreshSkillRow(msg) {
+  if (!pickRow) return;
+  var sk = skillById(pickedSkill), out = C.turn.active && C.turn.ap < 1;
+  pickRow.sum.textContent = msg || (out ? actionBlock('skill') : skillSum(sk));
+  pickRow.go.disabled = out;
+  pickRow.go.textContent = 'Roll' + (C.turn.active ? ' (1 AP)' : '');
+  if (pickRow.swap) pickRow.swap.textContent = 'Use ' + STAT_NAME[otherStat(sk)];
+}
+function rollFromSheet(sk) {
+  if (rollInFlight() || castBusy()) { refreshSkillRow('Finish what is in the dice tray first.'); return; }
+  primeSkill(sk);
+  againEl.hidden = true;
+  slideTo('roller', function (there) {
+    /* Another page was opened during the slide, so the check waits in the tray instead. */
+    if (!there) { againEl.hidden = false; return; }
+    showTray();
+    rollSkill();
+  });
+}
+
+function otherStat(sk) { return sk.stats.find(function (s) { return s !== skillStatId(sk); }); }
+function swapSkillStat(sk) {
+  C.skillStats[sk.id] = otherStat(sk);
+  persist();
+  updateSheetValues();
+}
+/* Gets a check ready in the tray. */
+function primeSkill(sk) {
+  keepAttack();
+  clearTimers();
+  ++token;
+  endCast();
+  current = { skill: sk.id, phase: 'skill' };
+  document.querySelectorAll('.weapon.active').forEach(function (x) { x.classList.remove('active'); });
+  document.getElementById('tray').style.setProperty('--tone', 'var(--b)');
+  titleEl.textContent = sk.name;
+  calcEl.textContent = 'Ready to roll.';
+  clearResult();
+  chipEl.hidden = true;
+  diceEl.innerHTML = '';
+  var d = dieEl(20, 'waiting');
+  d.querySelector('.face').textContent = '?';
+  diceEl.appendChild(d);
+  refreshSkillTray();
+  turnNote('');
+  showSkillActions();
 }
 
 /* Keeps the bonus shown up to date while a check is waiting to be rolled. */
 function refreshSkillTray() {
   if (!current || current.phase !== 'skill') return;
-  var sk = skillById(current.skill);
-  subEl.textContent = 'Skill check \u00B7 d20' + plus(STAT_NAME[skillStatId(sk)], statOf(skillStatId(sk))) + skillExtras(sk);
+  subEl.textContent = 'Skill check \u00B7 ' + skillSum(skillById(current.skill));
 }
+function skillSum(sk) { return 'd20' + plus(STAT_NAME[skillStatId(sk)], statOf(skillStatId(sk))) + skillExtras(sk); }
 /* Everything added besides the stat, such as " + Innate 2 + Pack 1 - Fatigue 1". */
 function skillExtras(sk) {
   var innate = innateSkill(C) === sk.id ? innateValue(C.level) : 0, pack = packBonus(sk.id), tired = tiredSkill(sk);
@@ -42,17 +97,12 @@ function skillExtras(sk) {
 
 /* The Roll button, and one to change stat for skills that can use either of two. */
 function showSkillActions() {
-  var sk = skillById(current.skill), other = sk.stats.find(function (s) { return s !== skillStatId(sk); });
+  var sk = skillById(current.skill);
   againEl.innerHTML = '';
   addAction('Roll', rollSkill);
   againEl.lastChild.id = 'skillGo';
-  if (other) {
-    addAction('Use ' + STAT_NAME[other], function () {
-      C.skillStats[sk.id] = other;
-      persist();
-      updateSheetValues();
-      primeSkill(sk);
-    });
+  if (sk.stats.length > 1) {
+    addAction('Use ' + STAT_NAME[otherStat(sk)], function () { swapSkillStat(sk); primeSkill(sk); });
     againEl.lastChild.classList.add('ghost');
   }
   againEl.hidden = false;

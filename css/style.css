@@ -593,6 +593,16 @@ body.on-menu { padding-bottom: 20px; }
 .guide dd { margin: 0; }
 .skill-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .skill { min-width: 0; }
+/* The Roll row under the skill you tapped. Dense packing lets the next skills fill the gap beside it. */
+.skill-grid { grid-auto-flow: row dense; }
+.skill-go {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px;
+  padding: 8px 8px 8px 12px; background: var(--surface); border: 2px solid var(--gold); border-radius: 12px; scroll-margin: 90px 0;
+}
+.sk-sum { flex: 1 1 130px; min-width: 0; font-size: 13px; font-weight: 700; }
+.skill-go.two .sk-sum { flex-basis: 100%; }
+.skill-go.two .btn { flex: 1 1 0; padding-inline: 8px; }
+.skill-in[aria-expanded="true"] { background: var(--line); }
 .skill-in {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: center;
   width: 100%; min-width: 0; text-align: left; font: inherit; color: var(--fg);

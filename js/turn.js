@@ -46,6 +46,7 @@ function renderTurn() {
     check.disabled = t.active && t.ap < 1;
     check.textContent = 'Roll' + (current && current.phase === 'skill-done' ? ' again' : '') + (t.active ? ' (1 AP)' : '');
   }
+  refreshSkillRow();
   var again = $('hitAgain');
   if (again) {
     var primed = !!current && current.phase === 'primed', tech = primed && current.tech;
@@ -72,7 +73,7 @@ function spendAction() {
 }
 function turnNote(msg) { showNote('rollTurnMsg', msg); }
 $('actMove').addEventListener('click', function () { spendAction(); turnNote('Move: 1 AP spent. You can move up to ' + derivedOf(C).movement + ' tiles.'); });
-/* Goes to the skills, where tapping one loads its check in the tray. Changing page scrolls to the top a moment later, so this waits for that. */
+/* Goes to the skills, where tapping one shows its Roll button. Changing page scrolls to the top a moment later, so this waits for that. */
 $('actSkill').addEventListener('click', function () {
   goTo('character');
   setTimeout(function () { $('skillsPanel').scrollIntoView({ block: 'start' }); }, 60);
