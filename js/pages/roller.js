@@ -174,7 +174,8 @@ function buildRollerGear() {
   refreshAmmoLabels();
   buildAmmoRow();
   $('rollerEmpty').hidden = shown > 0;
-  if (current && !current.skill) {
+  renderPerform();
+  if (current && !current.skill && !current.perform) {
     if (activeBtn) { activeBtn.classList.add('active'); current.btn = activeBtn; }
     else {
       /* The weapon was unequipped. Clear it if it was only ready, and cancel its roll if that has not landed yet. */

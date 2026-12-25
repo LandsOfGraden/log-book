@@ -29,6 +29,7 @@ function updateDefence() {
   if (C.turn.surge) { at += SURGE_AT; parts += plus('Defensive Surge', SURGE_AT); }
   if (C.turn.evade) { at += EVADE; parts += plus('Evasive Step', EVADE); }
   if (C.turn.grace) { at += GRACE; parts += plus('Protective Grace', GRACE); }
+  if (perfGuard()) { at += perfGuard(); parts += plus('Horn', perfGuard()); }
   if (hurt.at) { at += hurt.at; parts += plus('Wounds', hurt.at); }
   defRefs.at.textContent = Math.max(0, at);
   defRefs.at.classList.toggle('hurt', hurt.at < 0);
@@ -46,7 +47,7 @@ var dodging = false;
 function dodgeMods() {
   var arm = null;
   C.equipped.forEach(function (e) { var it = itemOf(e.itemId); if (it.kind === 'armour' && !arm) arm = it; });
-  return { dt: (arm && arm.dt != null ? arm.dt : 0) + woundMods(C).dt + (C.turn.evade ? EVADE : 0) + (C.turn.grace ? GRACE : 0), agi: halfStat('agility'), tired: tiredRoll() };
+  return { dt: (arm && arm.dt != null ? arm.dt : 0) + woundMods(C).dt + (C.turn.evade ? EVADE : 0) + (C.turn.grace ? GRACE : 0) + perfGuard(), agi: halfStat('agility'), tired: tiredRoll() };
 }
 function renderDodge() {
   var m = dodgeMods(), fails = C.dodgeFails || 0, locked = fails >= 2;

@@ -42,7 +42,6 @@ var ITEM_INFO = {
   'writing-tools': { cost: 10, weight: 1, text: '' },
   'spellbook': { cost: 100, weight: 1, text: '' },
   'preserved-rations': { cost: 5, weight: 1, text: '' },
-  'musical-instrument': { cost: 50, weight: 1, text: '' },
   'costume': { cost: 30, weight: 1, text: '' },
   'artisan-s-tools': { cost: 80, weight: 1, text: '' },
   'thieves-tools': { cost: 100, weight: 1, text: '' },
@@ -69,6 +68,13 @@ var ITEM_INFO = {
   'waterproof-ration': { cost: 6, weight: 1, text: 'For river crossings and food gathering.' },
   'grip-shoes': { cost: 25, weight: 1, text: '+1 Acrobatics or Athletics on wet cliffs, rope bridges, river stones and steep slopes.' },
   'rain-wraps': { cost: 8, weight: 1, text: 'Coverings that protect maps, books and parchments.' },
+  /* Instruments (assumed prices and weights) */
+  'lute': { cost: 50, weight: 2, text: 'A stringed instrument that restores your allies\u2019 Energy.' },
+  'harp': { cost: 50, weight: 2, text: 'A stringed instrument that restores your allies\u2019 Energy.' },
+  'flute': { cost: 50, weight: 1, text: 'A wind instrument that strengthens your allies\u2019 attacks.' },
+  'strings': { cost: 50, weight: 1, text: 'A stringed instrument that strengthens your allies\u2019 attacks.' },
+  'drum': { cost: 50, weight: 2, text: 'A war drum that raises your party\u2019s Morale.' },
+  'horn': { cost: 150, weight: 1, text: 'An advanced instrument that protects your allies.' },
   /* Regional: Ferrudia */
   'cooling-scarf': { cost: 10, weight: 0, text: '+1 Endurance for heat-related checks.' },
   'cold-salts': { cost: 5, weight: 0, text: 'Mix with a waterskin to remove 1 Fatigue from heat conditions.' },

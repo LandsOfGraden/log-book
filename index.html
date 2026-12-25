@@ -20,7 +20,7 @@ try {
 } catch (e) {}
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Nunito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=0.29.0">
+<link rel="stylesheet" href="css/style.css?v=0.30.0">
 </head>
 <body>
 
@@ -120,6 +120,13 @@ try {
     <div class="techs" id="techList"></div>
     <p class="empty" id="techEmpty">No techniques yet. Your class unlocks them as you level.</p>
     <p class="hint" id="techMsg" role="status" aria-live="polite" hidden></p>
+  </section>
+
+  <section class="panel" id="perfSection">
+    <h2>Performance</h2>
+    <details class="guide"><summary>How performing works</summary>Any class can perform. Spend 1 UP to start with the d4, then climb to the d6, d8, d10 and d12. Each of those costs 1 UP if you have it, or 1 AP if not. Every roll must equal or beat the last one. A lower roll ends the performance unless you reroll it, and so does a turn without playing. Each success gives your instrument's Rhythm bonus, and reaching the end of the chain sets off its Crescendo. <span id="perfCha"></span></details>
+    <div class="techs" id="perfList"></div>
+    <p class="empty" id="perfEmpty">Nothing to play yet. Buy an instrument on the <a href="#items">Items</a> page. You need Charisma 2 to play one, or Charisma 4 to use your voice.</p>
   </section>
 
   <div class="log-head">
@@ -430,44 +437,46 @@ try {
 </div>
 
 <!-- The code. Data loads first and main.js last. The ?v= number makes browsers fetch new files after an update, so change every one with each version. -->
-<script src="js/util.js?v=0.29.0"></script>
-<script src="js/data/updates.js?v=0.29.0"></script>
-<script src="js/data/stats.js?v=0.29.0"></script>
-<script src="js/data/items.js?v=0.29.0"></script>
-<script src="js/data/item-info.js?v=0.29.0"></script>
-<script src="js/data/lifestyles.js?v=0.29.0"></script>
-<script src="js/data/coins.js?v=0.29.0"></script>
-<script src="js/data/races.js?v=0.29.0"></script>
-<script src="js/data/classes.js?v=0.29.0"></script>
-<script src="js/data/wounds.js?v=0.29.0"></script>
-<script src="js/data/fatigue.js?v=0.29.0"></script>
-<script src="js/rules.js?v=0.29.0"></script>
-<script src="js/character.js?v=0.29.0"></script>
-<script src="js/equipment.js?v=0.29.0"></script>
-<script src="js/ammo.js?v=0.29.0"></script>
-<script src="js/wealth.js?v=0.29.0"></script>
-<script src="js/shop.js?v=0.29.0"></script>
-<script src="js/sound.js?v=0.29.0"></script>
-<script src="js/settings.js?v=0.29.0"></script>
-<script src="js/dice.js?v=0.29.0"></script>
-<script src="js/spells.js?v=0.29.0"></script>
-<script src="js/turn.js?v=0.29.0"></script>
-<script src="js/lifestyle.js?v=0.29.0"></script>
-<script src="js/skills.js?v=0.29.0"></script>
-<script src="js/wounds.js?v=0.29.0"></script>
-<script src="js/fatigue.js?v=0.29.0"></script>
-<script src="js/defence.js?v=0.29.0"></script>
-<script src="js/transfer.js?v=0.29.0"></script>
-<script src="js/search.js?v=0.29.0"></script>
-<script src="js/pages/menu.js?v=0.29.0"></script>
-<script src="js/pages/roster.js?v=0.29.0"></script>
-<script src="js/pages/wizard.js?v=0.29.0"></script>
-<script src="js/pages/level-up.js?v=0.29.0"></script>
-<script src="js/pages/character.js?v=0.29.0"></script>
-<script src="js/pages/roller.js?v=0.29.0"></script>
-<script src="js/pages/items.js?v=0.29.0"></script>
-<script src="js/navigation.js?v=0.29.0"></script>
-<script src="js/main.js?v=0.29.0"></script>
+<script src="js/util.js?v=0.30.0"></script>
+<script src="js/data/updates.js?v=0.30.0"></script>
+<script src="js/data/stats.js?v=0.30.0"></script>
+<script src="js/data/items.js?v=0.30.0"></script>
+<script src="js/data/performance.js?v=0.30.0"></script>
+<script src="js/data/item-info.js?v=0.30.0"></script>
+<script src="js/data/lifestyles.js?v=0.30.0"></script>
+<script src="js/data/coins.js?v=0.30.0"></script>
+<script src="js/data/races.js?v=0.30.0"></script>
+<script src="js/data/classes.js?v=0.30.0"></script>
+<script src="js/data/wounds.js?v=0.30.0"></script>
+<script src="js/data/fatigue.js?v=0.30.0"></script>
+<script src="js/rules.js?v=0.30.0"></script>
+<script src="js/character.js?v=0.30.0"></script>
+<script src="js/equipment.js?v=0.30.0"></script>
+<script src="js/ammo.js?v=0.30.0"></script>
+<script src="js/wealth.js?v=0.30.0"></script>
+<script src="js/shop.js?v=0.30.0"></script>
+<script src="js/sound.js?v=0.30.0"></script>
+<script src="js/settings.js?v=0.30.0"></script>
+<script src="js/dice.js?v=0.30.0"></script>
+<script src="js/spells.js?v=0.30.0"></script>
+<script src="js/perform.js?v=0.30.0"></script>
+<script src="js/turn.js?v=0.30.0"></script>
+<script src="js/lifestyle.js?v=0.30.0"></script>
+<script src="js/skills.js?v=0.30.0"></script>
+<script src="js/wounds.js?v=0.30.0"></script>
+<script src="js/fatigue.js?v=0.30.0"></script>
+<script src="js/defence.js?v=0.30.0"></script>
+<script src="js/transfer.js?v=0.30.0"></script>
+<script src="js/search.js?v=0.30.0"></script>
+<script src="js/pages/menu.js?v=0.30.0"></script>
+<script src="js/pages/roster.js?v=0.30.0"></script>
+<script src="js/pages/wizard.js?v=0.30.0"></script>
+<script src="js/pages/level-up.js?v=0.30.0"></script>
+<script src="js/pages/character.js?v=0.30.0"></script>
+<script src="js/pages/roller.js?v=0.30.0"></script>
+<script src="js/pages/items.js?v=0.30.0"></script>
+<script src="js/navigation.js?v=0.30.0"></script>
+<script src="js/main.js?v=0.30.0"></script>
 
 </body>
 </html>

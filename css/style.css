@@ -199,6 +199,7 @@ body::before {
 .die.sm .face { font-size: 0; background: currentColor; }
 .die.ghost { opacity: .35; }
 .die.waiting { opacity: .6; }
+.die.missed .face { background: var(--c); color: var(--die-ink); }
 .die.ghost .face { background: transparent; }
 /* Dice that can be tapped to reroll. */
 .picking .die { cursor: pointer; animation: pickme 1s ease-in-out infinite alternate; }
@@ -464,6 +465,7 @@ body.on-menu { padding-bottom: 20px; }
 .techs { display: flex; flex-direction: column; gap: 10px; }
 .tech { display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; font: inherit; color: var(--fg); background: var(--surface); border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; cursor: pointer; }
 .tech.on { border-color: var(--b); }
+.tech:disabled { opacity: .6; cursor: default; }
 .tech:active { transform: scale(.99); }
 .tech:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .tech-name { font-weight: 800; font-size: 16px; }

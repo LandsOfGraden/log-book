@@ -53,6 +53,7 @@ function normChar(d) {
   out.trades = normTrades(d && d.trades);
   out.wounds = normWounds(d && d.wounds);
   out.turn = normTurn(d && d.turn);
+  out.perf = normPerf(d && d.perf);
   out.fatigue = clampFatigue(d && d.fatigue);
   /* Spirit pool points spent this round, and the die a Tome is carrying over. */
   out.spiritUsed = clampInt(d && d.spiritUsed);

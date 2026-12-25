@@ -54,7 +54,7 @@ var LIFESTYLES = [
   { id: 'performer', name: 'Performer', innate: ['performance'], wealth: 80,
     feature: { name: 'Command the Spotlight', uses: 'rest', m1: 'your Performance check', text: 'Once per rest, distract or captivate a crowd for 1 minute. Performance checks gain M1.' },
     perk: { uses: 'encounter', text: 'Reduce hostility in tense social encounters by preventing 1 Morale loss. Social situations only, once per encounter.' },
-    gear: [{ label: 'musical instrument or costume', pick: ['musical-instrument', 'costume'] }] },
+    gear: [{ label: 'starter instrument or costume', pick: ['lute', 'harp', 'flute', 'strings', 'drum', 'costume'] }] },
   { id: 'artisan', name: 'Artisan', innate: ['tinkering'], wealth: 120,
     feature: { name: 'Master\u2019s Touch', uses: 'rest', text: 'Once per rest, instantly repair a small non-magical item without a check, at the GM\u2019s discretion.' },
     perk: { text: 'Halve the crafting time for items supported by blueprints.' },

@@ -68,11 +68,19 @@ CLASSES.forEach(function (c) {
 });
 /* Tools and supplies, mostly from lifestyles. They sit in the bag and have no numbers. */
 var TOOL_CLASS = { id: 'Tool', tone: 'var(--muted)', name: 'Tools' };
-var TOOLS = ['Writing tools', 'Spellbook', 'Preserved rations', 'Musical instrument', 'Costume', 'Artisan\u2019s tools', 'Thieves\u2019 tools', 'Sailor\u2019s gear', 'Ritual components',
+var TOOLS = ['Writing tools', 'Spellbook', 'Preserved rations', 'Costume', 'Artisan\u2019s tools', 'Thieves\u2019 tools', 'Sailor\u2019s gear', 'Ritual components',
   'Ledger', 'Scales', 'Fine clothes', 'Tent', 'Travel rations', 'Disguise kit', 'Healer\u2019s kit', 'Pickaxe', 'Lantern', 'Farming tools', 'Map case', 'Compass', 'Tinkerer\u2019s kit',
   'Seal of office', 'Fine attire', 'Animal care supplies', 'Soul Crafter\u2019s apprentice tools'];
 TOOLS.forEach(function (n) {
   var it = { id: slug(n), name: n, kind: 'tool', category: 'tool', n: 0, s: 0, mult: {}, cls: TOOL_CLASS };
+  ITEMS.push(it);
+  ITEM_BY_ID[it.id] = it;
+});
+/* Instruments, played from the bag to perform: [name, the tune it plays, from performance.js]. */
+var INSTRUMENT_CLASS = { id: 'Instrument', tone: 'var(--gold)', name: 'Instruments' };
+var INSTRUMENTS = [['Lute', 'harmony'], ['Harp', 'harmony'], ['Flute', 'battle-hymn'], ['Strings', 'battle-hymn'], ['Drum', 'pulse-of-war'], ['Horn', 'horn-of-valor']];
+INSTRUMENTS.forEach(function (n) {
+  var it = { id: slug(n[0]), name: n[0], kind: 'instrument', category: 'instrument', tune: n[1], n: 0, s: 0, mult: {}, cls: INSTRUMENT_CLASS };
   ITEMS.push(it);
   ITEM_BY_ID[it.id] = it;
 });
@@ -133,6 +141,7 @@ var DMG_STAT_LABEL = { A: 'half Agi', B: 'half the higher of Agi or Might', C: '
 function dmgText(it) {
   if (it.kind === 'ammo') return it.ammo ? it.ammo.label + ' d' + it.ammo.die + ', bigger with each matching die' : '';
   if (it.kind === 'implement') return it.dice.text;
+  if (it.tune) return tuneById(it.tune).text;
   if (!it.n) return '';
   return 'Damage d' + it.dmg + ' + ' + (DMG_STAT_LABEL[it.cls.id] || '');
 }
@@ -149,6 +158,7 @@ function itemMeta(it) {
   if (it.kind === 'ammo') return 'Ammo \u00B7 Class ' + it.cls.id + ' weapons \u00B7 ' + AMMO_BUNDLE + ' per bundle' + (it.ammo ? ' \u00B7 ' + it.ammo.text : '');
   if (it.kind === 'implement') return 'Implement \u00B7 Class ' + it.cls.id + ' \u00B7 ' + (it.dice.twohand ? 'Two handed' : 'One hand' + (it.dice.bothHands ? ', both to cast' : '')) + ' \u00B7 ' + it.dice.n + 'd' + it.dice.s;
   if (it.kind === 'pack') return 'Pack slot \u00B7 ' + packText(it);
+  if (it.tune) return 'Instrument \u00B7 ' + tuneById(it.tune).name + ' \u00B7 Needs Charisma ' + tuneById(it.tune).cha;
   if (it.region) return 'Regional item \u00B7 ' + it.region;
   if (it.kind === 'tool') return 'Tools and supplies';
   if (!it.n) return 'Not in the item list';

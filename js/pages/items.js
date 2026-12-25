@@ -35,7 +35,7 @@ function filterRow(label, opts, get, set) {
 function buildFilters() {
   var host = $('itemFilters');
   host.innerHTML = '';
-  host.appendChild(filterRow('Category', [['all', 'All'], ['weapon', 'Weapons'], ['implement', 'Implements'], ['armour', 'Armour'], ['ammo', 'Ammo'], ['tool', 'Tools'], ['regional', 'Regional'], ['pack', 'Packs']], function () { return itemCat; }, function (v) { itemCat = v; }));
+  host.appendChild(filterRow('Category', [['all', 'All'], ['weapon', 'Weapons'], ['implement', 'Implements'], ['instrument', 'Instruments'], ['armour', 'Armour'], ['ammo', 'Ammo'], ['tool', 'Tools'], ['regional', 'Regional'], ['pack', 'Packs']], function () { return itemCat; }, function (v) { itemCat = v; }));
   if (itemCat === 'pack') {
     host.appendChild(filterRow('Version', [['all', 'All']].concat(PACK_TIERS.map(function (t) { return [t, t > 1 ? 'Improved (' + t + ')' : 'Standard']; })), function () { return itemTier; }, function (v) { itemTier = v; }));
   }

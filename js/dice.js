@@ -89,7 +89,7 @@ function takeSnap() {
     title: titleEl.textContent, sub: subEl.textContent, dice: diceEl.innerHTML, calc: calcEl.textContent, dmg: $('dmg').textContent, result: $('trayResult').innerHTML,
     chipHidden: chipEl.hidden, chipClass: chipEl.className, chipText: chipEl.textContent,
     tone: document.getElementById('tray').style.getPropertyValue('--tone'),
-    cur: current ? { skill: current.skill, w: current.w, uid: current.uid, tech: current.tech, mode: current.mode, ammoItem: current.ammoItem, m: current.m, wb: current.wb, hit: current.hit, phase: current.phase } : null
+    cur: current ? { skill: current.skill, perform: current.perform, w: current.w, uid: current.uid, tech: current.tech, mode: current.mode, ammoItem: current.ammoItem, m: current.m, wb: current.wb, hit: current.hit, phase: current.phase } : null
   };
 }
 
@@ -106,9 +106,9 @@ function pushUndo(ammoId, energy) {
 
 function logRoll(en, h) { en.logged = true; en.hist = h; rollHistory.unshift(h); }
 
-/* Spell rolls cannot be undone, so both buttons are off while one is in the tray. */
+/* Spell and performance rolls cannot be undone, so both buttons are off while a spell is in the tray or a performance die is rolling. */
 function updateUndoBtn() {
-  var spell = !!casting && !!casting.dice;
+  var spell = (!!casting && !!casting.dice) || perfRolling();
   $('undoBtn').disabled = spell || !undoStack.length;
   $('redoBtn').disabled = spell || !redoStack.length;
 }
@@ -125,6 +125,7 @@ function restoreSnap(sn) {
   againEl.innerHTML = '';
   againEl.hidden = true;
   if (sn.cur && sn.cur.skill) { current = { skill: sn.cur.skill, phase: sn.cur.phase }; showSkillActions(); return; }
+  if (sn.cur && sn.cur.perform) { current = { perform: sn.cur.perform }; renderPerfTray(); return; }
   var btn = sn.cur ? document.querySelector('.weapon[data-uid="' + sn.cur.uid + '"]') : null;
   if (!sn.cur || !btn) { current = null; return; }
   current = { w: sn.cur.w, btn: btn, uid: sn.cur.uid, tech: sn.cur.tech, mode: sn.cur.mode, ammoItem: sn.cur.ammoItem, m: sn.cur.m, wb: sn.cur.wb, hit: sn.cur.hit, phase: sn.cur.phase };
@@ -161,7 +162,7 @@ function redoRoll() {
 $('undoBtn').addEventListener('click', undoRoll);
 $('redoBtn').addEventListener('click', redoRoll);
 
-function rollInFlight() { var last = undoStack[undoStack.length - 1]; return !!last && !last.logged && !last.cancelled; }
+function rollInFlight() { if (perfRolling()) return true; var last = undoStack[undoStack.length - 1]; return !!last && !last.logged && !last.cancelled; }
 
 /* Load a weapon, or a technique with a weapon, into the tray. Nothing is rolled or spent until its Roll button is tapped. */
 function prime(w, btn, tech, mode) {

@@ -13,6 +13,9 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.30.0', title: 'Performances', notes: [
+    'Any class can now perform. Carry an instrument, or use your voice, and roll from d4 up to d12 in the dice tray to help your allies.',
+    'Six instruments are on the Items page, each with its own Rhythm and Crescendo.' ] },
   { version: '0.29.0', title: 'Item search', notes: [
     'Search for items by name on the Items page. The closest matches show first as you type, even with a spelling mistake.' ] },
   { version: '0.28.1', title: 'Settings pages', notes: [

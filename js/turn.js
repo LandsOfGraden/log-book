@@ -47,6 +47,7 @@ function renderTurn() {
     check.textContent = 'Roll' + (current && current.phase === 'skill-done' ? ' again' : '') + (t.active ? ' (1 AP)' : '');
   }
   refreshSkillRow();
+  renderPerform();
   var again = $('hitAgain');
   if (again) {
     var primed = !!current && current.phase === 'primed', tech = primed && current.tech;
@@ -99,6 +100,8 @@ function toggleTurn() {
     if (t.evade) { t.evade = false; ended.push('Evasive Step'); }
     if (t.rend && --t.rend === 0) ended.push('Spell Rend');
   }
+  var song = perfTurn(t.active);
+  if (song) ended.push(song);
   persist();
   refreshCombat();
   var msg = ended.length ? ended.join(' and ') + ' ended.' : (t.active && t.rend ? 'Spell Rend: the enemy now has \u2212' + t.rend + ' AT and DT.' : '');
@@ -268,6 +271,7 @@ function takeRest(full) {
   if (full) C.lost = { health: 0, energy: lostEnergy - Math.floor(lostEnergy * share) };
   var tiredMsg = restFatigue(full);
   C.turn = normTurn(null);
+  C.perf = null;
   C.spiritUsed = 0;
   C.tomeDie = 0;
   C.dodgeFails = 0;
