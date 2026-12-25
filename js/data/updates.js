@@ -13,6 +13,9 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.28.0', title: 'Themes and dice colors', notes: [
+    'Choose a light or dark theme, or match your device. Tap Theme and dice colors on the main menu, or the settings button on the dice tray.',
+    'Pick from ten dice colors, and four more colors for matching, highest and lowest dice.' ] },
   { version: '0.27.1', title: 'Smoother skill checks', notes: [
     'Tapping a skill shows its Roll button on the Character page. Tap Roll to slide to the dice tray and roll there.' ] },
   { version: '0.27.0', title: 'Skill checks', notes: [

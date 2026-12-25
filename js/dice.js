@@ -604,7 +604,7 @@ function doPoison(w, btn, wb, ammoIt, matchDice) {
   var dd = dieEl(w.dmg, 'rolling'), pd = dieEl(size, 'rolling');
   var rolled = [[dd, rd, w.dmg]];
   if (xd) rolled.push([dieEl(xd, 'rolling'), rx, xd]);
-  if (wd) { var hd = dieEl(wd, 'rolling'); hd.style.setProperty('--face', 'var(--c)'); rolled.push([hd, r3, wd]); }
+  if (wd) { var hd = dieEl(wd, 'rolling'); hd.style.setProperty('--face', 'var(--c)'); hd.style.setProperty('--dice-ink', 'var(--die-ink)'); rolled.push([hd, r3, wd]); }
   rolled.push([pd, re, size]);
   function tumble() { rolled.forEach(function (x) { x[0].querySelector('.face').textContent = rand(x[2]); }); }
   tumble();

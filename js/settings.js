@@ -2,19 +2,34 @@
 
 /* ---- settings menu: add new options here ---- */
 var STORE_KEY = 'weaponRoller.settings';
-var DEFAULTS = { sound: true, match1: '#B79CFF', match2: '#FF8FB8', high: null, low: null };
+var DEFAULTS = { theme: 'auto', dice: 'ivory', sound: true, match1: '#B79CFF', match2: '#FF8FB8', high: null, low: null };
 var PALETTE = [
   ['#B79CFF', 'Violet'], ['#FF8FB8', 'Pink'], ['#6FD6FF', 'Sky'], ['#7BE3A8', 'Mint'],
-  ['#F2B531', 'Gold'], ['#FF9F5A', 'Orange'], ['#F5F7F8', 'White'], ['#FF5D5D', 'Red']
+  ['#F2B531', 'Gold'], ['#FF9F5A', 'Orange'], ['#F5F7F8', 'White'], ['#FF5D5D', 'Red'],
+  ['#C6E35B', 'Lime'], ['#5FE0D0', 'Aqua'], ['#FFCBA8', 'Peach'], ['#B9C4CB', 'Silver']
 ];
+/* Colours of ordinary dice: [saved id, name, die, number]. Deep colours, so the bright match colours above stand out. */
+var DICE_COLORS = [
+  ['ivory', 'Ivory', '#F3F6F7', '#14212B'], ['crimson', 'Crimson', '#B8242F', '#FFFFFF'],
+  ['ember', 'Ember', '#B34A0E', '#FFFFFF'], ['bronze', 'Bronze', '#8A5F2B', '#FFFFFF'],
+  ['emerald', 'Emerald', '#15794B', '#FFFFFF'], ['teal', 'Teal', '#0F7480', '#FFFFFF'],
+  ['sapphire', 'Sapphire', '#2A5CD0', '#FFFFFF'], ['amethyst', 'Amethyst', '#7D42C9', '#FFFFFF'],
+  ['rose', 'Rose', '#B83275', '#FFFFFF'], ['obsidian', 'Obsidian', '#4A5B68', '#FFFFFF']
+];
+/* 'auto' follows the device. */
+var THEMES = [['auto', 'Match device'], ['light', 'Light'], ['dark', 'Dark']];
 var S = {};
 
 function validColor(v) { return PALETTE.some(function (p) { return p[0] === v; }); }
+
+function diceColor(id) { return DICE_COLORS.filter(function (d) { return d[0] === id; })[0]; }
 
 function loadSettings() {
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) {}
   S = {
+    theme: THEMES.some(function (t) { return t[0] === saved.theme; }) ? saved.theme : DEFAULTS.theme,
+    dice: diceColor(saved.dice) ? saved.dice : DEFAULTS.dice,
     sound: saved.sound !== false,
     match1: validColor(saved.match1) ? saved.match1 : DEFAULTS.match1,
     match2: validColor(saved.match2) ? saved.match2 : DEFAULTS.match2,
@@ -52,10 +67,47 @@ function buildSwatches(id, key, allowOff) {
   });
 }
 
+function buildDiceSwatches() {
+  var host = $('sw-dice');
+  host.innerHTML = '';
+  DICE_COLORS.forEach(function (d) {
+    var b = el('button', 'sw');
+    b.type = 'button';
+    b.style.background = d[2];
+    b.setAttribute('aria-label', d[1]);
+    b.setAttribute('aria-pressed', String(S.dice === d[0]));
+    b.addEventListener('click', function () { setSetting('dice', d[0]); });
+    host.appendChild(b);
+  });
+  $('diceName').textContent = diceColor(S.dice)[1];
+}
+
+function buildThemes() {
+  var host = $('themePick');
+  host.innerHTML = '';
+  THEMES.forEach(function (t) {
+    var b = el('button', null, t[1]);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(S.theme === t[0]));
+    b.addEventListener('click', function () { setSetting('theme', t[0]); });
+    host.appendChild(b);
+  });
+}
+
+/* The theme-color tags colour the phone's own bar above the app: one for light devices, one for dark. */
+var BAR_COLORS = { light: '#E7ECEE', dark: '#0E161B' };
+function applyTheme() {
+  var r = document.documentElement;
+  if (S.theme === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', S.theme);
+  document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+    m.content = BAR_COLORS[S.theme] || BAR_COLORS[m.media.indexOf('dark') >= 0 ? 'dark' : 'light'];
+  });
+}
+
 function renderPreview() {
   var p = $('preview');
   p.innerHTML = '';
-  [[6, 'max', 0], [1, 'min', 0], [3, 'match', 0], [3, 'match', 0], [5, 'match', 1], [5, 'match', 1]].forEach(function (x) {
+  [[4, '', 0], [6, 'max', 0], [1, 'min', 0], [3, 'match', 0], [3, 'match', 0], [5, 'match', 1], [5, 'match', 1]].forEach(function (x) {
     var d = dieEl(6, x[1]);
     d.querySelector('.face').textContent = x[0];
     if (x[1] === 'match') {
@@ -67,7 +119,10 @@ function renderPreview() {
 }
 
 function applySettings() {
-  var r = document.documentElement;
+  var r = document.documentElement, dc = diceColor(S.dice);
+  applyTheme();
+  r.style.setProperty('--dice', dc[2]);
+  r.style.setProperty('--dice-ink', dc[3]);
   r.style.setProperty('--match', S.match1);
   r.style.setProperty('--match-2', S.match2);
   if (S.high) r.style.setProperty('--high', S.high); else r.style.removeProperty('--high');
@@ -76,6 +131,8 @@ function applySettings() {
   r.classList.toggle('low-on', !!S.low);
   soundOn = S.sound;
   $('soundSwitch').setAttribute('aria-checked', S.sound ? 'true' : 'false');
+  buildThemes();
+  buildDiceSwatches();
   buildSwatches('match1', 'match1', false);
   buildSwatches('match2', 'match2', false);
   buildSwatches('high', 'high', true);
@@ -84,15 +141,19 @@ function applySettings() {
 }
 
 function setSetting(key, val) {
+  /* The buttons are rebuilt, so put the keyboard focus back on the one that was used. */
+  var a = document.activeElement, host = a && a.parentNode, at = host && host.id && sheetEl.contains(a) ? [].indexOf.call(host.children, a) : -1;
   S[key] = val;
   saveSettings();
   applySettings();
+  if (at >= 0 && host.children[at]) host.children[at].focus();
 }
 
-var sheetEl = $('sheet'), backEl = $('sheetBack'), menuBtn = $('menuBtn');
-function openSheet() { sheetEl.hidden = false; backEl.hidden = false; $('sheetDone').focus(); }
-function closeSheet() { sheetEl.hidden = true; backEl.hidden = true; menuBtn.focus(); }
+var sheetEl = $('sheet'), backEl = $('sheetBack'), menuBtn = $('menuBtn'), sheetFrom = menuBtn;
+function openSheet(e) { sheetFrom = e.currentTarget; sheetEl.hidden = false; backEl.hidden = false; $('sheetDone').focus(); }
+function closeSheet() { sheetEl.hidden = true; backEl.hidden = true; sheetFrom.focus(); }
 menuBtn.addEventListener('click', openSheet);
+$('menuSettings').addEventListener('click', openSheet);
 $('sheetDone').addEventListener('click', closeSheet);
 backEl.addEventListener('click', closeSheet);
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sheetEl.hidden) closeSheet(); });
