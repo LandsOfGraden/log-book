@@ -77,9 +77,9 @@ function normTurn(t) {
 }
 function derivedOf(c) {
   var m = statOf('might', c), a = statOf('agility', c), sp = statOf('spirit', c);
-  var lb = c.levelBonus || {}, hurt = woundMods(c), move = 4 + halfStat('agility', c) + hurt.move;
-  if (hurt.half) move = Math.floor(move / 2);
-  return { health: Math.max(0, (c.racial.health || 0) + m + a + (lb.health || 0)), energy: Math.max(0, (c.racial.energy || 0) + a + sp + (lb.energy || 0)), awareness: halfStat('agility', c) + halfStat('wisdom', c), movement: Math.max(0, Math.min(hurt.moveMax, move)) };
+  var lb = c.levelBonus || {}, hurt = woundMods(c), tired = fatigueMods(c), move = 4 + halfStat('agility', c) + hurt.move - tired.move;
+  if (hurt.half || tired.half) move = Math.floor(move / 2);
+  return { health: Math.max(0, (c.racial.health || 0) + m + a + (lb.health || 0)), energy: Math.max(0, (c.racial.energy || 0) + a + sp + (lb.energy || 0)), awareness: halfStat('agility', c) + halfStat('wisdom', c) - tired.all, movement: Math.max(0, Math.min(hurt.moveMax, move)) };
 }
 
 function maxOf(id) { return derivedOf(C)[id]; }

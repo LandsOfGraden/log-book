@@ -48,7 +48,8 @@ function afterCharChange() {
   showNote('resMsg', '');
   showNote('featMsg', '');
   showNote('lifeMsg', '');
-  showNote('coinMsg', '');
+  ['coinMsg', 'tradeMsg'].forEach(function (id) { showNote(id, ''); });
+  clearShopNotes();
   disarmFull();
   renderChar();
   updateOwned();

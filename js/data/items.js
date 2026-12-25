@@ -1,6 +1,6 @@
 /* Every item in the game, and how items are described. */
 
-/* ==== ITEMS: every item is written here, in this order: weapons, armour, implements, ammo, tools ====
+/* ==== ITEMS: every item is written here, in this order: weapons, armour, implements, ammo, tools, regional items, packs ====
    Each group is added to ITEMS, which the Items page reads. Ids are made from names (ammo has its own) and are stored in saved characters,
    so renaming an item loses it for characters who own it. Costs and descriptions are in item-info.js. */
 
@@ -76,6 +76,54 @@ TOOLS.forEach(function (n) {
   ITEMS.push(it);
   ITEM_BY_ID[it.id] = it;
 });
+/* Regional items, sold in one part of the world: [region, [names]]. The Items page can show one region at a time, in this order.
+   They are used by hand, like tools: their bonuses are described, not added to rolls. */
+var REGIONS = [
+  ['Kybari', ['Waterproof ration', 'Grip-shoes', 'Rain wraps']],
+  ['Ferrudia', ['Cooling scarf', 'Cold salts', 'Dust goggles']],
+  ['Verdaan', ['Insect warding oil', 'Machete']],
+  ['Sypiyria', ['Fur kits', 'Everburn bricks', 'Ice spikes']],
+  ['Waypoint', ['Transit pass', 'District map', 'Wayman attire']]
+];
+var REGION_CLASS = { id: 'Regional', tone: 'var(--gold)', name: 'Regional items' };
+REGIONS.forEach(function (r) {
+  r[1].forEach(function (n) {
+    var it = { id: slug(n), name: n, kind: 'tool', category: 'regional', region: r[0], n: 0, s: 0, mult: {}, cls: REGION_CLASS };
+    ITEMS.push(it);
+    ITEM_BY_ID[it.id] = it;
+  });
+});
+/* Packs: everything an adventurer needs for one kind of goal, worn in the Pack slot. [name, the skills it improves].
+   Each comes in every version of PACK_TIERS: version 1 adds +1 to its skills, and "(2)" adds +2. Versions above 1 are found, not sold. */
+var PACK_TIERS = [1, 2];
+var PACKS = [
+  ['Explorer\u2019s Pack', ['athletics', 'survival', 'perception']],
+  ['Scout\u2019s Pack', ['stealth', 'acrobatics', 'perception']],
+  ['Mage Satchel', ['aether', 'lore', 'insight']],
+  ['Scholar\u2019s Case', ['lore', 'investigation', 'insight']],
+  ['Medic\u2019s Kit', ['medicine', 'insight', 'survival']],
+  ['Hunter\u2019s Pack', ['survival', 'perception', 'stealth']],
+  ['Diplomat\u2019s Case', ['charm', 'insight', 'performance']],
+  ['Trickster\u2019s Pouch', ['deception', 'stealth', 'performance']],
+  ['Enforcer\u2019s Kit', ['intimidation', 'endurance', 'athletics']],
+  ['Performer\u2019s Bag', ['performance', 'charm', 'deception']],
+  ['Investigator\u2019s Satchel', ['investigation', 'perception', 'insight']],
+  ['Tinkerer\u2019s Toolbox', ['tinkering', 'investigation', 'lore']],
+  ['Soldier\u2019s Pack', ['athletics', 'endurance', 'intimidation']],
+  ['Shadow Kit', ['stealth', 'acrobatics', 'deception']],
+  ['Pathfinder\u2019s Pack', ['survival', 'athletics', 'perception']]
+];
+var PACK_CLASS = { id: 'Pack', tone: 'var(--a)', name: 'Packs' };
+PACK_TIERS.forEach(function (tier) {
+  PACKS.forEach(function (p) {
+    var n = p[0] + (tier > 1 ? ' (' + tier + ')' : '');
+    var it = { id: slug(n), name: n, kind: 'pack', category: 'pack', tier: tier, skills: p[1], found: tier > 1, n: 0, s: 0, mult: {}, cls: PACK_CLASS };
+    ITEMS.push(it);
+    ITEM_BY_ID[it.id] = it;
+  });
+});
+/* Such as "+1 Athletics, +1 Survival, +1 Perception". */
+function packText(it) { return it.skills.map(function (s) { return '+' + it.tier + ' ' + skillName(s); }).join(', '); }
 var UNKNOWN = { id: '?', name: 'Unknown item', n: 0, s: 0, mult: {}, cls: { id: '?', tone: 'var(--muted)' } };
 function itemOf(id) { return ITEM_BY_ID[id] || UNKNOWN; }
 
@@ -89,17 +137,19 @@ function dmgText(it) {
   return 'Damage d' + it.dmg + ' + ' + (DMG_STAT_LABEL[it.cls.id] || '');
 }
 
-/* An item's price in the largest coins that fit, such as "1 Crest" or "2 Crests, 5 Marks". */
+/* An item's price, such as "20 Marks". */
 function costText(it) {
   var info = ITEM_INFO[it.id];
-  return info && info.cost ? marksText(info.cost) : 'No price yet';
+  return info && info.cost ? marksText(info.cost) : it.found ? 'Found, not sold' : 'No price yet';
 }
-function itemDesc(it) { return (ITEM_INFO[it.id] && ITEM_INFO[it.id].text) || 'Description to be added at a later date.'; }
+function itemDesc(it) { return ((ITEM_INFO[it.id] && ITEM_INFO[it.id].text) || 'Description to be added at a later date.') + (it.kind === 'pack' ? ' ' + packText(it) + '.' : ''); }
 
 function itemMeta(it) {
   if (it.kind === 'armour') return it.weight + ' armour \u00B7 AT ' + it.at + ' \u00B7 DT ' + (it.dt == null ? '\u2014' : it.dt);
   if (it.kind === 'ammo') return 'Ammo \u00B7 Class ' + it.cls.id + ' weapons \u00B7 ' + AMMO_BUNDLE + ' per bundle' + (it.ammo ? ' \u00B7 ' + it.ammo.text : '');
   if (it.kind === 'implement') return 'Implement \u00B7 Class ' + it.cls.id + ' \u00B7 ' + (it.dice.twohand ? 'Two handed' : 'One hand' + (it.dice.bothHands ? ', both to cast' : '')) + ' \u00B7 ' + it.dice.n + 'd' + it.dice.s;
+  if (it.kind === 'pack') return 'Pack slot \u00B7 ' + packText(it);
+  if (it.region) return 'Regional item \u00B7 ' + it.region;
   if (it.kind === 'tool') return 'Tools and supplies';
   if (!it.n) return 'Not in the item list';
   var mods = it.nocrit ? '' : Object.keys(it.mult).sort(function (x, y) { return x - y; })

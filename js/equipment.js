@@ -9,6 +9,7 @@ function itemSlots(it) {
     if (it.cls.id === 'C' || (it.type === 'ranged' && !it.onehanded)) return ['twohand'];
     return ['mainhand', 'offhand'];
   }
+  if (it.kind === 'pack') return ['pack'];
   if (it.kind === 'implement') return it.dice.twohand ? ['twohand'] : ['mainhand', 'offhand'];
   return [];
 }
@@ -23,6 +24,12 @@ function freeSlotsFor(ch, it) {
     if (sl === 'mainhand' || sl === 'offhand') return !slotEntry(ch, 'twohand');
     return true;
   });
+}
+
+/* What the equipped pack adds to a skill. */
+function packBonus(skillId) {
+  var e = slotEntry(C, 'pack'), it = e && itemOf(e.itemId);
+  return it && it.kind === 'pack' && it.skills.indexOf(skillId) >= 0 ? it.tier : 0;
 }
 
 function moveEntry(uid, from, to, slot) {

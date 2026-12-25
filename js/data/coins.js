@@ -9,3 +9,5 @@ var COINS = [
   { id: 'relic', name: 'Relic', units: 10000 }
 ];
 var MARK_UNITS = 10, COIN_MAX = 999999;
+/* The share of an item's price you get for selling it: 0.5 is 50%. */
+var SELL_RATE = 0.5;

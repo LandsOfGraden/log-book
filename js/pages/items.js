@@ -1,7 +1,7 @@
 /* The Items page. */
 
 /* ---- items page ---- */
-var itemCat = 'all', itemType = 'all', itemCls = 'all', ownedEls = [];
+var itemCat = 'all', itemType = 'all', itemCls = 'all', itemRegion = 'all', itemTier = 'all', ownedEls = [];
 
 function ownedText(id) {
   var b = C.bag.filter(function (e) { return e.itemId === id; }).reduce(function (a, e) { return a + (e.qty || 1); }, 0);
@@ -31,11 +31,17 @@ function filterRow(label, opts, get, set) {
   return row;
 }
 
-/* Items are grouped: Weapons (Melee or Ranged, each in Class A, B or C) and Armour. */
+/* Weapons can be narrowed by type and class, and regional items by region. */
 function buildFilters() {
   var host = $('itemFilters');
   host.innerHTML = '';
-  host.appendChild(filterRow('Category', [['all', 'All'], ['weapon', 'Weapons'], ['implement', 'Implements'], ['armour', 'Armour'], ['ammo', 'Ammo'], ['tool', 'Tools']], function () { return itemCat; }, function (v) { itemCat = v; }));
+  host.appendChild(filterRow('Category', [['all', 'All'], ['weapon', 'Weapons'], ['implement', 'Implements'], ['armour', 'Armour'], ['ammo', 'Ammo'], ['tool', 'Tools'], ['regional', 'Regional'], ['pack', 'Packs']], function () { return itemCat; }, function (v) { itemCat = v; }));
+  if (itemCat === 'pack') {
+    host.appendChild(filterRow('Version', [['all', 'All']].concat(PACK_TIERS.map(function (t) { return [t, t > 1 ? 'Improved (' + t + ')' : 'Standard']; })), function () { return itemTier; }, function (v) { itemTier = v; }));
+  }
+  if (itemCat === 'regional') {
+    host.appendChild(filterRow('Region', [['all', 'All']].concat(REGIONS.map(function (r) { return [r[0], r[0]]; })), function () { return itemRegion; }, function (v) { itemRegion = v; }));
+  }
   if (itemCat === 'weapon') {
     host.appendChild(filterRow('Type', [['all', 'All'], ['melee', 'Melee'], ['ranged', 'Ranged']], function () { return itemType; }, function (v) { itemType = v; }));
     host.appendChild(filterRow('Class', [['all', 'All'], ['A', 'A'], ['B', 'B'], ['C', 'C']], function () { return itemCls; }, function (v) { itemCls = v; }));
@@ -44,6 +50,8 @@ function buildFilters() {
 
 function itemShown(it) {
   if (itemCat !== 'all' && it.category !== itemCat) return false;
+  if (itemCat === 'pack' && itemTier !== 'all' && it.tier !== itemTier) return false;
+  if (itemCat === 'regional' && itemRegion !== 'all' && it.region !== itemRegion) return false;
   if (itemCat === 'weapon') {
     if (itemType !== 'all' && it.type !== itemType) return false;
     if (itemCls !== 'all' && it.cls.id !== itemCls) return false;
@@ -51,7 +59,7 @@ function itemShown(it) {
   return true;
 }
 
-/* Each item is a card with its name, cost and description. Tapping it opens the rest and Add to bag. One is open at a time. */
+/* Each item is a card with its name, cost and description. Tapping it opens the rest and Buy. Selling is done from the bag. One is open at a time. */
 var openItem = '';
 function toggleItem(id) {
   openItem = openItem === id ? '' : id;
@@ -59,6 +67,7 @@ function toggleItem(id) {
     var open = li.dataset.id === openItem;
     li.querySelector('.i-head').setAttribute('aria-expanded', open ? 'true' : 'false');
     li.querySelector('.i-more').hidden = !open;
+    li.querySelector('.i-msg').hidden = true;
     if (li.dataset.id === id) li.scrollIntoView({ block: 'nearest' });
   });
 }
@@ -75,29 +84,31 @@ function buildItems() {
     head.setAttribute('aria-expanded', openItem === it.id ? 'true' : 'false');
     head.appendChild(el('span', 'i-name', it.name));
     head.appendChild(el('span', 'i-cost', costText(it)));
+    if (it.region) head.appendChild(el('span', 'i-region', it.region));
     head.appendChild(el('span', 'i-desc', itemDesc(it)));
     head.addEventListener('click', function () { toggleItem(it.id); });
     li.appendChild(head);
     more.hidden = openItem !== it.id;
-    more.appendChild(el('div', 'i-meta', itemMeta(it)));
+    more.appendChild(el('div', 'i-meta', itemMeta(it) + ' \u00B7 Weight ' + itemWeight(it)));
     more.appendChild(el('div', 'i-dmg', dmgText(it)));
     var act = el('div', 'i-actions');
-    var btn = el('button', 'btn', it.kind === 'ammo' ? 'Add ' + AMMO_BUNDLE + ' to bag' : 'Add to bag');
+    var price = priceUnits(it);
+    var btn = el('button', 'btn', price ? 'Buy ' + (it.kind === 'ammo' ? AMMO_BUNDLE + ' ' : '') + 'for ' + unitsText(price) : it.found ? 'Found one: add to bag' : 'No price yet');
     btn.type = 'button';
-    var owned = el('span', 'i-owned', ownedText(it.id));
-    owned.setAttribute('aria-live', 'polite');
+    btn.disabled = !price && !it.found;
+    var owned = el('span', 'i-owned', ownedText(it.id)), msg = el('p', 'note i-msg');
+    msg.hidden = true;
+    msg.setAttribute('role', 'status');
     btn.addEventListener('click', function () {
-      addToBag(it);
-      persist();
-      updateOwned();
-      renderChar();
-      btn.textContent = 'Added';
-      clearTimeout(btn._t);
-      btn._t = setTimeout(function () { btn.textContent = it.kind === 'ammo' ? 'Add ' + AMMO_BUNDLE + ' to bag' : 'Add to bag'; }, 1200);
+      var free = it.found && !price, r = free ? takeFound(it) : buyItem(it);
+      showNote('tradeMsg', '');
+      msg.textContent = r.text + (r.ok && !free ? ' You can undo this in Purchase history until you rest.' : '');
+      msg.hidden = false;
     });
     act.appendChild(btn);
     act.appendChild(owned);
     more.appendChild(act);
+    more.appendChild(msg);
     li.appendChild(more);
     host.appendChild(li);
     ownedEls.push({ id: it.id, el: owned });

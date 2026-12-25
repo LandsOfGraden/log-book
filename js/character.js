@@ -50,8 +50,10 @@ function normChar(d) {
   out.ammo = (d && typeof d === 'object' && typeof d.ammo === 'string') ? d.ammo.slice(0, 60) : '';
   out.dodgeFails = (d && typeof d === 'object') ? Math.min(2, clampInt(d.dodgeFails)) : 0;
   out.coins = normCoins(d && d.coins);
+  out.trades = normTrades(d && d.trades);
   out.wounds = normWounds(d && d.wounds);
   out.turn = normTurn(d && d.turn);
+  out.fatigue = clampFatigue(d && d.fatigue);
   /* Spirit pool points spent this round, and the die a Tome is carrying over. */
   out.spiritUsed = clampInt(d && d.spiritUsed);
   out.tomeDie = Math.min(8, clampInt(d && d.tomeDie));

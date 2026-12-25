@@ -14,32 +14,38 @@ function buildTurn() {
     var val = el('span', 'res-val', '0');
     line.appendChild(val);
     line.appendChild(el('span', 'res-max', '/ ' + p[2]));
-    function bump(d) { C.turn[key] = Math.max(0, Math.min(p[2], C.turn[key] + d)); persist(); renderTurn(); }
+    function bump(d) { C.turn[key] = Math.max(0, Math.min(turnRefs[key].max, C.turn[key] + d)); persist(); renderTurn(); }
     minus.addEventListener('click', function () { bump(-1); });
     plus.addEventListener('click', function () { bump(1); });
     row.appendChild(minus); row.appendChild(line); row.appendChild(plus);
     tile.appendChild(row);
     host.appendChild(tile);
-    turnRefs[key] = { val: val, minus: minus, plus: plus, max: p[2] };
+    turnRefs[key] = { val: val, minus: minus, plus: plus, max: p[2], maxEl: line.lastChild };
   });
 }
 
 function renderTurn() {
   var t = C.turn;
   if (casting) renderCast();
+  turnRefs.ap.max = turnAP(C);
   ['ap', 'up'].forEach(function (k) {
     var r = turnRefs[k];
+    r.maxEl.textContent = '/ ' + r.max;
     r.val.textContent = t[k];
     r.minus.disabled = t[k] <= 0;
     r.plus.disabled = t[k] >= r.max;
   });
   $('turnState').textContent = t.active ? '(your turn)' : '';
   $('turnBtn').textContent = $('rollTurnBtn').textContent = t.active ? 'End turn' : 'Start turn';
-  $('rollAP').textContent = t.ap + ' / ' + TURN_AP;
+  $('rollAP').textContent = t.ap + ' / ' + turnAP(C);
   $('rollUP').textContent = t.up + ' / ' + TURN_UP;
   $('actMove').disabled = !!actionBlock('move') || !!t.stance;
-  $('actSkill').disabled = !!actionBlock('skill');
   $('actUtility').disabled = t.up < 1;
+  var check = $('skillGo');
+  if (check) {
+    check.disabled = t.active && t.ap < 1;
+    check.textContent = 'Roll' + (current && current.phase === 'skill-done' ? ' again' : '') + (t.active ? ' (1 AP)' : '');
+  }
   var again = $('hitAgain');
   if (again) {
     var primed = !!current && current.phase === 'primed', tech = primed && current.tech;
@@ -66,7 +72,11 @@ function spendAction() {
 }
 function turnNote(msg) { showNote('rollTurnMsg', msg); }
 $('actMove').addEventListener('click', function () { spendAction(); turnNote('Move: 1 AP spent. You can move up to ' + derivedOf(C).movement + ' tiles.'); });
-$('actSkill').addEventListener('click', function () { spendAction(); turnNote('Skill check: 1 AP spent.'); });
+/* Goes to the skills, where tapping one loads its check in the tray. Changing page scrolls to the top a moment later, so this waits for that. */
+$('actSkill').addEventListener('click', function () {
+  goTo('character');
+  setTimeout(function () { $('skillsPanel').scrollIntoView({ block: 'start' }); }, 60);
+});
 $('actUtility').addEventListener('click', function () { C.turn.up--; persist(); renderTurn(); turnNote('Utility action or reaction: 1 UP spent.'); });
 
 /* Starting a turn refreshes AP and UP. Unspent AP is lost when it ends, while UP stays for a reaction. */
@@ -80,7 +90,7 @@ function toggleTurn() {
     if (t.overload) { t.overload = false; ended.push('Aether Overload'); }
   } else {
     t.active = true;
-    t.ap = TURN_AP;
+    t.ap = turnAP(C);
     t.up = TURN_UP;
     C.spiritUsed = 0;
     C.wounds.forEach(function (w) { w.ready = false; });
@@ -252,19 +262,25 @@ function takeRest(full) {
   techniquesOf(C).forEach(function (t) { if (full || t.uses === 'rest') delete C.used[t.id]; });
   delete C.used['life-feature'];
   delete C.used['life-perk'];
-  if (full) C.lost = { health: 0, energy: 0 };
+  /* How tired you were when the rest began decides how much Energy comes back. */
+  var share = fatigueMods(C).rest, lostEnergy = Math.min(maxOf('energy'), C.lost.energy);
+  if (full) C.lost = { health: 0, energy: lostEnergy - Math.floor(lostEnergy * share) };
+  var tiredMsg = restFatigue(full);
   C.turn = normTurn(null);
   C.spiritUsed = 0;
   C.tomeDie = 0;
   C.dodgeFails = 0;
+  C.trades = [];
   var treatable = C.wounds.filter(function (w) { return w.tier < 3; });
   treatable.forEach(function (w) { w.ready = true; });
   persist();
+  updateSheetValues();
   refreshCombat();
   buildTechniques();
-  showNote('featMsg', '');
-  showNote('lifeMsg', '');
-  showNote('resMsg', (full ? 'Full rest: Health, Energy and all limited features restored.' : 'Rested: once per rest features are ready.') + (treatable.length ? ' You can try to treat your wounds.' : ''));
+  renderWealth();
+  ['featMsg', 'lifeMsg', 'tradeMsg'].forEach(function (id) { showNote(id, ''); });
+  clearShopNotes();
+  showNote('resMsg', (!full ? 'Rested: once per rest features are ready.' : share === 1 ? 'Full rest: Health, Energy and all limited features restored.' : 'Full rest: Health and all limited features restored, but fatigue ' + (share ? 'halved the Energy you got back.' : 'kept you from getting Energy back.')) + tiredMsg + (treatable.length ? ' You can try to treat your wounds.' : ''));
 }
 $('restBtn').addEventListener('click', function () { takeRest(false); });
 /* A full rest cannot be undone, so it asks for a second tap. */

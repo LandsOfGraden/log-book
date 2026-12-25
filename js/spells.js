@@ -114,8 +114,9 @@ function castNoRoll() {
 }
 /* A damage spell's roll to hit: d20 + half of Intelligence, compared with the target's AT. Meeting the AT hits. */
 function rollSpellHit() {
-  var d = rand(20), half = halfStat('intelligence'), acc = woundMods(C).acc, n = d + half + acc;
-  return { d: d, n: n, adds: plus('half Int', half) + (acc ? plus('Wounds', acc) : ''), text: 'd20 (' + d + ')' + plus('half Int', half) + (acc ? plus('Wounds', acc) : '') + ' = ' + n };
+  var d = rand(20), half = halfStat('intelligence'), acc = woundMods(C).acc, tired = tiredRoll(), n = d + half + acc + tired;
+  var adds = plus('half Int', half) + (acc ? plus('Wounds', acc) : '') + (tired ? plus('Fatigue', tired) : '');
+  return { d: d, n: n, adds: adds, text: 'd20 (' + d + ')' + adds + ' = ' + n };
 }
 /* What a damage spell deals, with every feature that adds to it. dice lists each die as [sides, result]. */
 function rollSpellDamage(t, burst, overload) {

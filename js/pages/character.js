@@ -24,7 +24,7 @@ function gearRow(entry, where) {
   var li = el('li', 'item gearrow');
   li.style.setProperty('--tone', it.cls.tone);
   li.appendChild(el('div', 'i-name', it.name + (entry.qty ? ' \u00D7' + entry.qty : '')));
-  li.appendChild(el('div', 'i-meta', itemMeta(it)));
+  li.appendChild(el('div', 'i-meta', itemMeta(it) + ' \u00B7 Weight ' + entryWeight(entry)));
   var act = el('div', 'i-actions');
   if (where === 'bag') {
     var drop = el('button', 'btn ghost', 'Drop');
@@ -36,6 +36,16 @@ function gearRow(entry, where) {
       setTimeout(function () { delete drop.dataset.armed; drop.textContent = 'Drop'; }, 3000);
     });
     act.appendChild(drop);
+    if (sellValue(entry)) {
+      var sell = el('button', 'btn ghost', 'Sell ' + (entry.qty ? sellCount(entry) + ' ' : '') + 'for ' + unitsText(sellValue(entry)));
+      sell.type = 'button';
+      sell.addEventListener('click', function () {
+        var r = sellEntry(entry.uid);
+        showNote('tradeMsg', '');
+        showNote('bagMsg', r.text + (r.ok ? ' You can undo this in Purchase history on the Items page until you rest.' : ''));
+      });
+      act.appendChild(sell);
+    }
     var slots = itemSlots(it), free = freeSlotsFor(C, it);
     if (!slots.length) {
       /* Nothing can hold this item yet. */
@@ -62,7 +72,7 @@ function gearRow(entry, where) {
 }
 
 /* ---- stats and skills ---- */
-var valEls = { stats: {}, racial: {} }, resRefs = {}, skillRefs = {}, popSkill = null, popTrigger = null, bonusEls = [];
+var valEls = { stats: {}, racial: {} }, resRefs = {}, skillRefs = {}, bonusEls = [];
 
 function stepper(label, kind, id) {
   var wrap = el('div', 'stepper');
@@ -184,7 +194,7 @@ function buildAdjust(r) {
 }
 
 function updateResources() {
-  var rc = C.racial || {}, now = derivedOf(C), hurt = woundMods(C);
+  var rc = C.racial || {}, now = derivedOf(C), hurt = woundMods(C), tired = fatigueMods(C);
   var a = statOf('agility');
   function put(id, value, formula) {
     var r = resRefs[id];
@@ -201,13 +211,15 @@ function updateResources() {
   var lb = C.levelBonus || {}, lh = lb.health || 0, le = lb.energy || 0;
   put('health', now.health, 'Racial ' + (rc.health || 0) + plus('Might', statOf('might')) + plus('Agi', a) + (lh ? ' + Levels ' + lh : ''));
   put('energy', now.energy, 'Racial ' + (rc.energy || 0) + plus('Agi', a) + plus('Spirit', statOf('spirit')) + (le ? ' + Levels ' + le : ''));
-  put('awareness', num(now.awareness), 'Half Agi ' + num(halfStat('agility')) + plus('half Wis', halfStat('wisdom')));
-  var slowed = hurt.move || hurt.half || hurt.moveMax < 999;
+  put('awareness', num(now.awareness), 'Half Agi ' + num(halfStat('agility')) + plus('half Wis', halfStat('wisdom')) + (tired.all ? plus('Fatigue', -tired.all) : ''));
+  resRefs.awareness.val.classList.toggle('hurt', tired.all > 0);
+  var slowed = [hurt.move || hurt.half || hurt.moveMax < 999 ? 'wounds' : '', tired.move ? 'fatigue' : ''].filter(Boolean).join(' and ');
   if (C.turn.stance) put('movement', 0, 'Fortified Stance');
-  else put('movement', now.movement, '4' + plus('half Agi', halfStat('agility')) + (slowed ? ', slowed by wounds' : ''));
+  else put('movement', now.movement, '4' + plus('half Agi', halfStat('agility')) + (slowed ? ', slowed by ' + slowed : ''));
   resRefs.movement.val.classList.toggle('hurt', !!slowed);
   halfBtn.hidden = !C.turn.stance;
   renderWounds();
+  renderFatigue();
   if (hasFeature('absolute-conduit')) renderFeatures();
 }
 
@@ -233,13 +245,9 @@ function buildSheet() {
   skillRefs = {};
   SKILLS.forEach(function (sk) {
     var li = el('li', 'skill');
-    var dual = sk.stats.length > 1;
-    var box = el(dual ? 'button' : 'div', 'skill-in');
-    if (dual) {
-      box.type = 'button';
-      box.setAttribute('aria-haspopup', 'dialog');
-      box.addEventListener('click', function () { openSkillPop(sk, box); });
-    }
+    var box = el('button', 'skill-in');
+    box.type = 'button';
+    box.addEventListener('click', function () { primeSkill(sk); });
     box.appendChild(el('span', 'sk-name', sk.name));
     var lab = el('span', 'sk-stat');
     var val = el('span', 'sk-val', '0');
@@ -247,46 +255,9 @@ function buildSheet() {
     box.appendChild(val);
     li.appendChild(box);
     list.appendChild(li);
-    skillRefs[sk.id] = { box: box, lab: lab, val: val, dual: dual };
+    skillRefs[sk.id] = { box: box, lab: lab, val: val };
   });
 }
-
-function openSkillPop(sk, trigger) {
-  popSkill = sk;
-  popTrigger = trigger;
-  $('skillPopTitle').textContent = sk.name;
-  var host = $('skillOptions');
-  host.innerHTML = '';
-  var cur = skillStatId(sk);
-  sk.stats.forEach(function (sid) {
-    var b = el('button', 'pop-opt');
-    b.type = 'button';
-    b.setAttribute('aria-pressed', sid === cur ? 'true' : 'false');
-    b.appendChild(el('span', null, STAT_NAME[sid]));
-    b.appendChild(el('span', 'pop-score', num(statOf(sid) + (innateSkill(C) === sk.id ? innateValue(C.level) : 0))));
-    b.addEventListener('click', function () {
-      C.skillStats[sk.id] = sid;
-      persist();
-      updateSheetValues();
-      closeSkillPop();
-    });
-    host.appendChild(b);
-  });
-  $('skillPop').hidden = false;
-  $('skillBack').hidden = false;
-  host.firstChild.focus();
-}
-
-function closeSkillPop() {
-  $('skillPop').hidden = true;
-  $('skillBack').hidden = true;
-  if (popTrigger) popTrigger.focus();
-  popSkill = null;
-}
-
-$('skillBack').addEventListener('click', closeSkillPop);
-$('skillPopClose').addEventListener('click', closeSkillPop);
-document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('skillPop').hidden) closeSkillPop(); });
 
 function updateSheetValues() {
   STATS.forEach(function (st) {
@@ -298,14 +269,17 @@ function updateSheetValues() {
   ['health', 'energy'].forEach(function (k) { if (valEls.racial[k]) valEls.racial[k].textContent = (C.racial && C.racial[k]) || 0; });
   updateResources();
   updateDefence();
+  renderLoad();
+  refreshSkillTray();
   SKILLS.forEach(function (sk) {
     var r = skillRefs[sk.id];
     if (!r) return;
-    var sid = skillStatId(sk), score = num(skillScore(sk)), gift = innateSkill(C) === sk.id;
+    var sid = skillStatId(sk), score = num(skillScore(sk)), plusBy = skillGift(sk), tired = tiredSkill(sk);
     r.val.textContent = score;
-    r.box.classList.toggle('innate', gift);
-    r.lab.textContent = STAT_SHORT[sid] + (gift ? ' +' + innateValue(C.level) : '') + (r.dual ? ' \u25BE' : '');
-    if (r.dual) r.box.setAttribute('aria-label', sk.name + ', uses ' + STAT_NAME[sid] + ', value ' + score + '. Change stat.');
+    r.val.classList.toggle('hurt', tired < 0);
+    r.box.classList.toggle('innate', innateSkill(C) === sk.id);
+    r.lab.textContent = STAT_SHORT[sid] + (plusBy ? ' +' + plusBy : '') + (tired ? ' \u2212' + (-tired) : '');
+    r.box.setAttribute('aria-label', sk.name + ', uses ' + STAT_NAME[sid] + ', value ' + score + '. Get a check ready.');
   });
 }
 
@@ -315,6 +289,7 @@ function renderBagList() {
   C.bag.forEach(function (e) { bagList.appendChild(gearRow(e, 'bag')); });
   $('bagCount').textContent = C.bag.length ? '(' + C.bag.length + ')' : '';
   $('bagEmpty').hidden = C.bag.length > 0;
+  renderLoad();
 }
 
 function renderSlots() {

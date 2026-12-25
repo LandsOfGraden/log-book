@@ -56,7 +56,7 @@ function trayPinned() { return getComputedStyle(document.querySelector('.tray-wr
   var st = null, busy = false, SPEED = 0.45, FRACTION = 0.33;
   function blocked(t) {
     if (!$('page-menu').hidden) return true;
-    if (!$('sheet').hidden || !$('skillPop').hidden || !$('rosterSheet').hidden || !$('xferSheet').hidden || !$('wiz').hidden || !$('lvlPop').hidden || !$('dodgePop').hidden) return true;
+    if (!$('sheet').hidden || !$('rosterSheet').hidden || !$('xferSheet').hidden || !$('wiz').hidden || !$('lvlPop').hidden || !$('dodgePop').hidden) return true;
     return !!(t && t.closest && t.closest('input, textarea, select, [role="slider"], .sheet, .pop'));
   }
   function move(p, x) { p.style.transform = 'translateX(' + x + 'px)'; }

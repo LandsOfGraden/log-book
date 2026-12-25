@@ -13,6 +13,23 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.27.0', title: 'Skill checks', notes: [
+    'Tap a skill on the Character page to load its check in the dice tray, then roll it.' ] },
+  { version: '0.26.0', title: 'Packs', notes: [
+    '15 packs for different goals, such as the Explorer\u2019s Pack. Equip one on the Gear page to improve three skills.',
+    'Improved (2) versions can be found on your adventures and give +2.' ] },
+  { version: '0.25.0', title: 'Regional items', notes: [
+    '14 new items from Kybari, Ferrudia, Verdaan, Sypiyria and Waypoint. Choose Regional on the Items page to browse them by region.' ] },
+  { version: '0.24.0', title: 'Fatigue and encumbrance', notes: [
+    'Track five levels of fatigue on the Character page. Penalties are added to your rolls, and rests remove fatigue.',
+    'Items and coins now have weight. The Gear page shows how much you carry and your limit, which grows with Might.' ] },
+  { version: '0.23.0', title: 'Hit or miss?', notes: [
+    'After an attack roll, the tray asks whether it hit before you roll damage.',
+    'Gladiators can use Crowd Pleaser to reroll a die before they answer.' ] },
+  { version: '0.22.0', title: 'Buying and selling', notes: [
+    'Buy items on the Items page with your coins, and sell them from your bag for half their price.',
+    'The Items page has a purchase history, so you can undo a purchase or sale until you rest.',
+    'Prices are now all shown in Marks.' ] },
   { version: '0.21.1', title: 'Who are you?', notes: [
     'Choosing a lifestyle now opens with an introduction.' ] },
   { version: '0.21.0', title: 'Prices and starting wealth', notes: [

@@ -31,7 +31,7 @@ var SKILLS = [
   { id: 'medicine', name: 'Medicine', stats: ['wisdom'] },
   { id: 'investigation', name: 'Investigation', stats: ['intelligence', 'wisdom'] }
 ];
-var SLOTS = [['head', 'Head'], ['body', 'Body'], ['gloves', 'Gloves'], ['boots', 'Boots'], ['trinket1', 'Trinket 1'], ['trinket2', 'Trinket 2'], ['trinket3', 'Trinket 3'], ['mainhand', 'Main hand'], ['offhand', 'Off hand'], ['twohand', 'Two handed']];
+var SLOTS = [['head', 'Head'], ['body', 'Body'], ['gloves', 'Gloves'], ['boots', 'Boots'], ['pack', 'Pack'], ['trinket1', 'Trinket 1'], ['trinket2', 'Trinket 2'], ['trinket3', 'Trinket 3'], ['mainhand', 'Main hand'], ['offhand', 'Off hand'], ['twohand', 'Two handed']];
 var SLOT_IDS = SLOTS.map(function (x) { return x[0]; });
 var SLOT_LABEL = {};
 SLOTS.forEach(function (x) { SLOT_LABEL[x[0]] = x[1]; });

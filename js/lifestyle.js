@@ -9,7 +9,9 @@ function innateSkill(c) {
 /* Innate skills start at +2 and gain +1 every 3 levels: 3, 6, 9 and so on. */
 function innateValue(level) { return 2 + Math.floor((level || 1) / 3); }
 /* A skill's total: its stat, plus the innate bonus if it is the character's innate skill. */
-function skillScore(sk) { return statOf(skillStatId(sk)) + (innateSkill(C) === sk.id ? innateValue(C.level) : 0); }
+/* What is added to a skill's stat: the innate bonus and the equipped pack. */
+function skillGift(sk) { return (innateSkill(C) === sk.id ? innateValue(C.level) : 0) + packBonus(sk.id); }
+function skillScore(sk) { return statOf(skillStatId(sk)) + skillGift(sk) + tiredSkill(sk); }
 function skillName(id) { return SKILLS.find(function (s) { return s.id === id; }).name; }
 
 /* The lifestyle's feature and perk, with the ids their uses are saved under. */

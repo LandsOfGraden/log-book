@@ -26,7 +26,8 @@ function marksToCoins(marks) {
   });
   return out;
 }
-function marksText(marks) { return marksToCoins(marks).map(function (x) { return coinText(x.n, x.coin); }).join(', '); }
+/* An amount as Marks, such as "20 Marks" or "12.5 Marks". Every price is shown this way. */
+function marksText(marks) { return marks.toLocaleString('en', { maximumFractionDigits: 1 }) + (marks === 1 ? ' Mark' : ' Marks'); }
 
 /* Takes n of a coin out of purse. Short of that coin, it breaks a larger one for change, then uses smaller ones.
    Returns the change as {coinId: count}, or null when there is not enough wealth, leaving the purse alone. */
@@ -69,7 +70,10 @@ function renderWealth() {
     r.btn.setAttribute('aria-pressed', c.id === coinPick ? 'true' : 'false');
     if (c.id === coinPick) $('coinAmtLabel').textContent = c.name + 's';
   });
-  $('wealthTotal').textContent = '(' + moneyText(wealthOf(C)) + ' in total)';
+  $('wealthTotal').textContent = '(' + unitsText(wealthOf(C)) + ' in total)';
+  $('shopWealth').textContent = 'You have ' + unitsText(wealthOf(C)) + '.';
+  renderTrades();
+  renderLoad();
 }
 
 function changeCoins(spend) {

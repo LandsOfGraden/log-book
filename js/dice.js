@@ -89,7 +89,7 @@ function takeSnap() {
     title: titleEl.textContent, sub: subEl.textContent, dice: diceEl.innerHTML, calc: calcEl.textContent, dmg: $('dmg').textContent, result: $('trayResult').innerHTML,
     chipHidden: chipEl.hidden, chipClass: chipEl.className, chipText: chipEl.textContent,
     tone: document.getElementById('tray').style.getPropertyValue('--tone'),
-    cur: current ? { w: current.w, uid: current.uid, tech: current.tech, mode: current.mode, ammoItem: current.ammoItem, m: current.m, wb: current.wb, hit: current.hit, phase: current.phase } : null
+    cur: current ? { skill: current.skill, w: current.w, uid: current.uid, tech: current.tech, mode: current.mode, ammoItem: current.ammoItem, m: current.m, wb: current.wb, hit: current.hit, phase: current.phase } : null
   };
 }
 
@@ -124,11 +124,12 @@ function restoreSnap(sn) {
   document.querySelectorAll('.weapon').forEach(function (x) { x.classList.remove('active'); });
   againEl.innerHTML = '';
   againEl.hidden = true;
+  if (sn.cur && sn.cur.skill) { current = { skill: sn.cur.skill, phase: sn.cur.phase }; showSkillActions(); return; }
   var btn = sn.cur ? document.querySelector('.weapon[data-uid="' + sn.cur.uid + '"]') : null;
   if (!sn.cur || !btn) { current = null; return; }
   current = { w: sn.cur.w, btn: btn, uid: sn.cur.uid, tech: sn.cur.tech, mode: sn.cur.mode, ammoItem: sn.cur.ammoItem, m: sn.cur.m, wb: sn.cur.wb, hit: sn.cur.hit, phase: sn.cur.phase };
   btn.classList.add('active');
-  if (current.phase === 'hit' && current.m) { showActions(current.w, current.m, current.wb); againEl.hidden = false; }
+  if (attackOpen() && current.m) ({ ask: showAsk, hit: showActions, miss: showMiss })[current.phase](current.w, current.m, current.wb);
   else if (current.phase === 'after') showAfterDamage(current.w, btn);
   else if (current.phase === 'primed') showPrimed();
   else if (current.phase === 'cast') loadSpell(current.tech, current.uid);
@@ -185,10 +186,11 @@ function primeImplement(it, btn) {
   againEl.hidden = true;
   turnNote('');
 }
+/* A hit still waiting for its damage can be brought back with undo. */
+function keepAttack() { if (current && (current.phase === 'ask' || current.phase === 'hit')) { pushUndo(null).logged = true; updateUndoBtn(); } }
 /* Shows an item in the tray with its dice (n, s) not rolled yet. */
 function loadTray(w, btn, dice, prefix, msg) {
-  /* A hit still waiting for its damage can be brought back with undo. */
-  if (current && current.phase === 'hit') { pushUndo(null).logged = true; updateUndoBtn(); }
+  keepAttack();
   clearTimers();
   ++token;
   endCast();
@@ -282,7 +284,7 @@ function roll(w, btn, tech, mode) {
     var m = analyze(finals, w), wb = weaponBonus(w);
     var acc = (mode && mode.accuracy ? mode.accuracy : 0) + flank;
     featuresOf(C).forEach(function (f) { acc += f.acc || 0; });
-    var h = { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name, n: w.n, s: w.s, tone: w.cls.tone, vals: finals, matches: m.max, mult: m.mult, nocrit: w.nocrit, bonus: wb.value, acc: acc, hurt: woundMods(C).acc, stat: wb.id };
+    var h = { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name, n: w.n, s: w.s, tone: w.cls.tone, vals: finals, matches: m.max, mult: m.mult, nocrit: w.nocrit, bonus: wb.value, acc: acc, hurt: woundMods(C).acc, tired: tiredRoll(), stat: wb.id };
     h.total = hitTotal(h);
     current.hit = h;
     markMatches(els, finals, m);
@@ -295,7 +297,7 @@ function roll(w, btn, tech, mode) {
 }
 
 /* A finished hit roll is its log entry, kept in current.hit so that a die can still be rerolled. */
-function hitTotal(h) { return h.vals.reduce(function (a, b) { return a + b; }, 0) + h.bonus + h.acc + h.hurt; }
+function hitTotal(h) { return h.vals.reduce(function (a, b) { return a + b; }, 0) + h.bonus + h.acc + h.hurt + h.tired; }
 /* Colours each group of matching dice. */
 function markMatches(els, vals, m) {
   if (!m.all.length) return;
@@ -307,20 +309,59 @@ function markMatches(els, vals, m) {
   });
   playClink(Math.min(m.all.length, 3));
 }
-/* The match, the sum and what can be rolled next. */
+/* The match and the sum, then the question of whether it hit. */
 function showHit(w, h, m, wb) {
   var matched = m.vals.map(function (k) { return k + 's'; }).join(' & ');
   chipEl.hidden = false;
   chipEl.className = 'mult-chip' + (m.mult > 1 ? '' : ' none');
   chipEl.textContent = m.max >= 2 ? m.max + ' matching (' + matched + ')' + (w.nocrit ? ' \u00B7 no crit' : ' · ×' + m.mult) : 'No match';
-  calcEl.textContent = h.vals.join(' + ') + (h.stat ? plus('half ' + STAT_SHORT[h.stat], h.bonus) : '') + (h.acc ? plus('Accuracy', h.acc) : '') + (h.hurt ? plus('Wound', h.hurt) : '') + ' = ' + h.total;
-  showActions(w, m, wb);
+  calcEl.textContent = h.vals.join(' + ') + (h.stat ? plus('half ' + STAT_SHORT[h.stat], h.bonus) : '') + (h.acc ? plus('Accuracy', h.acc) : '') + (h.hurt ? plus('Wound', h.hurt) : '') + (h.tired ? plus('Fatigue', h.tired) : '') + ' = ' + h.total;
+  showAsk(w, m, wb);
+}
+
+/* ---- did it hit? ----
+   A finished attack roll is 'ask' until the player says whether it hit, then 'hit' (damage choices) or 'miss'.
+   Features that change a hit roll, such as rerolls, are offered while asking. */
+function attackOpen() { return !!current && (current.phase === 'ask' || current.phase === 'hit' || current.phase === 'miss'); }
+/* Notes the answer in the roll log. */
+function setVerdict(v) {
+  if (!current.hit || (current.hit.verdict || '') === v) return;
+  current.hit.verdict = v;
+  renderLog();
+}
+function showAsk(w, m, wb, note) {
+  var n = current.hit.total;
+  current.m = m; current.wb = wb; current.phase = 'ask';
+  setVerdict('');
+  setResult(n, 'to hit');
+  $('dmg').textContent = (note ? note + ' ' : '') + 'Hits AT ' + n + ' or lower. A target with DT can roll to dodge and must beat ' + n + '.';
+  againEl.innerHTML = '';
+  addAction('Hit?', function () { showActions(w, m, wb); });
+  addAction('Miss?', function () { showMiss(w, m, wb); });
+  var again = rerollPart();
+  if (again && w.type === 'melee' && !C.used[again.key]) {
+    addAction(again.name + ': reroll a die', function () { useLife(again); });
+    againEl.lastChild.classList.add('ghost');
+  }
   againEl.hidden = false;
+}
+function showMiss(w, m, wb) {
+  current.m = m; current.wb = wb; current.phase = 'miss';
+  setVerdict('Missed');
+  setResult('', 'Missed');
+  $('dmg').textContent = '';
+  showHitButton(function () { roll(w, current.btn); });
+  addBack(w, m, wb);
+}
+/* For a wrong tap: asks again without rolling anything. */
+function addBack(w, m, wb) {
+  addAction('Back', function () { redoStack = []; updateUndoBtn(); showAsk(w, m, wb); });
+  againEl.lastChild.classList.add('ghost');
 }
 
 /* ---- rerolling one hit die ---- */
 var picking = null;
-function canPick() { return !!current && current.phase === 'hit' && !!current.hit && current.w.type === 'melee' && !rollInFlight(); }
+function canPick() { return attackOpen() && !!current.hit && current.w.type === 'melee' && !rollInFlight(); }
 /* Makes the dice of a finished melee hit roll tappable. name is the feature, and onUse runs once a die is chosen. */
 function startPick(name, onUse) {
   picking = { name: name, onUse: onUse };
@@ -332,7 +373,7 @@ function startPick(name, onUse) {
   });
   $('dmg').textContent = name + ': tap the die you want to reroll.';
   againEl.innerHTML = '';
-  addAction('Cancel', function () { endPick(); showActions(current.w, current.m, current.wb); });
+  addAction('Cancel', function () { endPick(); showAsk(current.w, current.m, current.wb); });
 }
 function endPick() {
   if (!picking) return;
@@ -384,7 +425,7 @@ function rerollDie(i) {
     if (entry) entry.logged = true;
     markMatches(els, h.vals, m);
     showHit(w, h, m, wb);
-    $('dmg').textContent = name + ': rerolled a ' + was + ' into a ' + now + '.';
+    showAsk(w, m, wb, name + ': rerolled a ' + was + ' into a ' + now + '.');
     renderLog();
   }, wait));
 }
@@ -423,7 +464,7 @@ function renderLog() {
       li.querySelector('.l-name').appendChild(mt);
     }
     li.querySelector('.l-total').textContent = h.total;
-    li.querySelector('.l-vals').textContent = h.text || (h.vals.join(' + ') + (h.stat ? plus('half ' + STAT_SHORT[h.stat], h.bonus) : '') + (h.acc ? plus('Accuracy', h.acc) : '') + (h.hurt ? plus('Wound', h.hurt) : '')) + (h.note ? ' \u00B7 ' + h.note : '');
+    li.querySelector('.l-vals').textContent = h.text || (h.vals.join(' + ') + (h.stat ? plus('half ' + STAT_SHORT[h.stat], h.bonus) : '') + (h.acc ? plus('Accuracy', h.acc) : '') + (h.hurt ? plus('Wound', h.hurt) : '') + (h.tired ? plus('Fatigue', h.tired) : '')) + (h.note ? ' \u00B7 ' + h.note : '') + (h.verdict ? ' \u00B7 ' + h.verdict : '');
     logEl.appendChild(li);
   });
 }
@@ -634,10 +675,13 @@ function showHitButton(fn) {
   renderTurn();
 }
 
+/* What can be rolled after a hit. */
 function showActions(w, m, wb) {
   againEl.innerHTML = '';
-  var btn = current.btn;
   current.m = m; current.wb = wb; current.phase = 'hit';
+  setVerdict('Hit');
+  setResult(current.hit.total, 'to hit');
+  $('dmg').textContent = '';
   if (hasFeature('ambush-advantage')) {
     if (C.turn.hidden) current.ambush = true;   /* invisible counts as concealed */
     addToggle('Ambush: +' + ambushBonus() + ' damage', 'ambush');
@@ -652,10 +696,7 @@ function showActions(w, m, wb) {
   } else if (m.max >= 2 && w.effect) {
     addAction('Roll Effect', function () { doDamage(w, current.btn, wb, 1, true); });
   }
-  var again = rerollPart();
-  if (again && w.type === 'melee' && !C.used[again.key]) {
-    addAction(again.name + ': reroll a die', function () { useLife(again); });
-    againEl.lastChild.classList.add('ghost');
-  }
+  addBack(w, m, wb);
+  againEl.hidden = false;
 }
 $('clear').addEventListener('click', function () { rollHistory = []; renderLog(); });

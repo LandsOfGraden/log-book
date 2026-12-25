@@ -373,6 +373,7 @@ body.on-menu { padding-bottom: 20px; }
 .i-head:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .i-cost { font-size: 13.5px; font-weight: 800; color: var(--muted); padding-top: 2px; }
 .i-desc { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+.i-region { grid-column: 1 / -1; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--gold-ink, var(--gold)); }
 .i-more { display: flex; flex-direction: column; gap: 4px; margin: 0 12px; padding: 10px 0 12px; border-top: 1px solid var(--line); }
 .i-more[hidden] { display: none; }
 .i-more .i-actions { flex-direction: row; align-items: center; gap: 12px; margin-top: 6px; }
@@ -512,6 +513,15 @@ body.on-menu { padding-bottom: 20px; }
 .wound-pips span { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--muted); }
 .wound-pips .on { background: var(--c); border-color: var(--c); }
 .wound-text { margin: 6px 0 0; font-size: 13.5px; }
+#fatTile.down, #loadTile.down { border-color: var(--c); }
+.fat-name { font-size: 16px; }
+.fat-pips { gap: 8px; margin-top: 6px; }
+.fat-pips span { width: 16px; height: 16px; }
+.fat-steps { display: flex; gap: 10px; }
+.fat-clear { margin-top: 10px; white-space: normal; }
+.load-track { height: 8px; margin-top: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.load-track div { height: 100%; background: var(--gold); }
+.down .load-track div { background: var(--c); }
 .wound { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .wound .wound-text { margin: 0; }
 .wound label { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13.5px; font-weight: 800; }
@@ -665,6 +675,16 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
 .coin-amt { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; }
 .coin-amt .adj-amt { flex: 0 1 84px; height: 44px; }
 
+/* ---------- buying and selling ---------- */
+.page-head .shop-wealth { margin-top: 6px; font-weight: 800; color: var(--gold); }
+.i-more .i-actions { flex-wrap: wrap; }
+.trade-panel { margin: 12px 2px 14px; }
+.trades { list-style: none; margin: 0; padding: 0; }
+.trade { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.trade-text { display: flex; flex-direction: column; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+.trade-cost { font-size: 13px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.trade .btn { flex: none; }
+
 /* ---------- fitting the screen ---------- */
 /* Pages with more room, such as on a tablet, show more cards in each row. */
 @container (min-width: 520px) {
@@ -736,5 +756,5 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
   .split .tray-result b { font-size: 38px; }
   .sheet { max-height: 96%; }
   .pop { width: min(520px, calc(100% - 32px)); }
-  #lvlOptions, #skillOptions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #lvlOptions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
