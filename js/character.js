@@ -31,6 +31,7 @@ var saveState = (window.claude && window.claude.use) ? 'connecting' : 'local';
 var connTimer = null, nameTimer = null;
 var STATUS = {
   local: 'Saved on this device only.',
+  full: 'This device has no room left, so changes are not being saved. Remove a picture or a character you no longer need.',
   connecting: 'Connecting to your account…',
   slow: 'Can\u2019t reach your account yet. Changes are kept on this device.',
   synced: 'Saved to your account.',
@@ -54,6 +55,7 @@ function normChar(d) {
   out.wounds = normWounds(d && d.wounds);
   out.turn = normTurn(d && d.turn);
   out.perf = normPerf(d && d.perf);
+  out.about = normAbout(d && d.about);
   out.fatigue = clampFatigue(d && d.fatigue);
   /* Spirit pool points spent this round, and the die a Tome is carrying over. */
   out.spiritUsed = clampInt(d && d.spiritUsed);
@@ -174,7 +176,10 @@ function flush() {
 
 function persist() {
   R.chars[C.id] = C;
-  try { localStorage.setItem(ROSTER_KEY, JSON.stringify(R)); } catch (e) {}
+  try {
+    localStorage.setItem(ROSTER_KEY, JSON.stringify(R));
+    if (saveState === 'full') saveState = 'local';
+  } catch (e) { if (saveState === 'local') saveState = 'full'; }
   if (!dbReady) touched = true;
   if (charDoc && dbReady) flush(); else renderStatus();
 }

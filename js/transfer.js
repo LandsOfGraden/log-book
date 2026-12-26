@@ -12,11 +12,17 @@ function xferMsg(id, text, bad) {
   $(id).classList.toggle('bad', !!bad);
 }
 
-function exportText() {
+/* Codes leave pictures out (noPics), or they would be too long to paste into a message. */
+function exportText(noPics) {
   var who = $('xferWho').value, ids = realIds();
   return JSON.stringify({
     app: XFER_APP, format: XFER_FORMAT, version: UPDATES[0].version, exported: new Date().toISOString(),
-    characters: ids.filter(function (id) { return who === 'all' || id === who; }).map(function (id) { return R.chars[id]; })
+    characters: ids.filter(function (id) { return who === 'all' || id === who; }).map(function (id) {
+      if (!noPics) return R.chars[id];
+      var c = normChar(R.chars[id]);
+      c.about.portrait = '';
+      return c;
+    })
   }, null, 2);
 }
 
@@ -39,9 +45,10 @@ function exportFile() {
 
 function exportCode() {
   var box = $('xferCode');
-  box.value = toCode(exportText());
+  var pics = /"portrait": "data/.test(exportText());
+  box.value = toCode(exportText(true));
   box.hidden = false;
-  function copied() { xferMsg('xferOutMsg', 'Code copied. Paste it somewhere safe, or send it to your other device.'); }
+  function copied() { xferMsg('xferOutMsg', 'Code copied. Paste it somewhere safe, or send it to your other device.' + (pics ? ' Pictures are left out of codes. Save a file to include them.' : '')); }
   function byHand() {
     box.focus();
     box.select();
@@ -117,6 +124,8 @@ function doImport(found, replace) {
   var before = C, first = '';
   found.forEach(function (c) {
     if (R.chars[c.id] && !replace) c.id = newCid();
+    /* A code has no picture, so replacing keeps the one already here. */
+    if (R.chars[c.id] && !c.about.portrait) c.about.portrait = R.chars[c.id].about.portrait;
     R.chars[c.id] = c;
     if (R.order.indexOf(c.id) < 0) R.order.push(c.id);
     first = first || c.id;
@@ -130,9 +139,10 @@ function doImport(found, replace) {
   if (!R.chars[R.current]) R.current = first;
   C = R.chars[R.current];
   persist();
+  var full = saveState === 'full';
   if (C !== before) afterCharChange(); else renderRoster();
   openXfer();
-  xferMsg('xferInMsg', 'Imported ' + found.map(function (c) { return c.name || 'Unnamed'; }).join(', ') + '. Tap Done to see your characters.');
+  xferMsg('xferInMsg', 'Imported ' + found.map(function (c) { return c.name || 'Unnamed'; }).join(', ') + (full ? '. This device has no room left, so they will be lost when you close the app. Remove a picture or a character you no longer need.' : '. Tap Done to see your characters.'), full);
 }
 
 function openXfer() {
@@ -173,7 +183,7 @@ $('xferFile').addEventListener('change', function () {
   var file = this.files && this.files[0], seq = ++xferSeq;
   this.value = '';
   if (!file) return;
-  if (file.size > 2000000) { $('xferFound').hidden = true; xferMsg('xferInMsg', 'That file is too big to be a character file.', true); return; }
+  if (file.size > 20000000) { $('xferFound').hidden = true; xferMsg('xferInMsg', 'That file is too big to be a character file.', true); return; }
   var fr = new FileReader();
   fr.onload = function () { if (seq === xferSeq) offerImport(fr.result || '{}'); };
   fr.onerror = function () { if (seq === xferSeq) xferMsg('xferInMsg', 'That file could not be opened.', true); };

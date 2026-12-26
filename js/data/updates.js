@@ -13,6 +13,9 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.31.0', title: 'Final touches', notes: [
+    'The last step of creating a character is now Final Touches and Review. Upload a picture, set height and age with sliders, and write about appearance, personality and backstory.',
+    'Characters you already have can add these too, under About on the Character page.' ] },
   { version: '0.30.0', title: 'Performances', notes: [
     'Any class can now perform. Carry an instrument, or use your voice, and roll from d4 up to d12 in the dice tray to help your allies.',
     'Six instruments are on the Items page, each with its own Rhythm and Crescendo.' ] },

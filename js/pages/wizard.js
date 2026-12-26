@@ -2,7 +2,7 @@
 
 /* ---- character creation ---- */
 var wiz = $('wiz'), wizBack = $('wizBack'), draft = null, wizStep = 0, wizHint = '';
-var WIZ_STEPS = ['Race', 'Name', 'Stats', 'Class', 'Lifestyle', 'Review'], LIFE_STEP = 4;
+var WIZ_STEPS = ['Race', 'Name', 'Stats', 'Class', 'Lifestyle', 'Final Touches and Review'], LIFE_STEP = 4, LAST_STEP = 5;
 var POINT_CAP = 3;
 
 function draftStepper(label, obj, key) {
@@ -165,7 +165,7 @@ function renderWizard() {
   body.innerHTML = '';
   if (wizDrawn !== wizStep) body.closest('.sheet-body').scrollTop = 0;
   wizDrawn = wizStep;
-  $('wizTitle').textContent = draft.only ? 'Choose a lifestyle' : 'New character';
+  $('wizTitle').textContent = draft.only === 'about' ? 'Personal details' : draft.only ? 'Choose a lifestyle' : 'New character';
   $('wizStepLabel').textContent = draft.only ? C.name || 'Unnamed' : 'Step ' + (wizStep + 1) + ' of ' + WIZ_STEPS.length + ' \u00B7 ' + WIZ_STEPS[wizStep];
   if (wizStep === 0) {
     body.appendChild(el('p', 'hint', 'Your race sets your starting Health and Energy bases, your stat bonuses, a unique feature, and a roleplay drawback. Drawbacks never impose combat penalties.'));
@@ -179,7 +179,7 @@ function renderWizard() {
       b.appendChild(el('span', 'race-epithet', r.epithet));
       b.appendChild(el('span', 'race-sum', 'Health ' + r.health + ' \u00B7 Energy ' + r.energy + ' \u00B7 ' + r.bonusText));
       b.addEventListener('click', function () {
-        if (draft.race !== r.id) draft.picks = [];
+        if (draft.race !== r.id) { draft.picks = []; draft.about.height = draft.about.age = 0; }
         tapOption('race', r.id);
       });
       list.appendChild(b);
@@ -307,10 +307,15 @@ function renderWizard() {
     body.appendChild(clist);
   } else if (wizStep === LIFE_STEP) {
     lifeStep(body);
+  } else if (draft.only) {
+    body.appendChild(aboutForm(draft));
   } else {
     var rr = RACE_BY_ID[draft.race], fin = draftFinal();
     var d = derivedOf({ stats: fin, racial: { health: rr.health, energy: rr.energy } });
     body.appendChild(el('p', 'wiz-name', draft.name.trim() || 'Unnamed'));
+    body.appendChild(el('p', 'hint', 'Make this character your own. All of this is optional, and you can change it later on the Character page.'));
+    body.appendChild(aboutForm(draft));
+    body.appendChild(el('h3', 'life-head', 'Review'));
     body.appendChild(el('p', 'hint', rr.name + ' \u00B7 ' + PCLASS_BY_ID[draft.pclass].name + ' \u00B7 ' + rr.feature));
     var g = el('div', 'res-grid');
     [['Health', d.health], ['Energy', d.energy], ['Awareness', d.awareness], ['Movement', d.movement + ' tiles']].forEach(function (x) {
@@ -330,11 +335,11 @@ function renderWizard() {
   }
   $('wizHint').textContent = wizHint;
   $('wizBack2').hidden = wizStep === 0 || !!draft.only;
-  $('wizNext').textContent = draft.only ? 'Save lifestyle' : wizStep === WIZ_STEPS.length - 1 ? 'Create character' : 'Next';
+  $('wizNext').textContent = draft.only === 'about' ? 'Save details' : draft.only ? 'Save lifestyle' : wizStep === WIZ_STEPS.length - 1 ? 'Create character' : 'Next';
 }
 
 function openWizard() {
-  draft = { level: 1, lifestyle: '', innate: '', gear: '', race: '', pclass: '', picks: [], name: '', points: {}, pool: null, rolling: false };
+  draft = { level: 1, lifestyle: '', innate: '', gear: '', race: '', pclass: '', picks: [], name: '', points: {}, pool: null, rolling: false, about: normAbout(null) };
   STATS.forEach(function (st) { draft.points[st.id] = 0; });
   wizStep = 0; wizHint = '';
   wiz.hidden = false; wizBack.hidden = false;
@@ -342,8 +347,15 @@ function openWizard() {
 }
 /* For characters made before lifestyles: only the lifestyle step, applied to the open character. */
 function openLifestyle() {
-  draft = { only: true, level: C.level, lifestyle: '', innate: '', gear: '' };
+  draft = { only: 'lifestyle', level: C.level, lifestyle: '', innate: '', gear: '' };
   wizStep = LIFE_STEP; wizHint = '';
+  wiz.hidden = false; wizBack.hidden = false;
+  renderWizard();
+}
+/* The personal details of the open character. Nothing changes until they are saved. */
+function openAbout() {
+  draft = { only: 'about', name: C.name, race: C.race, about: normAbout(C.about) };
+  wizStep = LAST_STEP; wizHint = '';
   wiz.hidden = false; wizBack.hidden = false;
   renderWizard();
 }
@@ -364,7 +376,18 @@ function wizNext() {
   if (wizStep === 3 && !PCLASS_BY_ID[draft.pclass]) { wizHint = 'Choose a class to continue.'; renderWizard(); return; }
   if (wizStep === 1 && !draft.name.trim()) { wizHint = 'Give your character a name to continue.'; renderWizard(); return; }
   if (wizStep === LIFE_STEP && lifeMissing()) { wizHint = lifeMissing(); draft.closed = false; renderWizard(); return; }
+  if (draft.reading) { $('wizHint').textContent = 'Your picture is still opening. Try again in a moment.'; return; }
   wizHint = ''; draft.closed = false;
+  if (draft.only === 'about') {
+    C.about = normAbout(draft.about);
+    showNote('aboutMsg', '');
+    persist();
+    closeWizard();
+    renderAbout();
+    renderRoster();
+    dropPictureIfFull();
+    return;
+  }
   if (draft.only) {
     C.lifestyle = draft.lifestyle;
     C.innate = draft.innate;
@@ -376,7 +399,7 @@ function wizNext() {
   }
   if (wizStep < WIZ_STEPS.length - 1) { wizStep++; renderWizard(); return; }
   var rc = RACE_BY_ID[draft.race];
-  var ch = normChar({ name: draft.name.trim(), nameLocked: true, race: rc.id, pclass: draft.pclass, racial: { health: rc.health, energy: rc.energy }, stats: draftFinal(), lifestyle: draft.lifestyle, innate: draft.innate });
+  var ch = normChar({ name: draft.name.trim(), nameLocked: true, race: rc.id, pclass: draft.pclass, racial: { health: rc.health, energy: rc.energy }, stats: draftFinal(), lifestyle: draft.lifestyle, innate: draft.innate, about: draft.about });
   giveLifeGear(ch, lifeOf(ch), draft.gear);
   ch.id = newCid();
   /* Clear out untouched blank characters, such as the one a new player starts with. */
@@ -393,6 +416,7 @@ function wizNext() {
   afterCharChange();
   closeWizard();
   goTo('character');
+  dropPictureIfFull();
 }
 $('wizNext').addEventListener('click', wizNext);
 $('wizBack2').addEventListener('click', function () { if (wizStep > 0) { wizStep--; wizHint = ''; draft.closed = false; renderWizard(); } });

@@ -20,7 +20,7 @@ try {
 } catch (e) {}
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Nunito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=0.30.0">
+<link rel="stylesheet" href="css/style.css?v=0.31.0">
 </head>
 <body>
 
@@ -142,6 +142,9 @@ try {
     <h1>Character</h1>
     <button class="btn ghost" id="rosterBtn" type="button" aria-haspopup="dialog">Characters \u25BE</button>
   </div>
+  <div class="who">
+   <div class="who-pic" id="charPortrait" hidden></div>
+   <div class="who-main">
   <label class="field" for="charName"><span id="charNameLabel">Name</span>
     <input id="charName" type="text" maxlength="40" placeholder="Name your character" autocomplete="off">
   </label>
@@ -149,7 +152,17 @@ try {
     <div class="lvl-badge"><small>Level</small><span id="lvlNum">1</span></div>
     <button class="btn" id="lvlBtn" type="button" aria-haspopup="dialog">Level up</button>
   </div>
+   </div>
+  </div>
   <div class="race-line" id="raceLine" hidden></div>
+  <section class="panel">
+    <details class="fold" id="aboutFold">
+      <summary><h2>About</h2></summary>
+      <div class="about" id="aboutBody"></div>
+      <button class="btn ghost" id="aboutEdit" type="button">Edit details</button>
+    </details>
+    <p class="note" id="aboutMsg" role="status" aria-live="polite" hidden></p>
+  </section>
   <section class="panel">
     <h2>Resources</h2>
     <div class="res-grid" id="resGrid"></div>
@@ -437,46 +450,47 @@ try {
 </div>
 
 <!-- The code. Data loads first and main.js last. The ?v= number makes browsers fetch new files after an update, so change every one with each version. -->
-<script src="js/util.js?v=0.30.0"></script>
-<script src="js/data/updates.js?v=0.30.0"></script>
-<script src="js/data/stats.js?v=0.30.0"></script>
-<script src="js/data/items.js?v=0.30.0"></script>
-<script src="js/data/performance.js?v=0.30.0"></script>
-<script src="js/data/item-info.js?v=0.30.0"></script>
-<script src="js/data/lifestyles.js?v=0.30.0"></script>
-<script src="js/data/coins.js?v=0.30.0"></script>
-<script src="js/data/races.js?v=0.30.0"></script>
-<script src="js/data/classes.js?v=0.30.0"></script>
-<script src="js/data/wounds.js?v=0.30.0"></script>
-<script src="js/data/fatigue.js?v=0.30.0"></script>
-<script src="js/rules.js?v=0.30.0"></script>
-<script src="js/character.js?v=0.30.0"></script>
-<script src="js/equipment.js?v=0.30.0"></script>
-<script src="js/ammo.js?v=0.30.0"></script>
-<script src="js/wealth.js?v=0.30.0"></script>
-<script src="js/shop.js?v=0.30.0"></script>
-<script src="js/sound.js?v=0.30.0"></script>
-<script src="js/settings.js?v=0.30.0"></script>
-<script src="js/dice.js?v=0.30.0"></script>
-<script src="js/spells.js?v=0.30.0"></script>
-<script src="js/perform.js?v=0.30.0"></script>
-<script src="js/turn.js?v=0.30.0"></script>
-<script src="js/lifestyle.js?v=0.30.0"></script>
-<script src="js/skills.js?v=0.30.0"></script>
-<script src="js/wounds.js?v=0.30.0"></script>
-<script src="js/fatigue.js?v=0.30.0"></script>
-<script src="js/defence.js?v=0.30.0"></script>
-<script src="js/transfer.js?v=0.30.0"></script>
-<script src="js/search.js?v=0.30.0"></script>
-<script src="js/pages/menu.js?v=0.30.0"></script>
-<script src="js/pages/roster.js?v=0.30.0"></script>
-<script src="js/pages/wizard.js?v=0.30.0"></script>
-<script src="js/pages/level-up.js?v=0.30.0"></script>
-<script src="js/pages/character.js?v=0.30.0"></script>
-<script src="js/pages/roller.js?v=0.30.0"></script>
-<script src="js/pages/items.js?v=0.30.0"></script>
-<script src="js/navigation.js?v=0.30.0"></script>
-<script src="js/main.js?v=0.30.0"></script>
+<script src="js/util.js?v=0.31.0"></script>
+<script src="js/data/updates.js?v=0.31.0"></script>
+<script src="js/data/stats.js?v=0.31.0"></script>
+<script src="js/data/items.js?v=0.31.0"></script>
+<script src="js/data/performance.js?v=0.31.0"></script>
+<script src="js/data/item-info.js?v=0.31.0"></script>
+<script src="js/data/lifestyles.js?v=0.31.0"></script>
+<script src="js/data/coins.js?v=0.31.0"></script>
+<script src="js/data/races.js?v=0.31.0"></script>
+<script src="js/data/classes.js?v=0.31.0"></script>
+<script src="js/data/wounds.js?v=0.31.0"></script>
+<script src="js/data/fatigue.js?v=0.31.0"></script>
+<script src="js/rules.js?v=0.31.0"></script>
+<script src="js/character.js?v=0.31.0"></script>
+<script src="js/equipment.js?v=0.31.0"></script>
+<script src="js/ammo.js?v=0.31.0"></script>
+<script src="js/wealth.js?v=0.31.0"></script>
+<script src="js/shop.js?v=0.31.0"></script>
+<script src="js/sound.js?v=0.31.0"></script>
+<script src="js/settings.js?v=0.31.0"></script>
+<script src="js/dice.js?v=0.31.0"></script>
+<script src="js/spells.js?v=0.31.0"></script>
+<script src="js/perform.js?v=0.31.0"></script>
+<script src="js/turn.js?v=0.31.0"></script>
+<script src="js/lifestyle.js?v=0.31.0"></script>
+<script src="js/skills.js?v=0.31.0"></script>
+<script src="js/about.js?v=0.31.0"></script>
+<script src="js/wounds.js?v=0.31.0"></script>
+<script src="js/fatigue.js?v=0.31.0"></script>
+<script src="js/defence.js?v=0.31.0"></script>
+<script src="js/transfer.js?v=0.31.0"></script>
+<script src="js/search.js?v=0.31.0"></script>
+<script src="js/pages/menu.js?v=0.31.0"></script>
+<script src="js/pages/roster.js?v=0.31.0"></script>
+<script src="js/pages/wizard.js?v=0.31.0"></script>
+<script src="js/pages/level-up.js?v=0.31.0"></script>
+<script src="js/pages/character.js?v=0.31.0"></script>
+<script src="js/pages/roller.js?v=0.31.0"></script>
+<script src="js/pages/items.js?v=0.31.0"></script>
+<script src="js/navigation.js?v=0.31.0"></script>
+<script src="js/main.js?v=0.31.0"></script>
 
 </body>
 </html>

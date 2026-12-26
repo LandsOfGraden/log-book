@@ -26,6 +26,7 @@ function renderRoster() {
       closeRoster();
       if (!$('page-menu').hidden) goTo('character');
     });
+    if (c.about.portrait) { li.classList.add('with-pic'); li.appendChild(portraitImg(c, 'roster-pic')); }
     li.appendChild(pick);
     var del = el('button', 'btn ghost', 'Delete');
     del.type = 'button';
@@ -48,6 +49,7 @@ function afterCharChange() {
   showNote('resMsg', '');
   showNote('featMsg', '');
   showNote('lifeMsg', '');
+  showNote('aboutMsg', '');
   ['coinMsg', 'tradeMsg'].forEach(function (id) { showNote(id, ''); });
   clearShopNotes();
   disarmFull();

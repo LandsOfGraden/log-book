@@ -325,6 +325,7 @@ function renderChar() {
   $('charNameLabel').hidden = !!C.nameLocked;
   nameIn.tabIndex = C.nameLocked ? -1 : 0;
   renderRaceLine();
+  renderAbout();
   renderLevel();
   var rb = $('rosterBtn'); if (rb) rb.textContent = (C.name || 'Unnamed') + ' \u25BE';
   renderSlots();
