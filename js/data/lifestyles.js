@@ -6,7 +6,8 @@ var M1_DIE = 4;
 /* Weapons a lifestyle can start with, as item ids. */
 function weaponIds(type) { return ITEMS.filter(function (it) { return it.category === 'weapon' && it.type === type; }).map(function (it) { return it.id; }); }
 var MELEE_IDS = weaponIds('melee'), RANGED_IDS = weaponIds('ranged');
-var BLADE_IDS = MELEE_IDS.filter(function (id) { return ['greataxe', 'greathammer'].indexOf(id) < 0; });
+var BOW_IDS = RANGED_IDS.filter(function (id) { return id !== 'sling'; });
+var BLADE_IDS = ['dagger', 'dirk', 'stiletto', 'throwing-knife', 'rapier', 'kukri', 'shortsword', 'scimitar', 'cutlass', 'saber', 'longsword', 'katana', 'broadsword', 'greatsword'];
 
 /* The introduction above the list in character creation. scenes are shown in italics between the opening and the closing. */
 var LIFE_INTRO = {
@@ -50,7 +51,7 @@ var LIFESTYLES = [
   { id: 'hunter', name: 'Hunter', innate: ['nature'], wealth: 60,
     feature: { name: 'Mark Prey', uses: 'rest', quick: true, m1: 'your attack on, or tracking of, the marked target', text: 'Once per rest, mark a target for M1 to attack and track it for 24 hours.' },
     perk: { m1: 'your Survival check in natural terrain', text: 'M1 on Survival in natural terrain.' },
-    gear: [{ label: 'bow or crossbow', pick: RANGED_IDS }, 'preserved-rations'] },
+    gear: [{ label: 'bow or crossbow', pick: BOW_IDS }, 'preserved-rations'] },
   { id: 'performer', name: 'Performer', innate: ['performance'], wealth: 80,
     feature: { name: 'Command the Spotlight', uses: 'rest', m1: 'your Performance check', text: 'Once per rest, distract or captivate a crowd for 1 minute. Performance checks gain M1.' },
     perk: { uses: 'encounter', text: 'Reduce hostility in tense social encounters by preventing 1 Morale loss. Social situations only, once per encounter.' },

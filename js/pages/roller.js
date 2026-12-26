@@ -158,6 +158,7 @@ function buildRollerGear() {
       mods.appendChild(el('b', null, '×' + it.mult[k]));
     });
     b.appendChild(mods);
+    b.appendChild(el('span', 'w-mods', it.harmName));
     if (it.type === 'ranged') {
       var ammoEl = el('span', 'w-ammo', '');
       b.appendChild(ammoEl);

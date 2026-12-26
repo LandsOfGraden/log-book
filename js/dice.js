@@ -529,7 +529,7 @@ function doDamage(w, btn, wb, mult, effect) {
     var label = r + tail;
     function finish() {
       if (my !== token) return;
-      setResult(total, 'damage');
+      setResult(total, w.harm + ' damage');
       if (effect && w.effect) $('dmg').textContent = 'Effect: ' + w.effect;
       if (tech && techEffect(tech)) $('dmg').textContent = tech.name + ': ' + techEffect(tech);
       logRoll(entry, { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name + ' · ' + kind, n: 1, s: w.dmg, tone: w.cls.tone, vals: [r], matches: 0, mult: mult, total: total, bonus: wb.value + extra, stat: wb.id, text: label });
@@ -630,7 +630,7 @@ function doPoison(w, btn, wb, ammoIt, matchDice) {
     buzz(20);
     var dmgLabel = rd + (wb.id ? plus('half ' + STAT_SHORT[wb.id], wb.value) : '') + (extra ? plus('half ' + STAT_SHORT[tech.bonusDamage], extra) + ' (' + tech.name + ')' : '') + (ambush ? plus('Ambush', ambush) : '') + (xd ? ' + ' + rx + ' (d' + xd + ')' : '') + (wd ? plus('', -r3) + ' (d' + wd + ' wound)' : '');
     var effLabel = a.label + ' d' + size + ' \u2192 ' + re + (matchDice ? ' (d' + a.die + ', +' + matchDice + (matchDice === 1 ? ' size' : ' sizes') + ')' : '');
-    setResult(total, 'damage', '+ ' + re + ' ' + a.label.toLowerCase());
+    setResult(total, w.harm + ' damage', '+ ' + re + ' ' + a.label.toLowerCase());
     $('dmg').textContent = a.save + ' or poisoned for ' + a.turns + (a.turns === 1 ? ' turn' : ' turns') + '.';
     logRoll(entry, { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name + ' \u00B7 Damage + ' + a.label, n: 1, s: w.dmg, tone: w.cls.tone, vals: [rd, re], matches: 0, mult: 1, total: total, bonus: wb.value, stat: wb.id, text: 'Damage ' + dmgLabel + ' = ' + total + ' \u00B7 ' + effLabel });
     if (rollHistory.length > 12) rollHistory.pop();

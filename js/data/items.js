@@ -6,26 +6,42 @@
 
 /* Multiplier table per weapon: number of matching dice -> multiplier.
    Default is 2 alike = x2, 3 alike = x3, and so on. A weapon can override it
-   with a fourth entry, e.g. ['Dagger',5,4,{2:2,3:3,4:5,5:10}]. */
+   with the mult extra, e.g. ['Dagger', 'P', 5, 4, { mult: {2:2,3:3,4:5,5:10} }]. */
 function defaultMult(n) {
   var m = {};
   for (var k = 2; k <= n; k++) m[k] = k;
   return m;
 }
 
-/* Weapons, by class: [name, dice, sides, crit multipliers, damage die, effect, 'ranged', extras]. null means the default. */
+/* What kind of harm a weapon does: [id, name]. Nothing resists or fears a type yet, so it is only shown. */
+var HARMS = [['slashing', 'Slashing'], ['piercing', 'Piercing'], ['bludgeoning', 'Bludgeoning']];
+/* Weapons, by class: [name, damage type, dice, sides, extras]. S slashing, P piercing, B bludgeoning.
+   Extras, all optional: ranged, onehanded (a ranged weapon that needs only one hand), nocrit,
+   dmg (damage die, if not the same as sides), mult (crit multipliers), effect. */
 var CLASSES = [
-  { id: 'A', tone: 'var(--a)', name: 'Class A', blurb: 'Light finesse weapons. Lots of little dice.',
-    weapons: [ ['Dagger',5,4], ['Dirk',5,4], ['Stiletto',5,4], ['Throwing knife',5,4], ['Shortbow',5,4,null,null,null,'ranged'], ['Repeater crossbow',5,4,null,null,null,'ranged',{ onehanded: true, nocrit: true }] ] },
-  { id: 'B', tone: 'var(--b)', name: 'Class B', blurb: 'Versatile weapons. A balanced handful.',
-    weapons: [ ['Shortsword',4,6,null,4], ['Scimitar',4,6], ['Longsword',3,8], ['Katana',3,8], ['Longbow',3,8,null,null,null,'ranged'] ] },
-  { id: 'C', tone: 'var(--c)', name: 'Class C', blurb: 'Heavy two-handed hitters. Few dice, big numbers.',
-    weapons: [ ['Greataxe',2,12], ['Greatsword',2,12], ['Greathammer',2,12], ['Greatbow',2,12,null,null,null,'ranged'] ] }
+  { id: 'A', tone: 'var(--a)', name: 'Class A', blurb: 'Light finesse weapons. Lots of little dice.', weapons: [
+    ['Dagger', 'P', 5, 4], ['Dirk', 'P', 5, 4], ['Stiletto', 'P', 5, 4], ['Throwing knife', 'P', 5, 4],
+    ['Rapier', 'P', 5, 4], ['Sai', 'P', 5, 4], ['Javelin', 'P', 5, 4],
+    ['Kukri', 'S', 5, 4], ['Sickle', 'S', 5, 4], ['Hatchet', 'S', 5, 4], ['Throwing axe', 'S', 5, 4], ['Claws', 'S', 5, 4], ['Whip', 'S', 5, 4],
+    ['Club', 'B', 5, 4], ['Blackjack', 'B', 5, 4], ['Knuckledusters', 'B', 5, 4], ['Nunchaku', 'B', 5, 4],
+    ['Shortbow', 'P', 5, 4, { ranged: true }], ['Repeater crossbow', 'P', 5, 4, { ranged: true, onehanded: true, nocrit: true }], ['Sling', 'B', 5, 4, { ranged: true }] ] },
+  { id: 'B', tone: 'var(--b)', name: 'Class B', blurb: 'Versatile weapons. A balanced handful.', weapons: [
+    ['Shortsword', 'P', 4, 6, { dmg: 4 }], ['Scimitar', 'S', 4, 6], ['Cutlass', 'S', 4, 6], ['Saber', 'S', 4, 6],
+    ['Spear', 'P', 4, 6], ['Trident', 'P', 4, 6], ['Mace', 'B', 4, 6],
+    ['Longsword', 'S', 3, 8], ['Katana', 'S', 3, 8], ['Broadsword', 'S', 3, 8], ['Battleaxe', 'S', 3, 8],
+    ['War pick', 'P', 3, 8], ['Warhammer', 'B', 3, 8], ['Flail', 'B', 3, 8], ['Morningstar', 'B', 3, 8],
+    ['Recurve bow', 'P', 4, 6, { ranged: true }], ['Longbow', 'P', 3, 8, { ranged: true }], ['Crossbow', 'P', 3, 8, { ranged: true }] ] },
+  { id: 'C', tone: 'var(--c)', name: 'Class C', blurb: 'Heavy two-handed hitters. Few dice, big numbers.', weapons: [
+    ['Greataxe', 'S', 2, 12], ['Greatsword', 'S', 2, 12], ['Halberd', 'S', 2, 12], ['Glaive', 'S', 2, 12], ['Scythe', 'S', 2, 12],
+    ['Pike', 'P', 2, 12], ['Lance', 'P', 2, 12],
+    ['Greathammer', 'B', 2, 12], ['Maul', 'B', 2, 12], ['Greatclub', 'B', 2, 12], ['Heavy flail', 'B', 2, 12],
+    ['Greatbow', 'P', 2, 12, { ranged: true }], ['Heavy crossbow', 'P', 2, 12, { ranged: true }] ] }
 ];
 var ITEMS = [], ITEM_BY_ID = {};
 CLASSES.forEach(function (c) {
   c.weapons.forEach(function (w) {
-    var it = { id: slug(w[0]), name: w[0], n: w[1], s: w[2], mult: w[3] || defaultMult(w[1]), dmg: w[4] || w[2], effect: w[5] || null, category: 'weapon', type: w[6] || 'melee', onehanded: !!(w[7] && w[7].onehanded), nocrit: !!(w[7] && w[7].nocrit), cls: c };
+    var x = w[4] || {}, harm = HARMS.find(function (h) { return h[1][0] === w[1]; });
+    var it = { id: slug(w[0]), name: w[0], harm: harm[0], harmName: harm[1], n: w[2], s: w[3], mult: x.mult || defaultMult(w[2]), dmg: x.dmg || w[3], effect: x.effect || null, category: 'weapon', type: x.ranged ? 'ranged' : 'melee', onehanded: !!x.onehanded, nocrit: !!x.nocrit, cls: c };
     ITEMS.push(it);
     ITEM_BY_ID[it.id] = it;
   });
@@ -39,6 +55,14 @@ var ARMOURS = [
 ];
 ARMOURS.forEach(function (a) {
   var it = { id: slug(a.name), name: a.name, kind: 'armour', category: 'armour', weight: a.weight, at: a.at, dt: a.dt, n: 0, s: 0, mult: {}, cls: ARMOUR_CLASS };
+  ITEMS.push(it);
+  ITEM_BY_ID[it.id] = it;
+});
+/* Shields go in the off hand, so they rule out two-handed weapons. at is added to the armour's AT. */
+var SHIELD_CLASS = { id: 'Shield', tone: 'var(--gold)', name: 'Shields' };
+var SHIELDS = [['Buckler', 1], ['Round shield', 2], ['Tower shield', 3]];
+SHIELDS.forEach(function (s) {
+  var it = { id: slug(s[0]), name: s[0], kind: 'shield', category: 'shield', at: s[1], n: 0, s: 0, mult: {}, cls: SHIELD_CLASS };
   ITEMS.push(it);
   ITEM_BY_ID[it.id] = it;
 });
@@ -143,7 +167,7 @@ function dmgText(it) {
   if (it.kind === 'implement') return it.dice.text;
   if (it.tune) return tuneById(it.tune).text;
   if (!it.n) return '';
-  return 'Damage d' + it.dmg + ' + ' + (DMG_STAT_LABEL[it.cls.id] || '');
+  return it.harmName + ' damage d' + it.dmg + ' + ' + (DMG_STAT_LABEL[it.cls.id] || '');
 }
 
 /* An item's price, such as "20 Marks". */
@@ -155,6 +179,7 @@ function itemDesc(it) { return ((ITEM_INFO[it.id] && ITEM_INFO[it.id].text) || '
 
 function itemMeta(it) {
   if (it.kind === 'armour') return it.weight + ' armour \u00B7 AT ' + it.at + ' \u00B7 DT ' + (it.dt == null ? '\u2014' : it.dt);
+  if (it.kind === 'shield') return 'Shield \u00B7 Off hand \u00B7 +' + it.at + ' AT';
   if (it.kind === 'ammo') return 'Ammo \u00B7 Class ' + it.cls.id + ' weapons \u00B7 ' + AMMO_BUNDLE + ' per bundle' + (it.ammo ? ' \u00B7 ' + it.ammo.text : '');
   if (it.kind === 'implement') return 'Implement \u00B7 Class ' + it.cls.id + ' \u00B7 ' + (it.dice.twohand ? 'Two handed' : 'One hand' + (it.dice.bothHands ? ', both to cast' : '')) + ' \u00B7 ' + it.dice.n + 'd' + it.dice.s;
   if (it.kind === 'pack') return 'Pack slot \u00B7 ' + packText(it);
@@ -164,5 +189,5 @@ function itemMeta(it) {
   if (!it.n) return 'Not in the item list';
   var mods = it.nocrit ? '' : Object.keys(it.mult).sort(function (x, y) { return x - y; })
     .map(function (k) { return '×' + it.mult[k]; }).join(' ');
-  return (it.type === 'ranged' ? 'Ranged' + (it.onehanded ? ' (one-handed)' : ' (both hands)') : 'Melee') + ' \u00B7 Class ' + it.cls.id + ' \u00B7 ' + (CLASS_STAT_LABEL[it.cls.id] || '') + ' · ' + it.n + 'd' + it.s + (mods ? ' · Match ' + mods : '') + (it.nocrit ? ' · No crit' : '');
+  return (it.type === 'ranged' ? 'Ranged' + (it.onehanded ? ' (one-handed)' : ' (both hands)') : 'Melee') + ' \u00B7 ' + it.harmName + ' \u00B7 Class ' + it.cls.id + ' \u00B7 ' + (CLASS_STAT_LABEL[it.cls.id] || '') + ' · ' + it.n + 'd' + it.s + (mods ? ' · Match ' + mods : '') + (it.nocrit ? ' · No crit' : '');
 }

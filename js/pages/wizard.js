@@ -80,12 +80,14 @@ function classLevels(c) {
 }
 
 /* A row of choices, where one is picked. */
+/* Each row is [value, text, heading]. A heading is shown above the first row that has it. */
 function choiceChips(label, rows, value, onPick) {
-  var box = el('div', 'race-picks'), chips = el('div', 'filters');
+  var box = el('div', 'race-picks'), chips = el('div', 'filters'), last = '';
   box.appendChild(el('p', 'hint', label));
   chips.setAttribute('role', 'group');
   chips.setAttribute('aria-label', label);
   rows.forEach(function (r) {
+    if (r[2] && r[2] !== last) chips.appendChild(el('span', 'filter-label chip-head', last = r[2]));
     var b = el('button', 'chip', r[1]);
     b.type = 'button';
     b.setAttribute('aria-pressed', r[0] === value ? 'true' : 'false');
@@ -101,11 +103,11 @@ function lifeDetail(l) {
   var box = el('div', 'race-detail'), gear = lifeGearChoice(l);
   function line(k, v) { var p = el('p', null); p.appendChild(el('strong', null, k + ' ')); p.appendChild(document.createTextNode(v)); box.appendChild(p); }
   if (l.innate.length > 1) box.appendChild(choiceChips('Choose your innate skill.', l.innate.map(function (id) { return [id, skillName(id)]; }), draft.innate, function (v) { draft.innate = v; }));
-  if (gear) box.appendChild(choiceChips('Choose your ' + gear.label + '.', gear.pick.map(function (id) { return [id, itemOf(id).name]; }), draft.gear, function (v) { draft.gear = v; }));
   line('Innate skill:', l.innate.map(skillName).join(' or ') + ' +' + innateValue(draft.level));
   lifeParts(l).forEach(function (p) { line(p.kind + ':', (p.kind === 'Perk' ? '' : p.name + ' \u2014 ') + p.d.text); });
   line('Gear:', lifeGearText(l, draft.gear));
   line('Starting wealth:', marksText(l.wealth));
+  if (gear) box.appendChild(choiceChips('Choose your ' + gear.label + '.', gear.pick.map(function (id) { var it = itemOf(id); return [id, it.name, it.category === 'weapon' ? it.cls.name : '']; }), draft.gear, function (v) { draft.gear = v; }));
   return box;
 }
 

@@ -1,7 +1,7 @@
 /* The Items page. */
 
 /* ---- items page ---- */
-var itemCat = 'all', itemType = 'all', itemCls = 'all', itemRegion = 'all', itemTier = 'all', ownedEls = [];
+var itemCat = 'all', itemType = 'all', itemCls = 'all', itemHarm = 'all', itemRegion = 'all', itemTier = 'all', ownedEls = [];
 
 function ownedText(id) {
   var b = C.bag.filter(function (e) { return e.itemId === id; }).reduce(function (a, e) { return a + (e.qty || 1); }, 0);
@@ -31,11 +31,11 @@ function filterRow(label, opts, get, set) {
   return row;
 }
 
-/* Weapons can be narrowed by type and class, and regional items by region. */
+/* Weapons can be narrowed by type, class and damage type, and regional items by region. */
 function buildFilters() {
   var host = $('itemFilters');
   host.innerHTML = '';
-  host.appendChild(filterRow('Category', [['all', 'All'], ['weapon', 'Weapons'], ['implement', 'Implements'], ['instrument', 'Instruments'], ['armour', 'Armour'], ['ammo', 'Ammo'], ['tool', 'Tools'], ['regional', 'Regional'], ['pack', 'Packs']], function () { return itemCat; }, function (v) { itemCat = v; }));
+  host.appendChild(filterRow('Category', [['all', 'All'], ['weapon', 'Weapons'], ['implement', 'Implements'], ['instrument', 'Instruments'], ['armour', 'Armour'], ['shield', 'Shields'], ['ammo', 'Ammo'], ['tool', 'Tools'], ['regional', 'Regional'], ['pack', 'Packs']], function () { return itemCat; }, function (v) { itemCat = v; }));
   if (itemCat === 'pack') {
     host.appendChild(filterRow('Version', [['all', 'All']].concat(PACK_TIERS.map(function (t) { return [t, t > 1 ? 'Improved (' + t + ')' : 'Standard']; })), function () { return itemTier; }, function (v) { itemTier = v; }));
   }
@@ -45,6 +45,7 @@ function buildFilters() {
   if (itemCat === 'weapon') {
     host.appendChild(filterRow('Type', [['all', 'All'], ['melee', 'Melee'], ['ranged', 'Ranged']], function () { return itemType; }, function (v) { itemType = v; }));
     host.appendChild(filterRow('Class', [['all', 'All'], ['A', 'A'], ['B', 'B'], ['C', 'C']], function () { return itemCls; }, function (v) { itemCls = v; }));
+    host.appendChild(filterRow('Damage', [['all', 'All']].concat(HARMS), function () { return itemHarm; }, function (v) { itemHarm = v; }));
   }
 }
 
@@ -55,6 +56,7 @@ function itemShown(it) {
   if (itemCat === 'weapon') {
     if (itemType !== 'all' && it.type !== itemType) return false;
     if (itemCls !== 'all' && it.cls.id !== itemCls) return false;
+    if (itemHarm !== 'all' && it.harm !== itemHarm) return false;
   }
   return true;
 }
@@ -110,7 +112,8 @@ function buildItems() {
     head.setAttribute('aria-expanded', openItem === it.id ? 'true' : 'false');
     head.appendChild(el('span', 'i-name', it.name));
     head.appendChild(el('span', 'i-cost', costText(it)));
-    if (it.region) head.appendChild(el('span', 'i-region', it.region));
+    if (it.region || it.harm) head.appendChild(el('span', 'i-region', it.region || it.harmName));
+    if (it.kind === 'shield') head.appendChild(el('span', 'i-region', '+' + it.at + ' AT'));
     head.appendChild(el('span', 'i-desc', itemDesc(it)));
     head.addEventListener('click', function () { toggleItem(it.id); });
     li.appendChild(head);

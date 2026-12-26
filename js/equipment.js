@@ -2,13 +2,14 @@
 
 function slotEntry(ch, slot) { return ch.equipped.find(function (e) { return e.slot === slot; }) || null; }
 
-/* Slots an item can go in: Class C weapons and ranged weapons without the one-handed property use both hands, other weapons use a hand, armour is body armour. */
+/* Slots an item can go in: Class C weapons and ranged weapons without the one-handed property use both hands, other weapons use a hand, shields use the off hand, armour is body armour. */
 function itemSlots(it) {
   if (it.kind === 'armour') return [it.slot || 'body'];
   if (it.category === 'weapon') {
     if (it.cls.id === 'C' || (it.type === 'ranged' && !it.onehanded)) return ['twohand'];
     return ['mainhand', 'offhand'];
   }
+  if (it.kind === 'shield') return ['offhand'];
   if (it.kind === 'pack') return ['pack'];
   if (it.kind === 'implement') return it.dice.twohand ? ['twohand'] : ['mainhand', 'offhand'];
   return [];

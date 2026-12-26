@@ -6,13 +6,18 @@ var ROADMAP = [
   ['Cantrips', 'Conservative energy spells.'],
   ['Combat spells', 'Less conservative and more BANG... BOOM.'],
   ['Support spells', 'Less conservative and more helpful and handy.'],
-  ['Expanded items list', 'More armor options, including helms, gloves, boots, trinkets, shields and more.'],
+  ['Expanded items list', 'More armor options, including helms, gloves, boots, trinkets and more.'],
   ['Affinity system', 'Characters gain an inherent affinity, such as fire/ice or time/decay. These develop into affinity classes that grant bonuses at levels 4, 5, 7, 8, 10, 11, 13, 14, 16, 17, 19 and 20. For example, a Vanguard of the Pyre and a Willshaper of the Pyre both have a fire affinity class.'],
   ['Group session integration', 'Players can interact with each other within a localized environment. Heal and buff, trade items amongst each other, view who is engaged with who in combat, and more.']
 ];
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.33.0', title: 'Shields', notes: [
+    'Bucklers, round shields and tower shields are on the Items page. Equip one in your off hand for +1, +2 or +3 AT.' ] },
+  { version: '0.32.0', title: 'A bigger armory', notes: [
+    '36 new weapons are on the Items page, from the Rapier and Whip to the Halberd and Heavy crossbow. That makes 51 in all.',
+    'Every weapon now has a damage type: slashing, piercing or bludgeoning. You can filter by it, and it shows when you roll damage.' ] },
   { version: '0.31.1', title: 'Larger portraits', notes: [
     'Tap your character\u2019s picture on the Character page to see it larger. It no longer shows under About.' ] },
   { version: '0.31.0', title: 'Final touches', notes: [

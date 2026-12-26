@@ -64,7 +64,7 @@ function gearRow(entry, where) {
         act.appendChild(b);
       });
     }
-    var hands = woundMods(C).hands, injured = (it.category === 'weapon' || it.kind === 'implement') && (hands.mainhand || hands.offhand);
+    var hands = woundMods(C).hands, injured = (it.category === 'weapon' || it.kind === 'implement') && (hands.mainhand || hands.offhand) || it.kind === 'shield' && hands.offhand;
     if (slots.length && !free.length) act.appendChild(el('p', 'slot-note', injured ? 'An injured hand or another item is in the way.' : 'Unequip what is in the way first.'));
   }
   li.appendChild(act);

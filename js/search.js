@@ -41,7 +41,7 @@ function wordScore(q, word, loose) {
   return n <= max ? 5 + n : Infinity;
 }
 
-/* Lower is closer. Every typed word has to match something in the name or region. */
+/* Lower is closer. Every typed word has to match something in the name or region, or start a weapon's damage type. */
 function searchScore(q, it, loose) {
   var name = plainText(it.name), words = name.split(' '), region = it.region ? plainText(it.region) : '';
   if (name === q) return 0;
@@ -50,6 +50,7 @@ function searchScore(q, it, loose) {
     var best = wordScore(w, name.replace(/ /g, ''), loose) + 0.2; /* two words typed as one */
     words.forEach(function (x, i) { best = Math.min(best, wordScore(w, x, loose) + Math.min(i, 5) / 100); });
     if (region) best = Math.min(best, wordScore(w, region, loose) + 10);
+    if (it.harm && w.length > 2 && it.harm.indexOf(w) === 0) best = Math.min(best, 10);
     return sum + best;
   }, 1);
 }

@@ -1,6 +1,6 @@
 /* AT, DT and the dodge roll. */
 
-/* Defence comes from the equipped armour. */
+/* Defence comes from the equipped armour, and a shield adds to AT. */
 var defRefs = {};
 function buildDefence() {
   var host = $('defGrid');
@@ -25,6 +25,7 @@ function updateDefence() {
   C.equipped.forEach(function (e) { var it = itemOf(e.itemId); if (it.kind === 'armour' && !arm) arm = it; });
   if (!defRefs.at) return;
   var at = arm ? arm.at : 0, parts = '', hurt = woundMods(C), base = at;
+  C.equipped.forEach(function (e) { var it = itemOf(e.itemId); if (it.kind === 'shield') { at += it.at; parts += plus(it.name, it.at); } });
   featuresOf(C).forEach(function (f) { if (f.at) { at += f.at; parts += plus(f.name, f.at); } });
   if (C.turn.surge) { at += SURGE_AT; parts += plus('Defensive Surge', SURGE_AT); }
   if (C.turn.evade) { at += EVADE; parts += plus('Evasive Step', EVADE); }

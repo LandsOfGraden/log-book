@@ -461,6 +461,7 @@ body.on-menu { padding-bottom: 20px; }
 .life-intro .scene { padding-left: 12px; border-left: 3px solid var(--gold); font-style: italic; color: var(--muted); }
 .life-head { margin: 22px 0 4px; }
 .race-picks .filters { margin: 4px 0 6px; }
+.filter-label.chip-head { flex: 0 0 100%; margin-top: 4px; }
 .race-line { margin-top: 8px; }
 /* ---------- portrait and personal details ---------- */
 .who { display: flex; align-items: center; gap: 12px; }
