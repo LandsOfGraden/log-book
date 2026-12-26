@@ -67,12 +67,23 @@ SHIELDS.forEach(function (s) {
   ITEM_BY_ID[it.id] = it;
 });
 /* Implements: the dice (n, s) rolled to cast spells. They cannot attack, so the item's own n stays 0.
-   bothHands: carried in one hand, but the other must be empty to cast. carry: keeps the lowest die for the next cast. pool: multiplies the Spirit pool. */
+   bothHands: carried in one hand, but the other must be empty to cast. carry: keeps the lowest die for the next cast. pool: multiplies the Spirit pool.
+   trick: once per roll, change one die that has not been cast yet (reroll it, split it in two, or flip it to its opposite side).
+   refund and over: Energy given back by an exact match, and added when over the Target Number. safe: a failed roll costs no Energy.
+   blood: Health per Energy when paying for a damage spell with Health. burst: each highest roll adds one more die. excess: half of what goes over the Target Number is added to damage or healing. */
 var IMPLEMENTS = [
   { name: 'Wand', cls: 'A', n: 5, s: 4, text: '' },
   { name: 'Focus', cls: 'A', n: 4, s: 6, text: '' },
   { name: 'Tome', cls: 'B', n: 3, s: 8, bothHands: true, carry: true, text: 'Carries your lowest die over to your next cast.' },
-  { name: 'Staff', cls: 'C', n: 2, s: 12, twohand: true, pool: 2, text: 'Doubles your Spirit pool.' }
+  { name: 'Staff', cls: 'C', n: 2, s: 12, twohand: true, pool: 2, text: 'Doubles your Spirit pool.' },
+  { name: 'Prism', cls: 'A', n: 5, s: 4, trick: 'split', text: 'Once per roll, split one die into two smaller ones that add up to it.' },
+  { name: 'Rod', cls: 'A', n: 4, s: 6, trick: 'reroll', text: 'Once per roll, reroll one die. The new result stands.' },
+  { name: 'Orb', cls: 'A', n: 4, s: 6, refund: 2, over: 1, text: 'An exact match refunds 2 Energy instead of 1. Going over the Target Number costs 1 extra Energy.' },
+  { name: 'Hourglass', cls: 'B', n: 3, s: 8, trick: 'flip', text: 'Once per roll, turn one die over to its opposite side: a 1 becomes an 8, a 2 becomes a 7.' },
+  { name: 'Totem', cls: 'B', n: 3, s: 8, safe: true, text: 'A failed roll costs no Energy.' },
+  { name: 'Chalice', cls: 'B', n: 3, s: 8, blood: 2, text: 'Pay for damage spells with Health instead of Energy: 2 Health for each Energy.' },
+  { name: 'Stormstaff', cls: 'C', n: 2, s: 12, twohand: true, burst: true, text: 'Each 12 you roll adds one more d12 to that roll.' },
+  { name: 'Warstaff', cls: 'C', n: 2, s: 12, twohand: true, excess: true, text: 'Half of what you go over the Target Number by is added to the damage or healing.' }
 ];
 IMPLEMENTS.forEach(function (m) {
   var it = { id: slug(m.name), name: m.name, kind: 'implement', category: 'implement', dice: m, n: 0, s: 0, mult: {}, cls: CLASSES.find(function (c) { return c.id === m.cls; }) };

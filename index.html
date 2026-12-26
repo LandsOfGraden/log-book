@@ -20,7 +20,7 @@ try {
 } catch (e) {}
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Nunito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=0.33.0">
+<link rel="stylesheet" href="css/style.css?v=0.34.0">
 </head>
 <body>
 
@@ -82,7 +82,9 @@ try {
           <button class="step adj" id="castMore" type="button" aria-label="Take back 1 Spirit">+</button>
         </div>
       </div>
-      <button class="btn ghost" id="castBurst" type="button" aria-pressed="false" hidden></button>
+      <button class="btn ghost cast-extra" id="castTrick" type="button" aria-pressed="false" hidden></button>
+      <button class="btn ghost cast-extra" id="castBlood" type="button" aria-pressed="false" hidden></button>
+      <button class="btn ghost cast-extra" id="castBurst" type="button" aria-pressed="false" hidden></button>
       <div id="castDone"></div>
       <div class="actions" id="again" hidden></div>
     </div>
@@ -166,6 +168,13 @@ try {
   <section class="panel">
     <h2>Resources</h2>
     <div class="res-grid" id="resGrid"></div>
+  </section>
+  <section class="panel">
+    <h2>Defence</h2>
+    <div class="def-grid" id="defGrid"></div>
+  </section>
+  <section class="panel">
+    <h2>Condition</h2>
     <div class="res wounds" id="woundTile">
       <div class="res-label">Wounds</div>
       <div class="wound-row">
@@ -200,10 +209,6 @@ try {
     <h2>Turn <span class="count" id="turnState"></span></h2>
     <div class="res-grid" id="turnGrid"></div>
     <button class="btn turn-btn" id="turnBtn" type="button">Start turn</button>
-  </section>
-  <section class="panel">
-    <h2>Defence</h2>
-    <div class="def-grid" id="defGrid"></div>
   </section>
   <section class="panel" id="featSection">
     <details class="fold" id="featFold">
@@ -456,47 +461,47 @@ try {
 </div>
 
 <!-- The code. Data loads first and main.js last. The ?v= number makes browsers fetch new files after an update, so change every one with each version. -->
-<script src="js/util.js?v=0.33.0"></script>
-<script src="js/data/updates.js?v=0.33.0"></script>
-<script src="js/data/stats.js?v=0.33.0"></script>
-<script src="js/data/items.js?v=0.33.0"></script>
-<script src="js/data/performance.js?v=0.33.0"></script>
-<script src="js/data/item-info.js?v=0.33.0"></script>
-<script src="js/data/lifestyles.js?v=0.33.0"></script>
-<script src="js/data/coins.js?v=0.33.0"></script>
-<script src="js/data/races.js?v=0.33.0"></script>
-<script src="js/data/classes.js?v=0.33.0"></script>
-<script src="js/data/wounds.js?v=0.33.0"></script>
-<script src="js/data/fatigue.js?v=0.33.0"></script>
-<script src="js/rules.js?v=0.33.0"></script>
-<script src="js/character.js?v=0.33.0"></script>
-<script src="js/equipment.js?v=0.33.0"></script>
-<script src="js/ammo.js?v=0.33.0"></script>
-<script src="js/wealth.js?v=0.33.0"></script>
-<script src="js/shop.js?v=0.33.0"></script>
-<script src="js/sound.js?v=0.33.0"></script>
-<script src="js/settings.js?v=0.33.0"></script>
-<script src="js/dice.js?v=0.33.0"></script>
-<script src="js/spells.js?v=0.33.0"></script>
-<script src="js/perform.js?v=0.33.0"></script>
-<script src="js/turn.js?v=0.33.0"></script>
-<script src="js/lifestyle.js?v=0.33.0"></script>
-<script src="js/skills.js?v=0.33.0"></script>
-<script src="js/about.js?v=0.33.0"></script>
-<script src="js/wounds.js?v=0.33.0"></script>
-<script src="js/fatigue.js?v=0.33.0"></script>
-<script src="js/defence.js?v=0.33.0"></script>
-<script src="js/transfer.js?v=0.33.0"></script>
-<script src="js/search.js?v=0.33.0"></script>
-<script src="js/pages/menu.js?v=0.33.0"></script>
-<script src="js/pages/roster.js?v=0.33.0"></script>
-<script src="js/pages/wizard.js?v=0.33.0"></script>
-<script src="js/pages/level-up.js?v=0.33.0"></script>
-<script src="js/pages/character.js?v=0.33.0"></script>
-<script src="js/pages/roller.js?v=0.33.0"></script>
-<script src="js/pages/items.js?v=0.33.0"></script>
-<script src="js/navigation.js?v=0.33.0"></script>
-<script src="js/main.js?v=0.33.0"></script>
+<script src="js/util.js?v=0.34.0"></script>
+<script src="js/data/updates.js?v=0.34.0"></script>
+<script src="js/data/stats.js?v=0.34.0"></script>
+<script src="js/data/items.js?v=0.34.0"></script>
+<script src="js/data/performance.js?v=0.34.0"></script>
+<script src="js/data/item-info.js?v=0.34.0"></script>
+<script src="js/data/lifestyles.js?v=0.34.0"></script>
+<script src="js/data/coins.js?v=0.34.0"></script>
+<script src="js/data/races.js?v=0.34.0"></script>
+<script src="js/data/classes.js?v=0.34.0"></script>
+<script src="js/data/wounds.js?v=0.34.0"></script>
+<script src="js/data/fatigue.js?v=0.34.0"></script>
+<script src="js/rules.js?v=0.34.0"></script>
+<script src="js/character.js?v=0.34.0"></script>
+<script src="js/equipment.js?v=0.34.0"></script>
+<script src="js/ammo.js?v=0.34.0"></script>
+<script src="js/wealth.js?v=0.34.0"></script>
+<script src="js/shop.js?v=0.34.0"></script>
+<script src="js/sound.js?v=0.34.0"></script>
+<script src="js/settings.js?v=0.34.0"></script>
+<script src="js/dice.js?v=0.34.0"></script>
+<script src="js/spells.js?v=0.34.0"></script>
+<script src="js/perform.js?v=0.34.0"></script>
+<script src="js/turn.js?v=0.34.0"></script>
+<script src="js/lifestyle.js?v=0.34.0"></script>
+<script src="js/skills.js?v=0.34.0"></script>
+<script src="js/about.js?v=0.34.0"></script>
+<script src="js/wounds.js?v=0.34.0"></script>
+<script src="js/fatigue.js?v=0.34.0"></script>
+<script src="js/defence.js?v=0.34.0"></script>
+<script src="js/transfer.js?v=0.34.0"></script>
+<script src="js/search.js?v=0.34.0"></script>
+<script src="js/pages/menu.js?v=0.34.0"></script>
+<script src="js/pages/roster.js?v=0.34.0"></script>
+<script src="js/pages/wizard.js?v=0.34.0"></script>
+<script src="js/pages/level-up.js?v=0.34.0"></script>
+<script src="js/pages/character.js?v=0.34.0"></script>
+<script src="js/pages/roller.js?v=0.34.0"></script>
+<script src="js/pages/items.js?v=0.34.0"></script>
+<script src="js/navigation.js?v=0.34.0"></script>
+<script src="js/main.js?v=0.34.0"></script>
 
 </body>
 </html>

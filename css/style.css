@@ -693,8 +693,8 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
 .cast-bank, .cast-row { justify-content: space-between; }
 .tray .res-label { color: inherit; opacity: .65; }
 .tray .step, .tray .btn.ghost { background: rgba(255,255,255,.12); border-color: transparent; color: var(--tray-fg); }
-#castBurst { width: 100%; margin-top: 8px; }
-.tray #castBurst[aria-pressed="true"] { background: var(--gold); color: #1B2B33; }
+.cast-extra { width: 100%; margin-top: 8px; }
+.tray .cast-extra[aria-pressed="true"] { background: var(--gold); color: #1B2B33; }
 #castTotal { display: block; font-size: 26px; white-space: nowrap; }
 .cast-spirit b { min-width: 20px; text-align: center; font-size: 18px; }
 .cast-row { padding: 3px 0; font-size: 14px; font-weight: 700; }
@@ -823,7 +823,7 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
   .split .dice { min-height: 48px; }
   .split .tray .die:not(.sm) { width: 46px; height: 46px; }
   .split .tray .btn, .split .tray .again { min-height: 40px; padding-block: 6px; }
-  .split #castBurst { margin-top: 0; }
+  .split .cast-extra { margin-top: 0; }
   .split .tray-result b { font-size: 38px; }
   .sheet { max-height: 96%; }
   .pop { width: min(520px, calc(100% - 32px)); }

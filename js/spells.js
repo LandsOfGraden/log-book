@@ -11,6 +11,65 @@ function spiritLeft() { return Math.max(0, spiritPool() - (C.spiritUsed || 0)); 
 function sumOf(dice) { return dice.reduce(function (a, d) { return a + d.v; }, 0); }
 function diceIn(state) { return casting.dice.filter(function (d) { return d.state === state; }); }
 
+/* ---- what an implement's own rule changes ---- */
+var TRICKS = {
+  split: { ask: 'Split a die', pick: 'Tap the die to split.', can: function (d) { return d.v > 1; } },
+  reroll: { ask: 'Reroll a die', pick: 'Tap the die to reroll.', can: function () { return true; } },
+  flip: { ask: 'Flip a die', pick: 'Tap the die to flip.', can: function () { return true; } }
+};
+function unusedDice() { return casting.dice.filter(function (d) { return d.state !== 'used'; }); }
+function trickReady() {
+  var k = castItem().dice.trick;
+  return !!(k && casting.open && !casting.tricked && unusedDice().some(TRICKS[k].can));
+}
+/* The most the unused dice could still add up to, counting a reroll or flip that has not been used. */
+function castReach() {
+  var x = castItem().dice, left = unusedDice(), best = 0;
+  if (trickReady() && x.trick !== 'split') left.forEach(function (d) { best = Math.max(best, (x.trick === 'flip' ? x.s + 1 - d.v : x.s) - d.v); });
+  return sumOf(left) + best;
+}
+function useTrick(d) {
+  var x = castItem().dice, was = d.v, text;
+  casting.picking = false;
+  casting.tricked = true;
+  d.state = 'free';
+  if (x.trick === 'split') {
+    d.v = Math.ceil(was / 2);
+    var extra = castDie(was - d.v, 'Split');
+    casting.dice.splice(casting.dice.indexOf(d) + 1, 0, extra);
+    diceEl.insertBefore(extra.el, d.el.nextSibling);
+    text = was + ' split into ' + d.v + ' and ' + extra.v;
+  } else {
+    d.v = x.trick === 'flip' ? x.s + 1 - was : rand(x.s);
+    text = was + (x.trick === 'flip' ? ' flipped to ' : ' rerolled to ') + d.v;
+  }
+  showDie(d);
+  d.die.classList.add('land');
+  playLand(); buzz(15);
+  logSpell(castItem().name, 0, x.s, [], '', text);
+  if (castReach() < spellTN(casting.t)) {
+    if (casting.casts) closeCast('Your remaining dice cannot reach ' + spellTN(casting.t) + '.');
+    else { failCast(); renderCast(); }
+  } else renderCast();
+}
+/* What one cast costs in Energy, given its full cost. */
+function castCost(full, exact) {
+  var x = castItem().dice;
+  return exact ? Math.max(0, full - (x.refund || 1)) : Math.max(full, Math.min(currentEnergy(), full + (x.over || 0)));
+}
+/* The Chalice pays for damage spells with Health, by choice or when Energy runs short. It never takes the last Health. */
+function healthLeft() { return Math.max(0, maxOf('health') - (C.lost.health || 0)); }
+function canBleed(cost) { var x = castItem().dice; return !!(x.blood && casting.t.damage) && healthLeft() > cost * x.blood; }
+function bleeds(cost) { return canBleed(cost) && (casting.blood || currentEnergy() < cost); }
+function canPay(cost) { return currentEnergy() >= cost || canBleed(cost); }
+function payText(cost) { return bleeds(cost) ? cost * castItem().dice.blood + ' Health' : cost + ' Energy'; }
+function payCast(cost) {
+  if (!bleeds(cost)) { changeEnergy(cost); return; }
+  C.lost.health = (C.lost.health || 0) + cost * castItem().dice.blood;
+  persist();
+  updateResources();
+}
+
 function implementCard(e, it) {
   var b = el('button', 'weapon');
   b.type = 'button';
@@ -22,6 +81,7 @@ function implementCard(e, it) {
   dd.appendChild(el('span', null, it.dice.n + 'd' + it.dice.s));
   b.appendChild(dd);
   b.appendChild(el('span', 'w-mods', 'Casts spells'));
+  if (it.dice.text) b.title = it.dice.text;
   b.addEventListener('click', function () { primeImplement(it, b); });
   return b;
 }
@@ -47,7 +107,11 @@ function loadSpell(t, uid) {
   againEl.innerHTML = '';
   addAction('Roll', function () { if (casting.strike) strikeGo(); else if (casting.open) castSpell(); else rollCast(); });
   againEl.lastChild.id = 'castGo';
-  addAction('Finish', function () { if (casting.strike) strikeMissed(); else closeCast('Spell finished.'); });
+  addAction('Finish', function () {
+    if (casting.strike) strikeMissed();
+    else if (!casting.casts && sumOf(unusedDice()) < spellTN(casting.t)) { failCast(); renderCast(); }   /* kept a low roll and did not use the reroll or flip */
+    else closeCast('Spell finished.');
+  });
   againEl.lastChild.id = 'castFinish';
   againEl.lastChild.className = 'btn ghost';
   againEl.hidden = false;
@@ -58,6 +122,7 @@ function loadSpell(t, uid) {
 function endCast() {
   casting = null;
   $('castBurst').hidden = true;
+  $('castTrick').hidden = $('castBlood').hidden = true;
   $('castBank').hidden = true;
   $('castDone').innerHTML = '';
   updateUndoBtn();
@@ -74,7 +139,7 @@ function castBlock() {
   var hands = woundMods(C).hands;
   if (castItem().dice.bothHands && (hands.mainhand || hands.offhand || (slotEntry(C, 'mainhand') && slotEntry(C, 'offhand')))) return 'The ' + castItem().name + ' needs both hands to cast. Your other hand has to be empty and uninjured.';
   if (casting.t.uses && C.used[casting.t.id]) return casting.casts ? '' : casting.t.name + ' is used. ' + regainText(casting.t.uses);
-  if (currentEnergy() < techCost(casting.t)) return 'Not enough Energy. ' + casting.t.name + ' costs ' + techCost(casting.t) + ' and you have ' + currentEnergy() + '.';
+  if (casting.t.tn ? !canPay(techCost(casting.t)) : currentEnergy() < techCost(casting.t)) return 'Not enough Energy. ' + casting.t.name + ' costs ' + techCost(casting.t) + ' and you have ' + currentEnergy() + '.';
   return actionBlock('spell');
 }
 
@@ -82,7 +147,7 @@ function castBlock() {
 function renderNoRoll() {
   var t = casting.t, go = $('castGo'), why = castBlock(), done = !!(t.uses && C.used[t.id]);
   subEl.textContent = castItem().name + ' \u00B7 ' + techCost(t) + ' Energy' + (t.uses ? ' \u00B7 Once per ' + t.uses : '');
-  $('castBank').hidden = $('castBurst').hidden = true;
+  $('castBank').hidden = $('castBurst').hidden = $('castTrick').hidden = $('castBlood').hidden = true;
   $('castFinish').hidden = true;
   diceEl.innerHTML = '';
   go.hidden = done && casting.casts > 0;
@@ -119,18 +184,20 @@ function rollSpellHit() {
   return { d: d, n: n, adds: adds, text: 'd20 (' + d + ')' + adds + ' = ' + n };
 }
 /* What a damage spell deals, with every feature that adds to it. dice lists each die as [sides, result]. */
-function rollSpellDamage(t, burst, overload) {
+function rollSpellDamage(t, burst, overload, excess) {
   var d = rand(t.damage.die), dice = [[t.damage.die, d]], st = halfStat(t.damage.stat), n = d + st, text = '1d' + t.damage.die + ' (' + d + ')' + plus('half ' + STAT_NAME[t.damage.stat], st);
   if (hasFeature('primed-stance')) { var int = halfStat('intelligence'); n += int; text += plus('half Int', int); }
   if (burst) { var b = rand(t.burst.die); dice.push([t.burst.die, b]); n += b; text += ' + 1d' + t.burst.die + ' (' + b + ')'; }
+  if (excess) { n += excess; text += plus('Warstaff', excess); }
   n = Math.max(0, n);
   if (overload) { n *= 2; text = '(' + text + ') \u00D7 2'; }
   return { n: n, dice: dice, text: text + ' = ' + n };
 }
 /* What a healing spell restores, with every feature that adds to it. */
-function rollHeal(t) {
+function rollHeal(t, excess) {
   var base = Math.max(0, statOf(t.heal)), n = base, text = '';
-  if (t.healing && hasFeature('restorative-practices')) { var d = rand(4); n += d; text = STAT_NAME[t.heal] + ' ' + base + ' + 1d4 (' + d + ')'; }
+  if (excess) { n += excess; text = STAT_NAME[t.heal] + ' ' + base + plus('Warstaff', excess); }
+  if (t.healing && hasFeature('restorative-practices')) { var d = rand(4); n += d; text = (text || STAT_NAME[t.heal] + ' ' + base) + ' + 1d4 (' + d + ')'; }
   var times = (t.healing && C.turn.overflow ? 2 : 1) * (C.turn.overload ? 2 : 1);
   if (times > 1) { text = (text ? '(' + text + ')' : STAT_NAME[t.heal] + ' ' + base) + ' \u00D7 ' + times; n *= times; }
   return { n: n, text: text ? text + ' = ' + n : '' };
@@ -143,33 +210,44 @@ function renderCast() {
   $('castDone').hidden = !!casting.t.damage && !casting.open && $('castDone').children.length < 2 && !$('castDone').querySelector('.twin');
   if (casting.strike) { renderStrike(); return; }
   var t = casting.t, cost = techCost(t), tn = spellTN(t), int = statOf('intelligence'), it = castItem(), open = casting.open, go = $('castGo'), fin = $('castFinish');
-  subEl.textContent = it.name + ' ' + it.dice.n + 'd' + it.dice.s + ' \u00B7 TN ' + tn + ' \u00B7 ' + cost + ' Energy' + (halfCost(t) ? ' (half cost)' : '');
+  subEl.textContent = it.name + ' ' + it.dice.n + 'd' + it.dice.s + ' \u00B7 TN ' + tn + ' \u00B7 ' + payText(cost) + (halfCost(t) ? ' (half cost)' : '');
   $('castBank').hidden = !open;
+  var trick = trickReady() && TRICKS[it.dice.trick], tb = $('castTrick'), blood = $('castBlood');
+  if (!trick) casting.picking = false;
+  tb.hidden = !trick;
+  if (trick) {
+    tb.textContent = casting.picking ? 'Cancel' : trick.ask;
+    tb.setAttribute('aria-pressed', casting.picking ? 'true' : 'false');
+  }
+  blood.hidden = !(it.dice.blood && t.damage) || casting.rolling;
+  blood.disabled = !canBleed(cost) || currentEnergy() < cost;
+  blood.setAttribute('aria-pressed', bleeds(cost) ? 'true' : 'false');
+  blood.textContent = 'Pay with Health (' + it.dice.blood + ' for each Energy)';
   $('castBurst').hidden = !(open && t.burst);
   if (casting.dice) casting.dice.forEach(function (d) {
     d.el.setAttribute('aria-pressed', d.state === 'bank' ? 'true' : 'false');
     d.el.classList.toggle('used', d.state === 'used');
-    d.el.disabled = !open || d.state === 'used';
+    d.el.disabled = !open || d.state === 'used' || (casting.picking && !trick.can(d));
   });
   updateUndoBtn();
   go.hidden = casting.rolling;
   fin.hidden = true;
   if (casting.rolling) { calcEl.textContent = ''; return; }
   if (!open) {
-    var why = castBlock(), ready = 'Ready to roll.' + (int ? ' TN ' + t.tn + ' is ' + tn + ' with Int ' + num(int) + '.' : '') + (it.dice.carry && C.tomeDie ? ' Carrying over a ' + C.tomeDie + '.' : '');
+    var why = castBlock(), ready = 'Ready to roll.' + (int ? ' TN ' + t.tn + ' is ' + tn + ' with Int ' + num(int) + '.' : '') + (it.dice.carry && C.tomeDie ? ' Carrying over a ' + C.tomeDie + '.' : '') + (it.dice.text && !it.dice.carry ? ' ' + it.name + ': ' + it.dice.text : '');
     go.textContent = (casting.dice ? 'Roll again' : 'Roll to cast') + ' (1 AP)';
     go.disabled = !!why;
     calcEl.textContent = [casting.dice ? casting.msg : (why ? '' : ready), why].filter(Boolean).join(' ');
     return;
   }
-  var sum = sumOf(diceIn('bank')), poor = currentEnergy() < cost;
+  var sum = sumOf(diceIn('bank')), poor = !canPay(cost);
   if (t.burst) {
-    var bb = $('castBurst'), afford = currentEnergy() >= techCost(t, true);
+    var bb = $('castBurst'), afford = canPay(techCost(t, true));
     if (!afford) casting.burst = false;
     if (casting.burst) cost = techCost(t, true);
     bb.disabled = !afford;
     bb.setAttribute('aria-pressed', casting.burst ? 'true' : 'false');
-    bb.textContent = 'Burst: +1d' + t.burst.die + ' in a ' + t.burst.text + ' (+' + (techCost(t, true) - techCost(t)) + ' Energy)';
+    bb.textContent = 'Burst: +1d' + t.burst.die + ' in a ' + t.burst.text + ' (+' + payText(techCost(t, true) - techCost(t)) + ')';
   }
   casting.spirit = Math.min(casting.spirit, Math.max(0, sum - tn), spiritLeft());
   var total = sum - casting.spirit;
@@ -177,11 +255,13 @@ function renderCast() {
   $('castSpirit').textContent = spiritLeft() - casting.spirit;
   $('castLess').disabled = total <= tn || casting.spirit >= spiritLeft();
   $('castMore').disabled = casting.spirit < 1;
-  go.textContent = total < tn ? 'Cast' : 'Cast (' + (total === tn ? Math.max(0, cost - 1) : cost) + ' Energy)';
+  var pays = castCost(cost, total === tn), back = cost - pays, half = it.dice.excess ? Math.floor((total - tn) / 2) : 0;
+  go.textContent = total < tn ? 'Cast' : 'Cast (' + payText(pays) + ')';
   go.disabled = total < tn || poor;
   /* A roll that can still cast has to be used at least once. */
   fin.hidden = !(casting.casts || poor || sumOf(diceIn('free')) + sum < tn);
-  calcEl.textContent = poor ? 'Not enough Energy to cast.' : total === tn ? 'Exact match: refunds 1 Energy.' : (total > tn ? 'Over by ' + (total - tn) + ': full Energy cost.' : 'Tap dice to bank them. You need ' + (tn - total) + ' more.');
+  calcEl.textContent = casting.picking ? trick.pick : poor ? 'Not enough Energy to cast.' : total === tn ? 'Exact match: ' + (bleeds(pays) ? 'costs ' + payText(back) + ' less.' : 'refunds ' + back + ' Energy.') : (total > tn ? 'Over by ' + (total - tn) + ': ' + (pays > cost ? (pays - cost) + ' extra Energy.' : 'full cost.') + (half ? ' Adds ' + half + ' to the ' + (t.damage ? 'damage' : 'healing') + '.' : '') :
+    sumOf(unusedDice()) < tn ? 'Your dice add up to ' + sumOf(unusedDice()) + ', below ' + tn + '. You can still ' + trick.ask.toLowerCase() + '.' : 'Tap dice to bank them. You need ' + (tn - total) + ' more.');
 }
 function logCast(result, dice, total, text) {
   logSpell(castItem().name + ' \u00B7 ' + result, dice.length, castItem().dice.s, dice.map(function (d) { return d.v; }), total, text);
@@ -192,6 +272,38 @@ function logSpell(what, n, sides, vals, total, text) {
   renderLog();
 }
 
+/* One die in the tray that can be banked. note is a word shown under it. */
+function castDie(v, note, rolling) {
+  var x = castItem().dice, b = el('button', 'cast-die'), die = dieEl(x.s, rolling ? 'rolling' : ''), d = { v: v, note: note, state: 'free', el: b, die: die };
+  b.type = 'button';
+  b.appendChild(die);
+  if (note) b.appendChild(el('span', null, note));
+  b.addEventListener('click', function () {
+    if (casting.picking) { useTrick(d); return; }
+    d.state = d.state === 'bank' ? 'free' : 'bank';
+    renderCast();
+  });
+  showDie(d);
+  return d;
+}
+function showDie(d) {
+  d.die.querySelector('.face').textContent = d.v;
+  d.el.setAttribute('aria-label', 'Die showing ' + d.v + (d.note ? ', ' + d.note.toLowerCase() : ''));
+}
+/* None of the dice can reach the Target Number. */
+function failCast() {
+  var t = casting.t, tn = spellTN(t), dice = casting.dice, total = sumOf(dice), free = castItem().dice.safe, lost = free ? 0 : techCost(t), paid = payText(lost);
+  casting.open = false;
+  if (!free) {
+    if (halfCost(t)) C.used['spirit-efficiency'] = true;
+    payCast(lost);
+  }
+  renderFeatures();
+  buildTechniques();
+  logCast('Fail', dice, total, dice.map(function (d) { return d.v; }).join(' + ') + ' = ' + total + ' vs TN ' + tn + ' \u00B7 ' + paid);
+  casting.msg = 'All your dice add up to ' + total + ', below ' + tn + '. The spell does not cast' + (free ? ', but the ' + castItem().name + ' keeps your Energy.' : ' and ' + paid + ' is spent.');
+}
+
 function rollCast() {
   if (!casting.t.tn) { castNoRoll(); return; }
   if (castBlock()) return;
@@ -199,10 +311,11 @@ function rollCast() {
   unlockAudio();
   spendAction();
   turnNote('Spell: 1 AP spent.');
-  for (var i = 0; i < x.n; i++) dice.push({ v: rand(x.s) });
+  for (var i = 0; i < x.n; i++) dice.push(castDie(rand(x.s), '', true));
+  if (x.burst) dice.filter(function (d) { return d.v === x.s; }).forEach(function () { dice.push(castDie(rand(x.s), 'Extra', true)); });
   if (x.carry) {
     var low = Math.min.apply(null, dice.map(function (d) { return d.v; }));
-    if (C.tomeDie) dice.push({ v: C.tomeDie, carried: true });
+    if (C.tomeDie) dice.push(castDie(C.tomeDie, 'Carried'));
     C.tomeDie = low;
   }
   persist();
@@ -211,17 +324,10 @@ function rollCast() {
   $('castDone').innerHTML = '';
   clearResult();
   dice.forEach(function (d) {
-    var b = el('button', 'cast-die'), die = dieEl(x.s, d.carried ? '' : 'rolling');
-    b.type = 'button';
-    b.setAttribute('aria-label', 'Die showing ' + d.v + (d.carried ? ', carried over' : ''));
-    die.querySelector('.face').textContent = d.carried ? d.v : rand(x.s);
-    b.appendChild(die);
-    if (d.carried) b.appendChild(el('span', null, 'Carried'));
-    b.addEventListener('click', function () { d.state = d.state === 'bank' ? 'free' : 'bank'; renderCast(); });
-    d.state = 'free'; d.el = b; d.die = die;
-    diceEl.appendChild(b);
+    if (d.die.classList.contains('rolling')) d.die.querySelector('.face').textContent = rand(x.s);
+    diceEl.appendChild(d.el);
   });
-  casting.dice = dice; casting.casts = 0; casting.spirit = 0; casting.burst = false; casting.msg = ''; casting.rolling = true;
+  casting.dice = dice; casting.casts = 0; casting.spirit = 0; casting.burst = false; casting.msg = ''; casting.tricked = casting.picking = false; casting.rolling = true;
   renderCast();
   playRattle(0.6);
   timers.push(setInterval(function () {
@@ -235,17 +341,7 @@ function rollCast() {
     casting.rolling = false;
     casting.open = true;
     /* Spirit only lowers a total, so a roll below the Target Number can never be saved. */
-    var total = sumOf(dice), tn = spellTN(casting.t);
-    if (total < tn) {
-      var lost = techCost(casting.t);
-      if (halfCost(casting.t)) C.used['spirit-efficiency'] = true;
-      changeEnergy(lost);
-      renderFeatures();
-      buildTechniques();
-      logCast('Fail', dice, total, dice.map(function (d) { return d.v; }).join(' + ') + ' = ' + total + ' vs TN ' + tn + ' \u00B7 ' + lost + ' Energy');
-      casting.open = false;
-      casting.msg = 'All your dice add up to ' + total + ', below ' + tn + '. The spell does not cast and ' + lost + ' Energy is spent.';
-    }
+    if (castReach() < spellTN(casting.t)) failCast();
     renderCast();
   }, 600));
 }
@@ -253,19 +349,19 @@ function rollCast() {
 function castSpell() {
   var t = casting.t, tn = spellTN(t), dice = diceIn('bank'), sum = sumOf(dice), total = sum - casting.spirit;
   var burst = !!casting.burst, full = techCost(t, burst);
-  if (total < tn || currentEnergy() < full) return;
-  var exact = total === tn, cost = Math.max(0, full - (exact ? 1 : 0)), grace = !t.damage && hasFeature('protective-grace');
+  if (total < tn || !canPay(full)) return;
+  var exact = total === tn, cost = castCost(full, exact), paid = payText(cost), excess = castItem().dice.excess ? Math.floor((total - tn) / 2) : 0, grace = !t.damage && hasFeature('protective-grace');
   /* A damage spell only forms here. It rolls to hit, then for damage, once the implement's dice are finished with. */
-  var done = t.damage ? null : rollHeal(t), does = done ? 'heals ' + done.n + ' HP' : '';
+  var done = t.damage ? null : rollHeal(t, excess), does = done ? 'heals ' + done.n + ' HP' : '';
   C.spiritUsed = (C.spiritUsed || 0) + casting.spirit;
   if (halfCost(t)) C.used['spirit-efficiency'] = true;
-  changeEnergy(cost);
+  payCast(cost);
   renderFeatures();
   buildTechniques();
-  logCast(exact ? 'Exact match' : 'Cast', dice, total, dice.map(function (d) { return d.v; }).join(' + ') + (casting.spirit ? plus('Spirit', -casting.spirit) : '') + ' = ' + total + ' vs TN ' + tn + ' \u00B7 ' + cost + ' Energy' + (done ? ' \u00B7 heals ' + (done.text || done.n) : '') + (burst ? ' \u00B7 ' + t.burst.text : ''));
+  logCast(exact ? 'Exact match' : 'Cast', dice, total, dice.map(function (d) { return d.v; }).join(' + ') + (casting.spirit ? plus('Spirit', -casting.spirit) : '') + ' = ' + total + ' vs TN ' + tn + ' \u00B7 ' + paid + (done ? ' \u00B7 heals ' + (done.text || done.n) : '') + (burst ? ' \u00B7 ' + t.burst.text : ''));
   dice.forEach(function (d) { d.state = 'used'; });
   casting.spirit = 0;
-  casting.burst = false;
+  casting.burst = casting.picking = false;
   casting.casts++;
   function doneRow(text) {
     var row = castRow(text), me = el('button', 'btn ghost', 'Heal me');
@@ -288,13 +384,13 @@ function castSpell() {
     addTwin(row, casting.casts, does, doneRow);
   } else {
     row = castRow(name + 'ready to roll to hit');
-    casting.hits.push({ nth: casting.casts, name: name, burst: burst, overload: !!C.turn.overload, row: row, step: 'ready' });
+    casting.hits.push({ nth: casting.casts, name: name, burst: burst, overload: !!C.turn.overload, excess: excess, row: row, step: 'ready' });
   }
   $('castDone').appendChild(row);
   playLand(); buzz(20);
   turnNote('');
-  if (sumOf(diceIn('free')) < tn) closeCast(diceIn('free').length ? 'Your remaining dice cannot reach ' + tn + '.' : 'Spell finished.');
-  else if (currentEnergy() < techCost(t)) closeCast('');
+  if (castReach() < tn) closeCast(diceIn('free').length ? 'Your remaining dice cannot reach ' + tn + '.' : 'Spell finished.');
+  else if (!canPay(techCost(t))) closeCast('');
   else renderCast();
 }
 function castRow(text) {
@@ -340,7 +436,7 @@ function nextStrike() {
 function renderStrike() {
   var s = casting.strike, t = casting.t, go = $('castGo'), fin = $('castFinish'), n = s.hit ? s.hit.n : 0;
   var which = casting.casts > 1 ? 'Cast ' + s.nth + ' of ' + casting.casts + ' \u00B7 ' : '';
-  $('castBank').hidden = $('castBurst').hidden = true;
+  $('castBank').hidden = $('castBurst').hidden = $('castTrick').hidden = $('castBlood').hidden = true;
   go.disabled = false;
   go.hidden = s.step === 'rolling';
   fin.hidden = s.step !== 'rolled';
@@ -370,7 +466,7 @@ function strikeGo() {
       renderCast();
     });
   } else if (s.step === 'rolled') {
-    s.damage = rollSpellDamage(casting.t, s.burst, s.overload);
+    s.damage = rollSpellDamage(casting.t, s.burst, s.overload, s.excess);
     s.step = 'rolling';
     renderCast();
     rollInTray(s.damage.dice, function () {
@@ -424,5 +520,7 @@ function rollInTray(dice, done) {
 }
 
 $('castBurst').addEventListener('click', function () { casting.burst = !casting.burst; renderCast(); });
+$('castTrick').addEventListener('click', function () { casting.picking = !casting.picking; renderCast(); });
+$('castBlood').addEventListener('click', function () { casting.blood = !casting.blood; renderCast(); });
 $('castLess').addEventListener('click', function () { casting.spirit++; renderCast(); });
 $('castMore').addEventListener('click', function () { casting.spirit--; renderCast(); });

@@ -13,6 +13,11 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.34.0', title: 'New implements', notes: [
+    'Eight new implements, each with its own way to cast: Prism, Rod, Orb, Hourglass, Totem, Chalice, Stormstaff and Warstaff.',
+    'Split, reroll or flip a die, gamble on exact matches, pay with Health, and more. Each one explains its rule in the dice tray.' ] },
+  { version: '0.33.1', title: 'Defence moved up', notes: [
+    'On the Character page, AT and DT now sit right below Health and Energy, above Wounds.' ] },
   { version: '0.33.0', title: 'Shields', notes: [
     'Bucklers, round shields and tower shields are on the Items page. Equip one in your off hand for +1, +2 or +3 AT.' ] },
   { version: '0.32.0', title: 'A bigger armory', notes: [
