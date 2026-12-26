@@ -149,11 +149,11 @@ function dropPictureIfFull() {
 /* The Character page: the portrait beside the name, and the About section. */
 function renderAbout() {
   var a = C.about, small = $('charPortrait'), host = $('aboutBody');
+  /* tapping the small picture opens the large one (showPicture) */
   small.innerHTML = '';
   small.hidden = !a.portrait;
   if (a.portrait) small.appendChild(portraitImg(C));
   host.innerHTML = '';
-  if (a.portrait) host.appendChild(portraitImg(C, 'about-pic'));
   var facts = [a.height && 'Height ' + heightText(a.height), a.age && 'Age ' + a.age].filter(Boolean).join(' \u00B7 ');
   if (facts) host.appendChild(el('p', 'about-facts', facts));
   ABOUT_TEXTS.forEach(function (t) {
@@ -161,6 +161,20 @@ function renderAbout() {
     host.appendChild(el('h3', null, t.name));
     host.appendChild(el('p', 'about-text', a[t.id].trim()));
   });
-  if (!host.firstChild) host.appendChild(el('p', 'hint', 'Add a picture, height, age and personal details.'));
+  if (!host.firstChild) host.appendChild(el('p', 'hint', a.portrait ? 'Add height, age and personal details.' : 'Add a picture, height, age and personal details.'));
 }
+function showPicture() {
+  $('picPopName').textContent = C.name || 'Your character';
+  $('picPopImg').innerHTML = '';
+  $('picPopImg').appendChild(portraitImg(C));
+  $('picPop').hidden = false;
+  $('picBack').hidden = false;
+  $('picPopClose').focus();
+}
+function hidePicture() { $('picPop').hidden = true; $('picBack').hidden = true; $('charPortrait').focus(); }
+$('charPortrait').addEventListener('click', showPicture);
+$('picPopClose').addEventListener('click', hidePicture);
+$('picBack').addEventListener('click', hidePicture);
+$('picPopImg').addEventListener('click', hidePicture);
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('picPop').hidden) hidePicture(); });
 $('aboutEdit').addEventListener('click', function () { openAbout(); });

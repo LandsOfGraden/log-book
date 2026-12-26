@@ -13,6 +13,8 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.31.1', title: 'Larger portraits', notes: [
+    'Tap your character\u2019s picture on the Character page to see it larger. It no longer shows under About.' ] },
   { version: '0.31.0', title: 'Final touches', notes: [
     'The last step of creating a character is now Final Touches and Review. Upload a picture, set height and age with sliders, and write about appearance, personality and backstory.',
     'Characters you already have can add these too, under About on the Character page.' ] },
