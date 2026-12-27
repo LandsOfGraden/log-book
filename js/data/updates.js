@@ -13,6 +13,10 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.36.1', title: 'Spell balance', notes: [
+    'Spell damage adds half your stat again: half Spirit for Aether Blast, and half Intelligence for Primed Stance.',
+    'Healing Touch now heals half your Spirit plus half your Wisdom, and always at least 1 HP.',
+    'Weapon and technique damage still adds the full stat.' ] },
   { version: '0.36.0', title: 'Tap a slot to equip', notes: [
     'Tap an empty slot on the Gear page to see what in your bag fits there, and equip it straight away.',
     'You can also jump to the Items page to see everything you can buy for that slot.' ] },

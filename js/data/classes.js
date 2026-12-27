@@ -26,14 +26,14 @@ var TECHNIQUES = {
     ] },
   /* Spells are cast in the dice tray. tn is the base Target Number (a spell without one is cast with no roll), healing marks the Healing property,
      heal is the stat whose value is restored, damage is {die, stat}, burst is an optional extra on a damage spell ({cost, die, text}), effect is what happens instead, halfMax costs half of maximum Energy, and uses works as it does for features. */
-  'healing-touch': { id: 'healing-touch', name: 'Healing Touch', cost: 2, spell: true, tn: 10, healing: true, heal: 'spirit',
-    text: 'Touch spell. Restore HP equal to your Spirit to an ally within 1 tile.' },
+  'healing-touch': { id: 'healing-touch', name: 'Healing Touch', cost: 2, spell: true, tn: 10, healing: true, heal: ['spirit', 'wisdom'],
+    text: 'Touch spell. Restore HP equal to half your Spirit plus half your Wisdom (at least 1) to an ally within 1 tile.' },
   'aethereal-wave': { id: 'aethereal-wave', name: 'Aethereal Wave', cost: 4, spell: true, healing: true,
     text: 'Remove one poison or disease from allies within a 3 tile cone.', effect: 'remove one poison or disease from allies within a 3 tile cone.' },
   'overflowing-spirit': { id: 'overflowing-spirit', name: 'Overflowing Spirit', halfMax: true, spell: true, uses: 'full rest',
     text: 'Your healing spells heal twice as much. Lasts 1 minute.', effect: 'your healing spells heal twice as much for 1 minute.' },
   'aether-blast': { id: 'aether-blast', name: 'Aether Blast', cost: 2, spell: true, tn: 12, damage: { die: 6, stat: 'spirit' }, burst: { cost: 2, die: 4, text: '2-tile burst' },
-    text: 'Ranged spell. Deal 1d6 + your Spirit damage. Spend 2 more Energy to deal +1d4 damage in a 2-tile burst.' }
+    text: 'Ranged spell. Deal 1d6 + half your Spirit damage. Spend 2 more Energy to deal +1d4 damage in a 2-tile burst.' }
 };
 PCLASSES.forEach(function (c) { c.techniques = []; });
 PCLASSES[0].techniques = [{ id: 'aether-slam', level: 1 }];
@@ -75,7 +75,7 @@ PCLASSES[2].features = [
 PCLASSES[3].techniques = [{ id: 'aether-blast', level: 1 }];
 PCLASSES[3].features = [
   { id: 'spirit-efficiency', name: 'Spirit Efficiency', level: 2, kind: 'Automatic', auto: true, uses: 'combat', text: 'The first spell you cast each combat costs half the Energy.' },
-  { id: 'primed-stance', name: 'Primed Stance', level: 3, kind: 'Always on', text: 'Your spells deal additional damage equal to your Intelligence.' },
+  { id: 'primed-stance', name: 'Primed Stance', level: 3, kind: 'Always on', text: 'Your spells deal additional damage equal to half your Intelligence.' },
   { id: 'aether-step', name: 'Aether Step', level: 6, kind: 'Free', free: true, uses: 'rest', text: 'Once per rest, teleport a number of tiles equal to half your Movement.' },
   { id: 'aether-overload', name: 'Aether Overload', level: 9, kind: 'Free', free: true, uses: 'rest', energy: 'half', text: 'Once per rest, double the damage or healing of the spells you cast this turn.' },
   { id: 'spell-rend', name: 'Spell Rend', level: 12, kind: 'Free', free: true, uses: 'rest', text: 'Once per rest, reduce an enemy\u2019s AT and DT by 1d4. The reduction shrinks by 1 each round.' },

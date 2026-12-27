@@ -1,6 +1,8 @@
 /* Game rules worked out from the data: costs, Target Numbers, stats after wounds, weapon bonuses. */
 
 var TN_MIN = 5;
+/* The least HP a healing spell restores. */
+var HEAL_MIN = 1;
 function halfEnergy() { return Math.floor(derivedOf(C).energy / 2); }
 /* Spirit Efficiency halves the first spell of each combat. */
 function halfCost(t) { return !!t.spell && hasFeature('spirit-efficiency') && !C.used['spirit-efficiency']; }
@@ -53,7 +55,7 @@ function statOf(id, c) {
   var m = woundMods(c);
   return (c.stats[id] || 0) + m.all + (m.stats[id] || 0);
 }
-/* The bonus a stat adds to attack rolls, dodge, Movement and Awareness: half the stat, rounded down. Damage adds the full stat (statOf). */
+/* The bonus a stat adds to attack rolls, dodge, Movement and Awareness: half the stat, rounded down. Spell damage and healing use half too. Weapon and technique damage adds the full stat (statOf). */
 function halfStat(id, c) { return Math.floor(statOf(id, c) / 2); }
 /* Each turn gives 2 Action Points and 1 Utility Point. A reaction spends the Utility Point. */
 var TURN_AP = 2, TURN_UP = 1, SURGE_AT = 2, EVADE = 1, GRACE = 1;

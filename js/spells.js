@@ -187,22 +187,23 @@ function rollSpellHit() {
 }
 /* What a damage spell deals, with every feature that adds to it. dice lists each die as [sides, result]. */
 function rollSpellDamage(t, burst, overload, excess) {
-  var d = rand(t.damage.die), dice = [[t.damage.die, d]], st = statOf(t.damage.stat), n = d + st, text = '1d' + t.damage.die + ' (' + d + ')' + plus(STAT_NAME[t.damage.stat], st);
-  if (hasFeature('primed-stance')) { var int = statOf('intelligence'); n += int; text += plus('Int', int); }
+  var d = rand(t.damage.die), dice = [[t.damage.die, d]], st = halfStat(t.damage.stat), n = d + st, text = '1d' + t.damage.die + ' (' + d + ')' + plus('half ' + STAT_NAME[t.damage.stat], st);
+  if (hasFeature('primed-stance')) { var int = halfStat('intelligence'); n += int; text += plus('half Int', int); }
   if (burst) { var b = rand(t.burst.die); dice.push([t.burst.die, b]); n += b; text += ' + 1d' + t.burst.die + ' (' + b + ')'; }
   if (excess) { n += excess; text += plus('Warstaff', excess); }
   n = Math.max(0, n);
   if (overload) { n *= 2; text = '(' + text + ') \u00D7 2'; }
   return { n: n, dice: dice, text: text + ' = ' + n };
 }
-/* What a healing spell restores, with every feature that adds to it. */
+/* What a healing spell restores: half of each stat in t.heal, plus every feature that adds to it, and never less than HEAL_MIN before doubling. */
 function rollHeal(t, excess) {
-  var base = Math.max(0, statOf(t.heal)), n = base, text = '';
-  if (excess) { n += excess; text = STAT_NAME[t.heal] + ' ' + base + plus('Warstaff', excess); }
-  if (t.healing && hasFeature('restorative-practices')) { var d = rand(4); n += d; text = (text || STAT_NAME[t.heal] + ' ' + base) + ' + 1d4 (' + d + ')'; }
-  var times = (t.healing && C.turn.overflow ? 2 : 1) * (C.turn.overload ? 2 : 1);
-  if (times > 1) { text = (text ? '(' + text + ')' : STAT_NAME[t.heal] + ' ' + base) + ' \u00D7 ' + times; n *= times; }
-  return { n: n, text: text ? text + ' = ' + n : '' };
+  var n = 0, parts = t.heal.map(function (id) { var h = halfStat(id); n += h; return 'half ' + STAT_NAME[id] + ' ' + h; });
+  if (excess) { n += excess; parts.push('Warstaff ' + excess); }
+  if (t.healing && hasFeature('restorative-practices')) { var d = rand(4); n += d; parts.push('1d4 (' + d + ')'); }
+  var text = parts.join(' + '), times = (t.healing && C.turn.overflow ? 2 : 1) * (C.turn.overload ? 2 : 1);
+  if (n < HEAL_MIN) { n = HEAL_MIN; text += ', minimum ' + HEAL_MIN; }
+  if (times > 1) { text = '(' + text + ') \u00D7 ' + times; n *= times; }
+  return { n: n, text: text + ' = ' + n };
 }
 
 function renderCast() {
