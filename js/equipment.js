@@ -27,6 +27,14 @@ function freeSlotsFor(ch, it) {
   });
 }
 
+/* Why nothing can go in an empty slot right now, or ''. */
+function slotBlock(ch, slot) {
+  var hands = woundMods(ch).hands, both = slot === 'twohand';
+  if (hands[slot] || (both && (hands.mainhand || hands.offhand))) return both ? 'You need both hands for this, and one is injured.' : 'This hand is injured and cannot hold anything.';
+  var inWay = (both ? ['mainhand', 'offhand'] : slot === 'mainhand' || slot === 'offhand' ? ['twohand'] : []).map(function (sl) { return slotEntry(ch, sl); }).filter(Boolean);
+  return inWay.length ? 'Unequip ' + inWay.map(function (e) { return itemOf(e.itemId).name; }).join(' and ') + ' first.' : '';
+}
+
 /* What the equipped pack adds to a skill. */
 function packBonus(skillId) {
   var e = slotEntry(C, 'pack'), it = e && itemOf(e.itemId);

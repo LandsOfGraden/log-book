@@ -1,7 +1,7 @@
 /* The Items page. */
 
 /* ---- items page ---- */
-var itemCat = 'all', itemType = 'all', itemCls = 'all', itemHarm = 'all', itemRegion = 'all', itemTier = 'all', ownedEls = [];
+var itemCat = 'all', itemType = 'all', itemCls = 'all', itemHarm = 'all', itemRegion = 'all', itemTier = 'all', itemSlot = 'all', ownedEls = [];
 
 function ownedText(id) {
   var b = C.bag.filter(function (e) { return e.itemId === id; }).reduce(function (a, e) { return a + (e.qty || 1); }, 0);
@@ -35,6 +35,7 @@ function filterRow(label, opts, get, set) {
 function buildFilters() {
   var host = $('itemFilters');
   host.innerHTML = '';
+  if (itemSlot !== 'all') host.appendChild(filterRow('Slot', [['all', 'All'], [itemSlot, SLOT_LABEL[itemSlot]]], function () { return itemSlot; }, function (v) { itemSlot = v; }));
   host.appendChild(filterRow('Category', [['all', 'All'], ['weapon', 'Weapons'], ['implement', 'Implements'], ['instrument', 'Instruments'], ['armour', 'Armour'], ['shield', 'Shields'], ['ammo', 'Ammo'], ['tool', 'Tools'], ['regional', 'Regional'], ['pack', 'Packs']], function () { return itemCat; }, function (v) { itemCat = v; }));
   if (itemCat === 'pack') {
     host.appendChild(filterRow('Version', [['all', 'All']].concat(PACK_TIERS.map(function (t) { return [t, t > 1 ? 'Improved (' + t + ')' : 'Standard']; })), function () { return itemTier; }, function (v) { itemTier = v; }));
@@ -49,7 +50,20 @@ function buildFilters() {
   }
 }
 
+/* Opens the Items page showing only what fits one equipment slot. The Slot row is there only while such a slot is chosen. */
+function shopForSlot(slot) {
+  itemCat = 'all';
+  itemSlot = slot;
+  openItem = '';
+  $('itemSearch').value = '';
+  buildFilters();
+  buildItems();
+  goTo('items');
+  $('page-items').scrollTo(0, 0);
+}
+
 function itemShown(it) {
+  if (itemSlot !== 'all' && itemSlots(it).indexOf(itemSlot) < 0) return false;
   if (itemCat !== 'all' && it.category !== itemCat) return false;
   if (itemCat === 'pack' && itemTier !== 'all' && it.tier !== itemTier) return false;
   if (itemCat === 'regional' && itemRegion !== 'all' && it.region !== itemRegion) return false;
@@ -81,7 +95,7 @@ function renderSearchNote(n) {
   $('itemList').classList.toggle('searching', on);
   $('searchNote').hidden = !on;
   $('searchNote').textContent = !on ? '' : n ? n + (n === 1 ? ' item found' : ' items found, closest first') : 'No items here match \u201C' + text + '\u201D.';
-  $('searchAll').hidden = !on || n > 0 || itemCat === 'all' || !searchItems(text, ITEMS).length;
+  $('searchAll').hidden = !on || n > 0 || (itemCat === 'all' && itemSlot === 'all') || !searchItems(text, ITEMS).length;
 }
 
 $('itemSearch').addEventListener('input', function () {
@@ -96,7 +110,7 @@ $('itemSearch').addEventListener('keydown', function (e) {
 });
 function clearSearch() { $('itemSearch').value = ''; buildItems(); $('itemSearch').focus(); }
 $('itemSearchClear').addEventListener('click', clearSearch);
-$('searchAll').addEventListener('click', function () { itemCat = 'all'; buildFilters(); buildItems(); });
+$('searchAll').addEventListener('click', function () { itemCat = itemSlot = 'all'; buildFilters(); buildItems(); });
 
 function buildItems() {
   var host = $('itemList');

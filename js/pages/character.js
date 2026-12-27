@@ -295,13 +295,62 @@ function renderBagList() {
   renderLoad();
 }
 
+/* An empty slot opens a list of what could go in it, one slot at a time. openSlot is remembered with the character it belongs to. */
+var openSlot = '';
+function toggleSlot(slot) {
+  var key = C.id + ':' + slot;
+  openSlot = openSlot === key ? '' : key;
+  renderSlots();
+  var tile = $('slotGrid').querySelector('[data-slot="' + slot + '"]'), box = $('slotPick');
+  if (tile) tile.focus({ preventScroll: true });
+  if (box) box.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+}
+function bagFor(slot) { return C.bag.filter(function (e) { return itemSlots(itemOf(e.itemId)).indexOf(slot) >= 0; }); }
+
+function slotSold(slot) { return ITEMS.some(function (it) { return itemSlots(it).indexOf(slot) >= 0; }); }
+
+function slotPicker(slot, label) {
+  var box = el('div', 'slot-pick'), list = bagFor(slot), why = slotBlock(C, slot), sold = slotSold(slot);
+  box.id = 'slotPick';
+  box.setAttribute('role', 'group');
+  box.setAttribute('aria-label', 'Options for ' + label);
+  if (why) box.appendChild(el('p', 'note', why));
+  if (list.length) {
+    var ul = el('ul', 'item-list');
+    list.forEach(function (e) {
+      var it = itemOf(e.itemId), li = el('li', 'item'), b = el('button', 'btn', 'Equip');
+      li.style.setProperty('--tone', it.cls.tone);
+      li.appendChild(el('div', 'i-name', it.name));
+      li.appendChild(el('div', 'i-meta', itemMeta(it) + ' \u00B7 Weight ' + entryWeight(e)));
+      b.type = 'button';
+      b.disabled = !!why;
+      b.setAttribute('aria-label', 'Equip ' + it.name + ', ' + label);
+      b.addEventListener('click', function () { openSlot = ''; moveEntry(e.uid, 'bag', 'equipped', slot); });
+      var act = el('div', 'i-actions');
+      act.appendChild(b);
+      li.appendChild(act);
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+  } else {
+    box.appendChild(el('p', 'empty', sold ? 'Nothing in your bag fits here.' : 'There are no items for this slot yet.'));
+  }
+  if (sold) {
+    var shop = el('button', 'btn ghost', 'See items to buy');
+    shop.type = 'button';
+    shop.addEventListener('click', function () { shopForSlot(slot); });
+    box.appendChild(shop);
+  }
+  return box;
+}
+
 function renderSlots() {
   var grid = $('slotGrid');
   grid.innerHTML = '';
   SLOTS.forEach(function (x) {
     var ent = slotEntry(C, x[0]);
-    var tile = el('div', 'slot' + (ent ? ' filled' : ''));
-    tile.appendChild(el('div', 'slot-label', x[1]));
+    var tile = el(ent ? 'div' : 'button', 'slot' + (ent ? ' filled' : ''));
+    tile.appendChild(el('span', 'slot-label', x[1]));
     if (ent) {
       var it = itemOf(ent.itemId);
       tile.style.setProperty('--tone', it.cls.tone);
@@ -311,9 +360,16 @@ function renderSlots() {
       un.addEventListener('click', function () { moveEntry(ent.uid, 'equipped', 'bag'); });
       tile.appendChild(un);
     } else {
-      tile.appendChild(el('div', 'slot-item none', 'Empty'));
+      var n = bagFor(x[0]).length, open = openSlot === C.id + ':' + x[0];
+      tile.type = 'button';
+      tile.dataset.slot = x[0];
+      tile.setAttribute('aria-expanded', open ? 'true' : 'false');
+      tile.appendChild(el('span', 'slot-item none', 'Empty'));
+      tile.appendChild(el('span', 'slot-fit', n ? n + ' in your bag' : slotSold(x[0]) ? 'Tap for options' : 'No items yet'));
+      tile.addEventListener('click', function () { toggleSlot(x[0]); });
     }
     grid.appendChild(tile);
+    if (!ent && open) grid.appendChild(slotPicker(x[0], x[1]));
   });
 }
 

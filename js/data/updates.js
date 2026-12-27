@@ -13,6 +13,9 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.36.0', title: 'Tap a slot to equip', notes: [
+    'Tap an empty slot on the Gear page to see what in your bag fits there, and equip it straight away.',
+    'You can also jump to the Items page to see everything you can buy for that slot.' ] },
   { version: '0.35.1', title: 'Hourglass change', notes: [
     'The Hourglass now works once per turn and only turns a 1 into an 8. It used to flip any die, once per roll.' ] },
   { version: '0.35.0', title: 'Full stat damage', notes: [

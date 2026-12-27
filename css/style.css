@@ -518,6 +518,15 @@ body.on-menu { padding-bottom: 20px; }
 .ammo-chip:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .slot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .slot { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); }
+.slot-grid { grid-auto-flow: dense; } /* the slot beside an open one stays beside it */
+button.slot { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+button.slot[aria-expanded="true"] { border-color: var(--gold); }
+button.slot:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.slot-fit { font-size: 12px; font-weight: 700; color: var(--muted); }
+.slot-pick { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; padding: 10px; border: 1.5px solid var(--gold); border-radius: 12px; }
+.slot-pick .item-list { display: flex; }
+.slot-pick > p { margin: 0; }
+.slot-pick > .btn { align-self: center; }
 .slot.filled { border-color: var(--tone, var(--line)); }
 .slot-label { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .slot-item { font-weight: 800; font-size: 14px; overflow-wrap: anywhere; }
