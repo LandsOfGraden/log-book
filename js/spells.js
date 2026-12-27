@@ -187,7 +187,9 @@ function rollSpellHit() {
 }
 /* What a damage spell deals, with every feature that adds to it. dice lists each die as [sides, result]. */
 function rollSpellDamage(t, burst, overload, excess, power) {
-  var d = rand(t.damage.die), dice = [[t.damage.die, d]], st = halfStat(t.damage.stat), n = d + st, text = '1d' + t.damage.die + ' (' + d + ')' + plus('half ' + STAT_NAME[t.damage.stat], st);
+  var dice = [], count = t.damage.n || 1, st = halfStat(t.damage.stat);
+  for (var i = 0; i < count; i++) dice.push([t.damage.die, rand(t.damage.die)]);
+  var n = st + sumOf(dice.map(function (x) { return { v: x[1] }; })), text = count + 'd' + t.damage.die + ' (' + dice.map(function (x) { return x[1]; }).join(' + ') + ')' + plus('half ' + STAT_NAME[t.damage.stat], st);
   if (hasFeature('primed-stance')) { var int = halfStat('intelligence'); n += int; text += plus('half Int', int); }
   if (burst) { var b = rand(t.burst.die); dice.push([t.burst.die, b]); n += b; text += ' + 1d' + t.burst.die + ' (' + b + ')'; }
   if (excess) { n += excess; text += plus('Warstaff', excess); }
@@ -477,7 +479,7 @@ function strikeGo() {
     rollInTray(s.damage.dice, function () {
       var does = s.damage.n + ' damage';
       setResult(s.damage.n, 'damage');
-      logSpell('Damage', 1, casting.t.damage.die, [], s.damage.n, s.damage.text + (s.burst ? ' in a ' + casting.t.burst.text : ''));
+      logSpell('Damage', casting.t.damage.n || 1, casting.t.damage.die, [], s.damage.n, s.damage.text + (s.burst ? ' in a ' + casting.t.burst.text : ''));
       s.row.firstChild.textContent = s.name + does;
       addTwin(s.row, s.nth, does, castRow);
       endStrike(s.burst ? 'Every target hit in the ' + casting.t.burst.text + ' takes this.' : '');

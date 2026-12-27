@@ -25,20 +25,22 @@ var TECHNIQUES = {
       { id: 'moved', label: 'Moved', text: '+1d4 damage', damageDie: 4 }
     ] },
   /* Spells are cast in the dice tray. tn is the base Target Number (a spell without one is cast with no roll), healing marks the Healing property,
-     heal is the stat whose value is restored, damage is {die, stat}, burst is an optional extra on a damage spell ({cost, die, text}), effect is what happens instead, halfMax costs half of maximum Energy, and uses works as it does for features. */
+     heal is the stat whose value is restored, damage is {n, die, stat} (n dice, 1 if left out), burst is an optional extra on a damage spell ({cost, die, text}), effect is what happens instead, halfMax costs half of maximum Energy, and uses works as it does for features. */
   'healing-touch': { id: 'healing-touch', name: 'Healing Touch', cost: 2, spell: true, tn: 10, healing: true, heal: ['spirit', 'wisdom'],
     text: 'Touch spell. Restore HP equal to half your Spirit plus half your Wisdom (at least 1) to an ally within 1 tile.' },
   'aethereal-wave': { id: 'aethereal-wave', name: 'Aethereal Wave', cost: 4, spell: true, healing: true,
     text: 'Remove one poison or disease from allies within a 3 tile cone.', effect: 'remove one poison or disease from allies within a 3 tile cone.' },
   'overflowing-spirit': { id: 'overflowing-spirit', name: 'Overflowing Spirit', halfMax: true, spell: true, uses: 'full rest',
     text: 'Your healing spells heal twice as much. Lasts 1 minute.', effect: 'your healing spells heal twice as much for 1 minute.' },
+  'aether-bolt': { id: 'aether-bolt', name: 'Aether Bolt', cost: 2, spell: true, tn: 10, damage: { n: 2, die: 8, stat: 'spirit' },
+    text: 'Ranged spell. Deal 2d8 + half your Spirit damage to one target.' },
   'aether-blast': { id: 'aether-blast', name: 'Aether Blast', cost: 2, spell: true, tn: 12, damage: { die: 6, stat: 'spirit' }, burst: { cost: 2, die: 4, text: '2-tile burst' },
     text: 'Ranged spell. Deal 1d6 + half your Spirit damage. Spend 2 more Energy to deal +1d4 damage in a 2-tile burst.' }
 };
 PCLASSES.forEach(function (c) { c.techniques = []; });
 PCLASSES[0].techniques = [{ id: 'aether-slam', level: 1 }];
 PCLASSES[1].techniques = [{ id: 'aether-strike', level: 1 }];
-PCLASSES[2].techniques = [{ id: 'healing-touch', level: 1 }, { id: 'aethereal-wave', level: 6 }, { id: 'overflowing-spirit', level: 12 }];
+PCLASSES[2].techniques = [{ id: 'healing-touch', level: 1 }, { id: 'aether-bolt', level: 1 }, { id: 'aethereal-wave', level: 6 }, { id: 'overflowing-spirit', level: 12 }];
 /* Class features, unlocked by level. Optional fields: at (always-on AT), acc (always-on accuracy), cost ({ap} or {up}), free (used on your turn at no cost, with a button on the Roller), uses ('combat', 'rest', 'day' or 'full rest', one use each),
    energy ('half' spends half of maximum Energy), auto (triggers by itself), stat (shows the damage that stat blocks), anytime (free, and usable outside your turn), morale (heals Spirit x Morale Level), modes (choices when used). Uses are saved by id, so keep ids stable. */
 PCLASSES.forEach(function (c) { c.features = []; });
@@ -72,7 +74,7 @@ PCLASSES[2].features = [
     text: 'Prevent all damage dealt to allies within range this turn, or heal all wounds on targets within range. The range is your Movement.',
     modes: [{ label: 'Prevent damage', text: 'prevent all damage dealt to allies within ' }, { label: 'Heal wounds', text: 'heal all wounds on targets within ' }] }
 ];
-PCLASSES[3].techniques = [{ id: 'aether-blast', level: 1 }];
+PCLASSES[3].techniques = [{ id: 'aether-bolt', level: 1 }, { id: 'aether-blast', level: 1 }];
 PCLASSES[3].features = [
   { id: 'spirit-efficiency', name: 'Spirit Efficiency', level: 2, kind: 'Automatic', auto: true, uses: 'combat', text: 'The first spell you cast each combat costs half the Energy.' },
   { id: 'primed-stance', name: 'Primed Stance', level: 3, kind: 'Always on', text: 'Your spells deal additional damage equal to half your Intelligence.' },

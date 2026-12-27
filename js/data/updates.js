@@ -13,6 +13,10 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.40.0', title: 'Aether Bolt', notes: [
+    'Willshapers and Willbenders have a new spell from level 1: Aether Bolt, an attack on one target.',
+    'It costs 2 Energy, has a Target Number of 10, and deals 2d8 + half your Spirit damage.',
+    'Characters you already have get it too.' ] },
   { version: '0.39.0', title: 'Rarer armour, shields and implements', notes: [
     'Armour gains +1 AT and +1 DT with each rarity, and shields +1 AT, up to +4 for legendary.',
     'Implements add +1 to the damage or healing of every spell with each rarity, up to +4.',
