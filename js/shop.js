@@ -14,7 +14,7 @@ function normTrades(d) {
   });
 }
 
-function priceUnits(it) { var info = ITEM_INFO[it.id]; return info && info.cost ? Math.round(info.cost * MARK_UNITS) : 0; }
+function priceUnits(it) { var info = infoOf(it); return info && info.cost ? Math.round(info.cost * MARK_UNITS * (it.priceTimes || 1)) : 0; }
 function unitsText(units) { return marksText(units / MARK_UNITS); }
 
 /* Ammo sells up to a bundle at a time, and a part bundle for its share of the price. */
@@ -60,7 +60,7 @@ function buyItem(it) {
   return { ok: true, text: 'Bought ' + tradeName(it, ammo ? AMMO_BUNDLE : 0) + ' for ' + unitsText(units) + '.' };
 }
 
-/* Improved packs are not sold, so finding one adds it for free. */
+/* Finding an improved pack or a weapon above common adds it for free. */
 function takeFound(it) {
   addToBag(it);
   persist();

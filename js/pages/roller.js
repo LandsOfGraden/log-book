@@ -145,7 +145,7 @@ function buildRollerGear() {
     b.type = 'button';
     b.dataset.uid = e.uid;
     b.style.setProperty('--tone', it.cls.tone);
-    b.appendChild(el('span', 'w-name', it.name));
+    b.appendChild(rarityTint(el('span', 'w-name', it.name), it));
     var dd = el('span', 'w-dice');
     dd.appendChild(miniDie(it.s));
     dd.appendChild(el('span', null, it.n + 'd' + it.s));
@@ -158,7 +158,7 @@ function buildRollerGear() {
       mods.appendChild(el('b', null, '×' + it.mult[k]));
     });
     b.appendChild(mods);
-    b.appendChild(el('span', 'w-mods', it.harmName));
+    b.appendChild(el('span', 'w-mods', it.harmName + ' \u00B7 ' + dmgDice(it)));
     if (it.type === 'ranged') {
       var ammoEl = el('span', 'w-ammo', '');
       b.appendChild(ammoEl);

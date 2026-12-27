@@ -470,7 +470,15 @@ function renderLog() {
   });
 }
 
-/* Damage, crit and effect rolls replace the hit roll in the tray and on the weapon. */
+/* A weapon's damage dice: one for common, up to five for legendary. */
+function rollDamageDice(w) {
+  var vals = [], sum = 0;
+  while (vals.length < w.rarity.dice) vals.push(rand(w.dmg));
+  vals.forEach(function (v) { sum += v; });
+  return { vals: vals, sum: sum, text: vals.join(' + ') };
+}
+
+/* Damage, crit and effect rolls replace the hit roll in the tray and on the weapon. A crit multiplies the total of the weapon's dice. */
 function doDamage(w, btn, wb, mult, effect) {
   var entry = pushUndo(null);
   clearTimers();
@@ -481,24 +489,27 @@ function doDamage(w, btn, wb, mult, effect) {
   var extra = tech && tech.bonusDamage ? statOf(tech.bonusDamage) : 0;
   var xd = mode && mode.damageDie ? mode.damageDie : 0;
   var wd = woundMods(C).dmgDie, r3 = wd ? rand(wd) : 0;
-  var r = rand(w.dmg), r2 = xd ? rand(xd) : 0, ambush = ambushDamage(), total = Math.max(0, r * mult + wb.damage + extra + ambush + r2 - r3);
+  var hurt = rollDamageDice(w), r2 = xd ? rand(xd) : 0, ambush = ambushDamage(), total = Math.max(0, hurt.sum * mult + wb.damage + extra + ambush + r2 - r3);
   var tail = (mult > 1 ? ' ×' + mult : '') + (wb.id ? plus(STAT_SHORT[wb.id], wb.damage) : '') + (extra ? plus(STAT_SHORT[tech.bonusDamage], extra) + ' (' + tech.name + ')' : '') + (ambush ? plus('Ambush', ambush) : '') + (xd ? ' + ' + r2 + ' (d' + xd + ')' : '') + (wd ? plus('', -r3) + ' (d' + wd + ' wound)' : '');
-  subEl.textContent = (tech ? techLabel(tech, mode) + ' · ' : '') + kind + ' · d' + w.dmg + (xd ? ' + d' + xd : '');
+  subEl.textContent = (tech ? techLabel(tech, mode) + ' · ' : '') + kind + ' · ' + dmgDice(w) + (xd ? ' + d' + xd : '');
   calcEl.textContent = '';
   clearResult();
   chipEl.hidden = true;
   againEl.hidden = true;
   diceEl.innerHTML = '';
-  var d = dieEl(w.dmg, 'rolling');
-  d.querySelector('.face').textContent = rand(w.dmg);
-  diceEl.appendChild(d);
+  var ds = hurt.vals.map(function () {
+    var d = dieEl(w.dmg, 'rolling');
+    d.querySelector('.face').textContent = rand(w.dmg);
+    diceEl.appendChild(d);
+    return d;
+  });
   var d2 = null;
   if (xd) { d2 = dieEl(xd, 'rolling'); d2.querySelector('.face').textContent = rand(xd); diceEl.appendChild(d2); }
   var d3 = null;
   if (wd) { d3 = dieEl(wd, 'rolling'); d3.querySelector('.face').textContent = rand(wd); diceEl.appendChild(d3); }
   var flicker = setInterval(function () {
     if (d3) d3.querySelector('.face').textContent = rand(wd);
-    d.querySelector('.face').textContent = rand(w.dmg);
+    ds.forEach(function (d) { d.querySelector('.face').textContent = rand(w.dmg); });
     if (d2) d2.querySelector('.face').textContent = rand(xd);
   }, 70);
   timers.push(flicker);
@@ -519,38 +530,45 @@ function doDamage(w, btn, wb, mult, effect) {
       d3.style.setProperty('--mc', 'var(--c)');
       d3.classList.add('match');
     }
-    d.classList.remove('rolling');
-    d.querySelector('.face').textContent = r;
-    d.classList.add('land');
-    if (r === w.dmg) d.classList.add('max');
-    else if (r === 1) d.classList.add('min');
+    ds.forEach(function (d, i) {
+      var r = hurt.vals[i];
+      d.classList.remove('rolling');
+      d.querySelector('.face').textContent = r;
+      d.classList.add('land');
+      if (r === w.dmg) d.classList.add('max');
+      else if (r === 1) d.classList.add('min');
+    });
     playLand();
     buzz(20);
-    var label = r + tail;
+    var label = (mult > 1 && ds.length > 1 ? '(' + hurt.text + ')' : hurt.text) + tail;
     function finish() {
       if (my !== token) return;
       setResult(total, w.harm + ' damage');
       if (effect && w.effect) $('dmg').textContent = 'Effect: ' + w.effect;
       if (tech && techEffect(tech)) $('dmg').textContent = tech.name + ': ' + techEffect(tech);
-      logRoll(entry, { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name + ' · ' + kind, n: 1, s: w.dmg, tone: w.cls.tone, vals: [r], matches: 0, mult: mult, total: total, bonus: wb.value + extra, stat: wb.id, text: label });
+      logRoll(entry, { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name + ' · ' + kind, n: ds.length, s: w.dmg, tone: w.cls.tone, vals: hurt.vals, matches: 0, mult: mult, total: total, bonus: wb.value + extra, stat: wb.id, text: label });
       if (rollHistory.length > 12) rollHistory.pop();
       renderLog();
       showAfterDamage(w, btn);
     }
     if (mult > 1) {
-      /* A crit duplicates the die once for each point of the multiplier. */
-      d.style.setProperty('--mc', 'var(--match)');
-      d.classList.remove('land', 'max', 'min'); void d.offsetWidth; d.classList.add('match'); addSparks(d);
+      /* A crit duplicates the dice once for each point of the multiplier. */
+      ds.forEach(function (d) {
+        d.style.setProperty('--mc', 'var(--match)');
+        d.classList.remove('land', 'max', 'min'); void d.offsetWidth; d.classList.add('match'); addSparks(d);
+      });
       var gap = reduce ? 40 : 170;
       for (var k = 1; k < mult; k++) {
         (function (k) {
           timers.push(setTimeout(function () {
             if (my !== token) return;
-            var c = dieEl(w.dmg, 'match');
-            c.querySelector('.face').textContent = r;
-            c.style.setProperty('--mc', 'var(--match)');
-            addSparks(c);
-            diceEl.appendChild(c);
+            hurt.vals.forEach(function (r) {
+              var c = dieEl(w.dmg, 'match');
+              c.querySelector('.face').textContent = r;
+              c.style.setProperty('--mc', 'var(--match)');
+              addSparks(c);
+              diceEl.appendChild(c);
+            });
             playLand();
             buzz(10);
             if (k === mult - 1) playClink(1);
@@ -593,17 +611,17 @@ function doPoison(w, btn, wb, ammoIt, matchDice) {
   var extra = tech && tech.bonusDamage ? statOf(tech.bonusDamage) : 0;
   var wd = woundMods(C).dmgDie, r3 = wd ? rand(wd) : 0;
   var xd = mode && mode.damageDie ? mode.damageDie : 0;
-  var rd = rand(w.dmg), re = rand(size), rx = xd ? rand(xd) : 0;
-  var ambush = ambushDamage(), total = Math.max(0, rd + wb.damage + extra + ambush + rx - r3);
-  subEl.textContent = (tech ? techLabel(tech, mode) + ' · ' : '') + 'Damage d' + w.dmg + (xd ? ' + d' + xd : '') + ' + ' + a.label + ' d' + size;
+  var hurt = rollDamageDice(w), re = rand(size), rx = xd ? rand(xd) : 0;
+  var ambush = ambushDamage(), total = Math.max(0, hurt.sum + wb.damage + extra + ambush + rx - r3);
+  subEl.textContent = (tech ? techLabel(tech, mode) + ' · ' : '') + 'Damage ' + dmgDice(w) + (xd ? ' + d' + xd : '') + ' + ' + a.label + ' d' + size;
   calcEl.textContent = '';
   clearResult();
   chipEl.hidden = true;
   againEl.hidden = true;
   diceEl.innerHTML = '';
   /* Each entry is [die element, result, sides]: weapon damage, the technique's bonus die if any, then the ammo effect. */
-  var dd = dieEl(w.dmg, 'rolling'), pd = dieEl(size, 'rolling');
-  var rolled = [[dd, rd, w.dmg]];
+  var pd = dieEl(size, 'rolling');
+  var rolled = hurt.vals.map(function (v) { return [dieEl(w.dmg, 'rolling'), v, w.dmg]; });
   if (xd) rolled.push([dieEl(xd, 'rolling'), rx, xd]);
   if (wd) { var hd = dieEl(wd, 'rolling'); hd.style.setProperty('--face', 'var(--c)'); hd.style.setProperty('--dice-ink', 'var(--die-ink)'); rolled.push([hd, r3, wd]); }
   rolled.push([pd, re, size]);
@@ -628,11 +646,11 @@ function doPoison(w, btn, wb, ammoIt, matchDice) {
     pd.classList.remove('land', 'max', 'min'); void pd.offsetWidth; pd.classList.add('match');
     playLand();
     buzz(20);
-    var dmgLabel = rd + (wb.id ? plus(STAT_SHORT[wb.id], wb.damage) : '') + (extra ? plus(STAT_SHORT[tech.bonusDamage], extra) + ' (' + tech.name + ')' : '') + (ambush ? plus('Ambush', ambush) : '') + (xd ? ' + ' + rx + ' (d' + xd + ')' : '') + (wd ? plus('', -r3) + ' (d' + wd + ' wound)' : '');
+    var dmgLabel = hurt.text + (wb.id ? plus(STAT_SHORT[wb.id], wb.damage) : '') + (extra ? plus(STAT_SHORT[tech.bonusDamage], extra) + ' (' + tech.name + ')' : '') + (ambush ? plus('Ambush', ambush) : '') + (xd ? ' + ' + rx + ' (d' + xd + ')' : '') + (wd ? plus('', -r3) + ' (d' + wd + ' wound)' : '');
     var effLabel = a.label + ' d' + size + ' \u2192 ' + re + (matchDice ? ' (d' + a.die + ', +' + matchDice + (matchDice === 1 ? ' size' : ' sizes') + ')' : '');
     setResult(total, w.harm + ' damage', '+ ' + re + ' ' + a.label.toLowerCase());
     $('dmg').textContent = a.save + ' or poisoned for ' + a.turns + (a.turns === 1 ? ' turn' : ' turns') + '.';
-    logRoll(entry, { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name + ' \u00B7 Damage + ' + a.label, n: 1, s: w.dmg, tone: w.cls.tone, vals: [rd, re], matches: 0, mult: 1, total: total, bonus: wb.value, stat: wb.id, text: 'Damage ' + dmgLabel + ' = ' + total + ' \u00B7 ' + effLabel });
+    logRoll(entry, { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name + ' \u00B7 Damage + ' + a.label, n: hurt.vals.length, s: w.dmg, tone: w.cls.tone, vals: hurt.vals.concat(re), matches: 0, mult: 1, total: total, bonus: wb.value, stat: wb.id, text: 'Damage ' + dmgLabel + ' = ' + total + ' \u00B7 ' + effLabel });
     if (rollHistory.length > 12) rollHistory.pop();
     renderLog();
     showAfterDamage(w, btn);

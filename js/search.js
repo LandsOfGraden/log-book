@@ -55,8 +55,13 @@ function searchScore(q, it, loose) {
   }, 1);
 }
 
+/* Typing a rarity with a name, such as "rare shortsword", shows items in that rarity. */
+function typedRarity(text) {
+  var words = plainText(text).split(' '), r = words.length > 1 && RARITIES.find(function (x) { return words.indexOf(x.id) >= 0; });
+  return r ? r.id : 'common';
+}
 function searchItems(text, items) {
-  var q = plainText(text), found = [];
+  var typed = typedRarity(text), q = plainText(text).split(' ').filter(function (w, i, all) { return all.length < 2 || w !== typed; }).join(' '), found = [];
   if (!q) return items;
   [false, true].forEach(function (loose) {
     if (found.length) return;

@@ -13,6 +13,16 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.39.0', title: 'Rarer armour, shields and implements', notes: [
+    'Armour gains +1 AT and +1 DT with each rarity, and shields +1 AT, up to +4 for legendary.',
+    'Implements add +1 to the damage or healing of every spell with each rarity, up to +4.',
+    'Armour and shields cost far more from rare upwards, so the best are for late in the game.' ] },
+  { version: '0.38.0', title: 'Item rarity', notes: [
+    'Everything you can equip now has a rarity: common, uncommon, rare, epic or legendary.',
+    'Each tier of weapon rolls one more damage die. A common Shortsword deals 1d6 and a rare one 3d6.',
+    'Open a weapon on the Items page to pick its rarity, then buy it, or tap Found one if your GM gave it to you.',
+    'Search for a name with a rarity, such as "rare shortsword".',
+    'The Shortsword now deals d6 damage instead of d4.' ] },
   { version: '0.37.1', title: 'Skill balance', notes: [
     'Skills now add half their stat, rounded down, instead of the full stat.',
     'Innate skill and pack bonuses are still added in full.',

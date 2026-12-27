@@ -77,12 +77,12 @@ function implementCard(e, it) {
   b.type = 'button';
   b.dataset.uid = e.uid;
   b.style.setProperty('--tone', it.cls.tone);
-  b.appendChild(el('span', 'w-name', it.name));
+  b.appendChild(rarityTint(el('span', 'w-name', it.name), it));
   var dd = el('span', 'w-dice');
   dd.appendChild(miniDie(it.dice.s));
   dd.appendChild(el('span', null, it.dice.n + 'd' + it.dice.s));
   b.appendChild(dd);
-  b.appendChild(el('span', 'w-mods', 'Casts spells'));
+  b.appendChild(el('span', 'w-mods', it.power ? '+' + it.power + ' to spells' : 'Casts spells'));
   if (it.dice.text) b.title = it.dice.text;
   b.addEventListener('click', function () { primeImplement(it, b); });
   return b;
@@ -186,19 +186,21 @@ function rollSpellHit() {
   return { d: d, n: n, adds: adds, text: 'd20 (' + d + ')' + adds + ' = ' + n };
 }
 /* What a damage spell deals, with every feature that adds to it. dice lists each die as [sides, result]. */
-function rollSpellDamage(t, burst, overload, excess) {
+function rollSpellDamage(t, burst, overload, excess, power) {
   var d = rand(t.damage.die), dice = [[t.damage.die, d]], st = halfStat(t.damage.stat), n = d + st, text = '1d' + t.damage.die + ' (' + d + ')' + plus('half ' + STAT_NAME[t.damage.stat], st);
   if (hasFeature('primed-stance')) { var int = halfStat('intelligence'); n += int; text += plus('half Int', int); }
   if (burst) { var b = rand(t.burst.die); dice.push([t.burst.die, b]); n += b; text += ' + 1d' + t.burst.die + ' (' + b + ')'; }
   if (excess) { n += excess; text += plus('Warstaff', excess); }
+  if (power) { n += power; text += plus('Implement', power); }
   n = Math.max(0, n);
   if (overload) { n *= 2; text = '(' + text + ') \u00D7 2'; }
   return { n: n, dice: dice, text: text + ' = ' + n };
 }
 /* What a healing spell restores: half of each stat in t.heal, plus every feature that adds to it, and never less than HEAL_MIN before doubling. */
-function rollHeal(t, excess) {
+function rollHeal(t, excess, power) {
   var n = 0, parts = t.heal.map(function (id) { var h = halfStat(id); n += h; return 'half ' + STAT_NAME[id] + ' ' + h; });
   if (excess) { n += excess; parts.push('Warstaff ' + excess); }
+  if (power) { n += power; parts.push('Implement ' + power); }
   if (t.healing && hasFeature('restorative-practices')) { var d = rand(4); n += d; parts.push('1d4 (' + d + ')'); }
   var text = parts.join(' + '), times = (t.healing && C.turn.overflow ? 2 : 1) * (C.turn.overload ? 2 : 1);
   if (n < HEAL_MIN) { n = HEAL_MIN; text += ', minimum ' + HEAL_MIN; }
@@ -355,7 +357,7 @@ function castSpell() {
   if (total < tn || !canPay(full)) return;
   var exact = total === tn, cost = castCost(full, exact), paid = payText(cost), excess = castItem().dice.excess ? Math.floor((total - tn) / 2) : 0, grace = !t.damage && hasFeature('protective-grace');
   /* A damage spell only forms here. It rolls to hit, then for damage, once the implement's dice are finished with. */
-  var done = t.damage ? null : rollHeal(t, excess), does = done ? 'heals ' + done.n + ' HP' : '';
+  var power = castItem().power || 0, done = t.damage ? null : rollHeal(t, excess, power), does = done ? 'heals ' + done.n + ' HP' : '';
   C.spiritUsed = (C.spiritUsed || 0) + casting.spirit;
   if (halfCost(t)) C.used['spirit-efficiency'] = true;
   payCast(cost);
@@ -387,7 +389,7 @@ function castSpell() {
     addTwin(row, casting.casts, does, doneRow);
   } else {
     row = castRow(name + 'ready to roll to hit');
-    casting.hits.push({ nth: casting.casts, name: name, burst: burst, overload: !!C.turn.overload, excess: excess, row: row, step: 'ready' });
+    casting.hits.push({ nth: casting.casts, name: name, burst: burst, overload: !!C.turn.overload, excess: excess, power: power, row: row, step: 'ready' });
   }
   $('castDone').appendChild(row);
   playLand(); buzz(20);
@@ -469,7 +471,7 @@ function strikeGo() {
       renderCast();
     });
   } else if (s.step === 'rolled') {
-    s.damage = rollSpellDamage(casting.t, s.burst, s.overload, s.excess);
+    s.damage = rollSpellDamage(casting.t, s.burst, s.overload, s.excess, s.power);
     s.step = 'rolling';
     renderCast();
     rollInTray(s.damage.dice, function () {

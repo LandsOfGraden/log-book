@@ -197,6 +197,11 @@ body::before {
 .die.d20 .face { clip-path: polygon(50% 0, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%); }
 .die.d10 .face { clip-path: polygon(50% 0, 98% 40%, 50% 100%, 2% 40%); }
 .die.d12 .face { clip-path: polygon(50% 0, 98% 36%, 80% 97%, 20% 97%, 2% 36%); padding-top: 3px; }
+/* A crit with a rare weapon can leave up to 25 dice in the tray. */
+.tray .dice:has(> .die:nth-child(9)) { gap: 5px; }
+.tray .dice:has(> .die:nth-child(9)) .die.die { width: 34px; height: 34px; }
+.tray .dice:has(> .die:nth-child(9)) .die .face { font-size: 15px; }
+.tray .dice:has(> .die:nth-child(9)) .die.d4 .face { padding-top: 9px; }
 .die.sm { width: 26px; height: 26px; filter: none; }
 .die.sm .face { font-size: 0; background: var(--tone, currentColor); }
 .die.ghost { opacity: .35; }
@@ -285,6 +290,12 @@ section.class { margin-top: 26px; }
 #rollFeats .btn:first-child:nth-last-child(n+4), #rollFeats .btn:first-child:nth-last-child(n+4) ~ .btn { flex-basis: 40%; }
 .turn-acts small { display: block; font-size: 11px; color: var(--muted); }
 .w-name { font-weight: 800; font-size: 16px; overflow-wrap: anywhere; }
+/* Item names by rarity. Mixing in the text colour keeps them readable in every theme. */
+.rar { color: color-mix(in srgb, var(--rar) 62%, var(--fg)); }
+.rar-uncommon { --rar: #1E9E4A; }
+.rar-rare { --rar: #1F7BFF; }
+.rar-epic { --rar: #A63DFF; }
+.rar-legendary { --rar: #E06600; }
 .w-dice { display: flex; align-items: center; gap: 6px; color: var(--tone); font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
 
 /* ---------- log ---------- */

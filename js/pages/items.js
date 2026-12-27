@@ -16,7 +16,8 @@ function updateOwned() {
   ownedEls.forEach(function (o) { o.el.textContent = ownedText(o.id); });
 }
 
-function filterRow(label, opts, get, set) {
+/* A row of choices. alone: picking one does not redraw the whole page. */
+function filterRow(label, opts, get, set, alone) {
   var row = el('div', 'filter-row');
   row.appendChild(el('span', 'filter-label', label));
   var chips = el('div', 'filters');
@@ -24,7 +25,7 @@ function filterRow(label, opts, get, set) {
     var b = el('button', 'chip', f[1]);
     b.type = 'button';
     b.setAttribute('aria-pressed', get() === f[0] ? 'true' : 'false');
-    b.addEventListener('click', function () { set(f[0]); buildFilters(); buildItems(); });
+    b.addEventListener('click', function () { set(f[0]); if (alone) return; buildFilters(); buildItems(); });
     chips.appendChild(b);
   });
   row.appendChild(chips);
@@ -77,6 +78,9 @@ function itemShown(it) {
 
 /* Each item is a card with its name, cost and description. Tapping it opens the rest and Buy. Selling is done from the bag. One is open at a time. */
 var openItem = '';
+/* A card shows the common version until another rarity is picked on it, or typed in the search. */
+var cardRarity = {};
+function cardItem(it) { return tiersOf(it).length ? inRarity(it, cardRarity[it.id] || typedRarity($('itemSearch').value)) : it; }
 function toggleItem(id) {
   openItem = openItem === id ? '' : id;
   Array.prototype.forEach.call($('itemList').children, function (li) {
@@ -100,6 +104,7 @@ function renderSearchNote(n) {
 
 $('itemSearch').addEventListener('input', function () {
   openItem = '';
+  cardRarity = {};
   buildItems();
   /* Bring the box to the top, so a phone's keyboard does not cover the results. */
   if (this.value) this.parentNode.scrollIntoView({ block: 'start' });
@@ -118,42 +123,64 @@ function buildItems() {
   ownedEls = [];
   var shown = searchItems($('itemSearch').value, ITEMS.filter(itemShown));
   renderSearchNote(shown.length);
-  shown.forEach(function (it) {
-    var li = el('li', 'item shop'), head = el('button', 'i-head'), more = el('div', 'i-more');
-    li.dataset.id = it.id;
-    li.style.setProperty('--tone', it.cls.tone);
-    head.type = 'button';
-    head.setAttribute('aria-expanded', openItem === it.id ? 'true' : 'false');
-    head.appendChild(el('span', 'i-name', it.name));
-    head.appendChild(el('span', 'i-cost', costText(it)));
-    if (it.region || it.harm) head.appendChild(el('span', 'i-region', it.region || it.harmName));
-    if (it.kind === 'shield') head.appendChild(el('span', 'i-region', '+' + it.at + ' AT'));
-    head.appendChild(el('span', 'i-desc', itemDesc(it)));
-    head.addEventListener('click', function () { toggleItem(it.id); });
-    li.appendChild(head);
-    more.hidden = openItem !== it.id;
-    more.appendChild(el('div', 'i-meta', itemMeta(it) + ' \u00B7 Weight ' + itemWeight(it)));
-    more.appendChild(el('div', 'i-dmg', dmgText(it)));
-    var act = el('div', 'i-actions');
-    var price = priceUnits(it);
-    var btn = el('button', 'btn', price ? 'Buy ' + (it.kind === 'ammo' ? AMMO_BUNDLE + ' ' : '') + 'for ' + unitsText(price) : it.found ? 'Found one: add to bag' : 'No price yet');
-    btn.type = 'button';
-    btn.disabled = !price && !it.found;
-    var owned = el('span', 'i-owned', ownedText(it.id)), msg = el('p', 'note i-msg');
-    msg.hidden = true;
-    msg.setAttribute('role', 'status');
-    btn.addEventListener('click', function () {
-      var free = it.found && !price, r = free ? takeFound(it) : buyItem(it);
-      showNote('tradeMsg', '');
-      msg.textContent = r.text + (r.ok && !free ? ' You can undo this in Purchase history until you rest.' : '');
-      msg.hidden = false;
-    });
-    act.appendChild(btn);
-    act.appendChild(owned);
-    more.appendChild(act);
-    more.appendChild(msg);
-    li.appendChild(more);
-    host.appendChild(li);
-    ownedEls.push({ id: it.id, el: owned });
-  });
+  shown.forEach(function (it) { host.appendChild(itemCard(it)); });
+}
+
+/* base is the item in ITEMS, and the card shows it in the chosen rarity. */
+function itemCard(base) {
+  var it = cardItem(base);
+  var li = el('li', 'item shop'), head = el('button', 'i-head'), more = el('div', 'i-more');
+  li.dataset.id = base.id;
+  li.style.setProperty('--tone', it.cls.tone);
+  head.type = 'button';
+  head.setAttribute('aria-expanded', openItem === base.id ? 'true' : 'false');
+  head.appendChild(rarityTint(el('span', 'i-name', it.name), it));
+  head.appendChild(el('span', 'i-cost', costText(it)));
+  if (it.region || it.harm) head.appendChild(el('span', 'i-region', it.region || it.harmName));
+  if (it.kind === 'armour') head.appendChild(el('span', 'i-region', 'AT ' + it.at + ' \u00B7 DT ' + it.dt));
+  if (it.kind === 'shield') head.appendChild(el('span', 'i-region', '+' + it.at + ' AT'));
+  head.appendChild(el('span', 'i-desc', itemDesc(it)));
+  head.addEventListener('click', function () { toggleItem(base.id); });
+  li.appendChild(head);
+  more.hidden = openItem !== base.id;
+  if (tiersOf(base).length) {
+    more.appendChild(filterRow('Rarity', tiersOf(base).map(function (r) { return [r.id, r.name]; }), function () { return it.rarity.id; }, function (v) {
+      cardRarity[base.id] = v;
+      ownedEls = ownedEls.filter(function (o) { return o.el !== owned; });
+      var fresh = itemCard(base);
+      li.replaceWith(fresh);
+      fresh.querySelector('.chip[aria-pressed="true"]').focus({ preventScroll: true });
+    }, true));
+  }
+  more.appendChild(el('div', 'i-meta', itemMeta(it) + ' \u00B7 Weight ' + itemWeight(it)));
+  more.appendChild(el('div', 'i-dmg', dmgText(it)));
+  var act = el('div', 'i-actions');
+  var price = priceUnits(it);
+  var btn = el('button', 'btn', price ? 'Buy ' + (it.kind === 'ammo' ? AMMO_BUNDLE + ' ' : '') + 'for ' + unitsText(price) : it.found ? 'Found one: add to bag' : 'No price yet');
+  btn.type = 'button';
+  btn.disabled = !price && !it.found;
+  var owned = el('span', 'i-owned', ownedText(it.id)), msg = el('p', 'note i-msg');
+  msg.hidden = true;
+  msg.setAttribute('role', 'status');
+  function take(free) {
+    var r = free ? takeFound(it) : buyItem(it);
+    showNote('tradeMsg', '');
+    msg.textContent = r.text + (r.ok && !free ? ' You can undo this in Purchase history until you rest.' : '');
+    msg.hidden = false;
+  }
+  btn.addEventListener('click', function () { take(it.found && !price); });
+  act.appendChild(btn);
+  if (it.base) {
+    var got = el('button', 'btn ghost', 'Found one');
+    got.type = 'button';
+    got.setAttribute('aria-label', 'Found one: add ' + it.name + ' to bag for free');
+    got.addEventListener('click', function () { take(true); });
+    act.appendChild(got);
+  }
+  act.appendChild(owned);
+  more.appendChild(act);
+  more.appendChild(msg);
+  li.appendChild(more);
+  ownedEls.push({ id: it.id, el: owned });
+  return li;
 }

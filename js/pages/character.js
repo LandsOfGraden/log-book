@@ -23,7 +23,7 @@ function gearRow(entry, where) {
   var it = itemOf(entry.itemId);
   var li = el('li', 'item gearrow');
   li.style.setProperty('--tone', it.cls.tone);
-  li.appendChild(el('div', 'i-name', it.name + (entry.qty ? ' \u00D7' + entry.qty : '')));
+  li.appendChild(rarityTint(el('div', 'i-name', it.name + (entry.qty ? ' \u00D7' + entry.qty : '')), it));
   li.appendChild(el('div', 'i-meta', itemMeta(it) + ' \u00B7 Weight ' + entryWeight(entry)));
   var act = el('div', 'i-actions');
   if (where === 'bag') {
@@ -317,7 +317,7 @@ function slotPicker(slot, label) {
     list.forEach(function (e) {
       var it = itemOf(e.itemId), li = el('li', 'item'), b = el('button', 'btn', 'Equip');
       li.style.setProperty('--tone', it.cls.tone);
-      li.appendChild(el('div', 'i-name', it.name));
+      li.appendChild(rarityTint(el('div', 'i-name', it.name), it));
       li.appendChild(el('div', 'i-meta', itemMeta(it) + ' \u00B7 Weight ' + entryWeight(e)));
       b.type = 'button';
       b.disabled = !!why;
@@ -351,7 +351,7 @@ function renderSlots() {
     if (ent) {
       var it = itemOf(ent.itemId);
       tile.style.setProperty('--tone', it.cls.tone);
-      tile.appendChild(el('div', 'slot-item', it.name));
+      tile.appendChild(rarityTint(el('div', 'slot-item', it.name), it));
       var un = el('button', 'btn ghost', 'Unequip');
       un.type = 'button';
       un.addEventListener('click', function () { moveEntry(ent.uid, 'equipped', 'bag'); });

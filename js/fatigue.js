@@ -9,7 +9,7 @@ function tiredSkill(sk) { var f = fatigueMods(C); return 0 - (f.all || (PHYSICAL
 function turnAP(c) { return fatigueMods(c).ap || TURN_AP; }
 
 /* ---- weight ---- */
-function itemWeight(it) { var x = ITEM_INFO[it.id]; return x && x.weight !== undefined ? x.weight : (it === UNKNOWN ? 0 : 1); }
+function itemWeight(it) { var x = infoOf(it); return x && x.weight !== undefined ? x.weight : (it === UNKNOWN ? 0 : 1); }
 function entryWeight(e) { return itemWeight(itemOf(e.itemId)) * (e.qty ? Math.ceil(e.qty / AMMO_BUNDLE) : 1); }
 function coinWeight(c) { return Math.floor(COINS.reduce(function (n, x) { return n + c.coins[x.id]; }, 0) / COINS_PER_WEIGHT); }
 function carriedWeight(c) { return c.bag.concat(c.equipped).reduce(function (n, e) { return n + entryWeight(e); }, coinWeight(c)); }

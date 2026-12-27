@@ -26,7 +26,7 @@ var CLASSES = [
     ['Club', 'B', 5, 4], ['Blackjack', 'B', 5, 4], ['Knuckledusters', 'B', 5, 4], ['Nunchaku', 'B', 5, 4],
     ['Shortbow', 'P', 5, 4, { ranged: true }], ['Repeater crossbow', 'P', 5, 4, { ranged: true, onehanded: true, nocrit: true }], ['Sling', 'B', 5, 4, { ranged: true }] ] },
   { id: 'B', tone: 'var(--b)', name: 'Class B', blurb: 'Versatile weapons. A balanced handful.', weapons: [
-    ['Shortsword', 'P', 4, 6, { dmg: 4 }], ['Scimitar', 'S', 4, 6], ['Cutlass', 'S', 4, 6], ['Saber', 'S', 4, 6],
+    ['Shortsword', 'P', 4, 6], ['Scimitar', 'S', 4, 6], ['Cutlass', 'S', 4, 6], ['Saber', 'S', 4, 6],
     ['Spear', 'P', 4, 6], ['Trident', 'P', 4, 6], ['Mace', 'B', 4, 6],
     ['Longsword', 'S', 3, 8], ['Katana', 'S', 3, 8], ['Broadsword', 'S', 3, 8], ['Battleaxe', 'S', 3, 8],
     ['War pick', 'P', 3, 8], ['Warhammer', 'B', 3, 8], ['Flail', 'B', 3, 8], ['Morningstar', 'B', 3, 8],
@@ -165,6 +165,49 @@ PACK_TIERS.forEach(function (tier) {
     ITEM_BY_ID[it.id] = it;
   });
 });
+/* Rarity: everything that can be equipped has one. [id, name, damage dice a weapon rolls, how many times the common price].
+   Weapons come in all five: ITEMS lists the common one, and the others (ids such as "shortsword-rare") are only in ITEM_BY_ID.
+   Armour, shields and implements get theirs from TIER_BONUS below. A pack's version is its rarity: (2) is uncommon. */
+var RARITIES = [['common', 'Common', 1, 1], ['uncommon', 'Uncommon', 2, 3], ['rare', 'Rare', 3, 10], ['epic', 'Epic', 4, 30], ['legendary', 'Legendary', 5, 100]]
+  .map(function (r) { return { id: r[0], name: r[1], dice: r[2], price: r[3] }; });
+/* What each tier above common adds. Armour: AT and DT. Shield: AT only.
+   Implement: damage or healing of every spell cast with it (power). */
+var TIER_BONUS = {
+  armour: { uncommon: 1, rare: 2, epic: 3, legendary: 4 },
+  shield: { uncommon: 1, rare: 2, epic: 3, legendary: 4 },
+  implement: { uncommon: 1, rare: 2, epic: 3, legendary: 4 }
+};
+/* Armour and shields climb in price much faster from rare on, so the best ones belong to the late game. */
+var GUARD_PRICE = { uncommon: 3, rare: 20, epic: 150, legendary: 1000 };
+ITEMS.forEach(function (it) {
+  if (['weapon', 'armour', 'shield', 'implement', 'pack'].indexOf(it.category) < 0) return;
+  it.rarity = RARITIES[(it.tier || 1) - 1];
+  if (it.category === 'pack') return;
+  var bonus = TIER_BONUS[it.category];
+  RARITIES.slice(1).forEach(function (r) {
+    var plus = bonus && bonus[r.id];
+    if (bonus && !plus) return;
+    var v = Object.assign({}, it, { id: it.id + '-' + r.id, base: it.id, rarity: r, priceTimes: r.price,
+      name: r.name + ' ' + it.name.replace(/^Basic (.)/, function (m, c) { return c.toUpperCase(); }) });
+    if (it.category === 'armour') { v.at += plus; v.dt += plus; }
+    if (it.category === 'shield') v.at += plus;
+    if (it.category === 'implement') v.power = plus;
+    else if (bonus) v.priceTimes = GUARD_PRICE[r.id];
+    ITEM_BY_ID[v.id] = v;
+  });
+});
+/* The tiers an item comes in. A pack has only its own. */
+function tiersOf(it) { return RARITIES.filter(function (r) { return r === RARITIES[0] ? it.category !== 'pack' && it.rarity : ITEM_BY_ID[(it.base || it.id) + '-' + r.id]; }); }
+/* Such as "+2 to spell damage and healing", or '' for a common implement. */
+function powerText(it) { return it.power ? '+' + it.power + ' to spell damage and healing' : ''; }
+/* The same item in another rarity, or its common one if it has no such tier. */
+function inRarity(it, rarityId) { return ITEM_BY_ID[(it.base || it.id) + '-' + rarityId] || ITEM_BY_ID[it.base || it.id] || it; }
+/* A weapon's damage dice, such as "3d6". */
+function dmgDice(w) { return w.rarity.dice + 'd' + w.dmg; }
+/* Cost, weight and description, which every rarity of an item shares. */
+function infoOf(it) { return ITEM_INFO[it.base || it.id]; }
+/* Colours the name of anything better than common. */
+function rarityTint(node, it) { if (it.rarity && it.rarity !== RARITIES[0]) node.classList.add('rar', 'rar-' + it.rarity.id); return node; }
 /* Such as "+1 Athletics, +1 Survival, +1 Perception". */
 function packText(it) { return it.skills.map(function (s) { return '+' + it.tier + ' ' + skillName(s); }).join(', '); }
 var UNKNOWN = { id: '?', name: 'Unknown item', n: 0, s: 0, mult: {}, cls: { id: '?', tone: 'var(--muted)' } };
@@ -175,20 +218,21 @@ var CLASS_STAT_LABEL = { A: 'Agi', B: 'Agi or Might', C: 'Might' };
 var DMG_STAT_LABEL = { A: 'Agi', B: 'the higher of Agi or Might', C: 'Might' };
 function dmgText(it) {
   if (it.kind === 'ammo') return it.ammo ? it.ammo.label + ' d' + it.ammo.die + ', bigger with each matching die' : '';
-  if (it.kind === 'implement') return it.dice.text;
+  if (it.kind === 'implement') return [it.dice.text, it.power ? powerText(it) + '.' : ''].filter(Boolean).join(' ');
   if (it.tune) return tuneById(it.tune).text;
   if (!it.n) return '';
-  return it.harmName + ' damage d' + it.dmg + ' + ' + (DMG_STAT_LABEL[it.cls.id] || '');
+  return it.harmName + ' damage ' + dmgDice(it) + ' + ' + (DMG_STAT_LABEL[it.cls.id] || '');
 }
 
 /* An item's price, such as "20 Marks". */
 function costText(it) {
-  var info = ITEM_INFO[it.id];
-  return info && info.cost ? marksText(info.cost) : it.found ? 'Found, not sold' : 'No price yet';
+  var units = priceUnits(it);
+  return units ? unitsText(units) : it.found ? 'Found, not sold' : 'No price yet';
 }
-function itemDesc(it) { return ((ITEM_INFO[it.id] && ITEM_INFO[it.id].text) || 'Description to be added at a later date.') + (it.kind === 'pack' ? ' ' + packText(it) + '.' : ''); }
+function itemDesc(it) { return ((infoOf(it) && infoOf(it).text) || 'Description to be added at a later date.') + (it.kind === 'pack' ? ' ' + packText(it) + '.' : ''); }
 
-function itemMeta(it) {
+function itemMeta(it) { return (it.rarity ? it.rarity.name + ' \u00B7 ' : '') + itemKindText(it); }
+function itemKindText(it) {
   if (it.kind === 'armour') return it.weight + ' armour \u00B7 AT ' + it.at + ' \u00B7 DT ' + (it.dt == null ? '\u2014' : it.dt);
   if (it.kind === 'shield') return 'Shield \u00B7 Off hand \u00B7 +' + it.at + ' AT';
   if (it.kind === 'ammo') return 'Ammo \u00B7 Class ' + it.cls.id + ' weapons \u00B7 ' + AMMO_BUNDLE + ' per bundle' + (it.ammo ? ' \u00B7 ' + it.ammo.text : '');
