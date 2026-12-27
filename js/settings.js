@@ -2,7 +2,7 @@
 
 /* ---- settings menu: add new options here ---- */
 var STORE_KEY = 'weaponRoller.settings';
-var DEFAULTS = { theme: 'auto', dice: 'ivory', sound: true, match1: '#B79CFF', match2: '#FF8FB8', high: null, low: null };
+var DEFAULTS = { look: 'fantasy', theme: 'auto', dice: 'ivory', sound: true, match1: '#B79CFF', match2: '#FF8FB8', high: null, low: null };
 var PALETTE = [
   ['#B79CFF', 'Violet'], ['#FF8FB8', 'Pink'], ['#6FD6FF', 'Sky'], ['#7BE3A8', 'Mint'],
   ['#F2B531', 'Gold'], ['#FF9F5A', 'Orange'], ['#F5F7F8', 'White'], ['#FF5D5D', 'Red'],
@@ -16,7 +16,9 @@ var DICE_COLORS = [
   ['sapphire', 'Sapphire', '#2A5CD0', '#FFFFFF'], ['amethyst', 'Amethyst', '#7D42C9', '#FFFFFF'],
   ['rose', 'Rose', '#B83275', '#FFFFFF'], ['obsidian', 'Obsidian', '#4A5B68', '#FFFFFF']
 ];
-/* 'auto' follows the device. */
+/* Themes: [saved id, name]. Fantasy is the standard one (DEFAULTS above, and the script at the top of index.html). The original is css/style.css alone; the others are in css/looks.css. Each works in light and dark. */
+var LOOKS = [['fantasy', 'Fantasy'], ['boxy', 'Boxy'], ['original', 'Original']];
+/* Light or dark. 'auto' follows the device. */
 var THEMES = [['auto', 'Match device'], ['light', 'Light'], ['dark', 'Dark']];
 var S = {};
 
@@ -28,6 +30,7 @@ function loadSettings() {
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) {}
   S = {
+    look: LOOKS.some(function (k) { return k[0] === saved.look; }) ? saved.look : DEFAULTS.look,
     theme: THEMES.some(function (t) { return t[0] === saved.theme; }) ? saved.theme : DEFAULTS.theme,
     dice: diceColor(saved.dice) ? saved.dice : DEFAULTS.dice,
     sound: saved.sound !== false,
@@ -82,25 +85,30 @@ function buildDiceSwatches() {
   $('diceName').textContent = diceColor(S.dice)[1];
 }
 
-function buildThemes() {
-  var host = $('themePick');
+function buildPick(id, key, list) {
+  var host = $(id);
   host.innerHTML = '';
-  THEMES.forEach(function (t) {
+  list.forEach(function (t) {
     var b = el('button', null, t[1]);
     b.type = 'button';
-    b.setAttribute('aria-pressed', String(S.theme === t[0]));
-    b.addEventListener('click', function () { setSetting('theme', t[0]); });
+    b.setAttribute('aria-pressed', String(S[key] === t[0]));
+    b.addEventListener('click', function () { setSetting(key, t[0]); });
     host.appendChild(b);
   });
 }
 
 /* The theme-color tags colour the phone's own bar above the app: one for light devices, one for dark. */
-var BAR_COLORS = { light: '#E7ECEE', dark: '#0E161B' };
+var BAR_COLORS = {
+  original: { light: '#E7ECEE', dark: '#0E161B' },
+  boxy: { light: '#E3E3E0', dark: '#111111' },
+  fantasy: { light: '#E2D0A8', dark: '#19110C' }
+};
 function applyTheme() {
-  var r = document.documentElement;
+  var r = document.documentElement, bar = BAR_COLORS[S.look];
+  if (S.look === 'original') r.removeAttribute('data-look'); else r.setAttribute('data-look', S.look);
   if (S.theme === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', S.theme);
   document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
-    m.content = BAR_COLORS[S.theme] || BAR_COLORS[m.media.indexOf('dark') >= 0 ? 'dark' : 'light'];
+    m.content = bar[S.theme] || bar[m.media.indexOf('dark') >= 0 ? 'dark' : 'light'];
   });
 }
 
@@ -131,7 +139,8 @@ function applySettings() {
   r.classList.toggle('low-on', !!S.low);
   soundOn = S.sound;
   $('soundSwitch').setAttribute('aria-checked', S.sound ? 'true' : 'false');
-  buildThemes();
+  buildPick('lookPick', 'look', LOOKS);
+  buildPick('themePick', 'theme', THEMES);
   buildDiceSwatches();
   buildSwatches('match1', 'match1', false);
   buildSwatches('match2', 'match2', false);

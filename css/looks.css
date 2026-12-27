@@ -1,0 +1,93 @@
+/* The other themes, chosen in Settings (LOOKS in js/settings.js). Each sets its colours for light and dark, its fonts and its corners
+   on <html data-look="...">, then a few shapes. The Original theme is css/style.css by itself.
+   :where() keeps these rules as weak as the ones they replace, so states such as "selected" still win. The dark colours are listed twice
+   (device setting and forced), so change both. */
+
+/* ========== Boxy: square corners, solid outlines, flat colour ========== */
+:root[data-look="boxy"] {
+  --bg: #E3E3E0; --surface: #FAFAF8; --tray: #161616; --tray-fg: #F5F5F2; --fg: #141414; --muted: #575752; --line: #8E8E88;
+  --a: #0B7261; --b: #1F55C4; --c: #BB3318; --gold: #FFCB1F; --gold-text: #6E5200; --die-ink: #141414;
+  --round: 0; --pill: 0px; --dot: 0px; --tray-edge: none;
+  --font-display: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
+  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look="boxy"]:not([data-theme="light"]) {
+    --bg: #111111; --surface: #1D1D1C; --tray: #000000; --fg: #F3F3EF; --muted: #ABABA4; --line: #575752;
+    --a: #3FC9AE; --b: #82A8FF; --c: #FF7F62; --gold-text: #FFCB1F;
+  }
+}
+:root[data-look="boxy"][data-theme="dark"] {
+  --bg: #111111; --surface: #1D1D1C; --tray: #000000; --fg: #F3F3EF; --muted: #ABABA4; --line: #575752;
+  --a: #3FC9AE; --b: #82A8FF; --c: #FF7F62; --gold-text: #FFCB1F;
+}
+
+/* ========== Fantasy: parchment by day, tavern by night, with a green felt dice tray ========== */
+:root[data-look="fantasy"] {
+  --bg: #E2D0A8; --surface: #F3E8CC; --tray: #1E3A2B; --tray-fg: #F6EBD0; --fg: #2B1A10; --muted: #674A30; --line: #B2925E;
+  --a: #23614A; --b: #2D4C86; --c: #98281C; --gold: #CF9C3E; --gold-text: #75480A; --die-ink: #2B1A10;
+  --round: .3; --pill: 5px; --tray-edge: inset 0 0 0 2px #B98A3A, inset 0 0 0 5px #1E3A2B, inset 0 0 0 6px rgba(207,156,62,.45);
+  --font-display: "Grenze Gotisch", "Old English Text MT", Georgia, serif;
+  --font-body: "Alegreya", Georgia, "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look="fantasy"]:not([data-theme="light"]) {
+    --bg: #19110C; --surface: #2A1D14; --tray: #14291E; --fg: #F2E5C8; --muted: #BFA67F; --line: #644A32;
+    --a: #74C296; --b: #94B5EA; --c: #EE7F63; --gold: #D9A648; --gold-text: #E0B158;
+    --tray-edge: inset 0 0 0 2px #8E6A2E, inset 0 0 0 5px #14291E, inset 0 0 0 6px rgba(217,166,72,.35);
+  }
+}
+:root[data-look="fantasy"][data-theme="dark"] {
+  --bg: #19110C; --surface: #2A1D14; --tray: #14291E; --fg: #F2E5C8; --muted: #BFA67F; --line: #644A32;
+  --a: #74C296; --b: #94B5EA; --c: #EE7F63; --gold: #D9A648; --gold-text: #E0B158;
+  --tray-edge: inset 0 0 0 2px #8E6A2E, inset 0 0 0 5px #14291E, inset 0 0 0 6px rgba(217,166,72,.35);
+}
+
+/* ========== shared by both ========== */
+/* Headings use the display font, and small labels are plain words instead of spaced capitals. */
+:where([data-look]) :is(.panel h2, .log-head h2, .sheet-head h2, .pop h2, .class h2, .life-head, .life-intro h3) { font-family: var(--font-display); font-size: 23px; line-height: 1.15; }
+:where([data-look]) :is(.tray-sub, .w-mods, .i-region, .slide-top label, .field span, .tech-meta, .race-epithet, .ammo-label, .slot-label, .filter-label, .wiz-step, .res-label, .lvl-badge small) { text-transform: none; letter-spacing: .01em; font-size: 13px; }
+/* Even borders. The colour that marks a class or resource moves from a thick edge to a small mark beside the name. */
+:where([data-look]) :is(.weapon, .item, .log li, .def, .res) { border: 2px solid var(--line); }
+:where([data-look]) :is(.slot, .slot-pick, .ammo-chip) { border-width: 2px; }
+:where([data-look]) .weapon:active { margin-bottom: 0; border-bottom-width: 2px; transform: translateY(2px); }
+:where([data-look]) :is(.w-name, .i-name, .l-name, .res > .res-label, .def > .res-label)::before {
+  content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 7px; background: var(--mark, var(--tone, var(--muted)));
+}
+:where([data-look]) .res-health { --mark: var(--c); }
+:where([data-look]) :is(.res-energy, .def) { --mark: var(--b); }
+:where([data-look]) .res-awareness { --mark: var(--a); }
+:where([data-look]) .res-movement { --mark: var(--gold); }
+
+/* ========== Boxy shapes ========== */
+:where([data-look="boxy"]) :is(.btn, .again, .done) { border: 2px solid var(--fg); }
+:where([data-look="boxy"]) .tray :is(.btn, .again) { border-color: transparent; }
+:where([data-look="boxy"]) .tabbar { border-top: 2px solid var(--fg); }
+:where([data-look="boxy"]) .tab[aria-current] { background: var(--fg); color: var(--bg); box-shadow: none; }
+:where([data-look="boxy"]) .die.d6 .face { border-radius: 3px; }
+:where([data-look="boxy"]) .menu-title { font-size: clamp(48px, 16vw, 92px); line-height: .92; }
+:where([data-look="boxy"]) .page-head h1 { font-size: 36px; }
+:where([data-look="boxy"]) .turn-bar b { margin-left: 3px; }
+:where([data-look="boxy"]) .sheet, :where([data-look="boxy"]) .pop { border: 2px solid var(--fg); }
+
+/* ========== Fantasy shapes ========== */
+[data-look="fantasy"] body { font-feature-settings: "lnum"; } /* numbers of an even height */
+:where([data-look="fantasy"]) :is(.weapon, .item, .res, .def, .feat, .tech, .updates, .fold > summary, .race-opt) { box-shadow: inset 0 0 0 2px var(--surface), inset 0 0 0 3px color-mix(in srgb, var(--line) 45%, transparent); }
+:where([data-look="fantasy"]) :is(.w-name, .i-name, .l-name, .res > .res-label, .def > .res-label)::before { width: 8px; height: 8px; transform: rotate(45deg); margin: 0 9px 1px 2px; }
+:where([data-look="fantasy"]) .panel h2::after { content: ""; flex: 1; align-self: center; height: 1px; background: linear-gradient(to right, var(--line), transparent); }
+:where([data-look="fantasy"]) .fold h2::after { content: none; }
+:where([data-look="fantasy"]) .menu-title { font-size: clamp(50px, 16vw, 88px); line-height: .95; }
+:where([data-look="fantasy"]) .menu-title::after {
+  content: ""; display: block; width: min(72%, 300px); height: 15px; margin: 16px auto 0; background: var(--gold-text);
+  --orn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 15'%3E%3Cpath d='M150 0l7.5 7.5-7.5 7.5-7.5-7.5zM131 3.500l4 4-4 4-4-4zM169 3.500l4 4-4 4-4-4zM0 7.500L122 6v3zM300 7.500L178 6v3z'/%3E%3C/svg%3E") center / contain no-repeat;
+  -webkit-mask: var(--orn); mask: var(--orn);
+}
+:where([data-look="fantasy"]) .page-head h1 { font-size: 38px; }
+:where([data-look="fantasy"]) :is(.btn, .again, .done):not(.ghost) { box-shadow: inset 0 0 0 1px rgba(43,26,16,.55), inset 0 0 0 2px rgba(255,244,214,.45); }
+:where([data-look="fantasy"]) .tabbar { border-top: 3px double var(--line); }
+:where([data-look="fantasy"]) :is(.sheet, .pop) { border: 3px double var(--line); }
+/* Carved corners where the browser can draw them; the others keep small plain corners. */
+@supports (corner-shape: scoop) {
+  :where([data-look="fantasy"]) :is(.weapon, .item, .res, .def, .feat, .tech, .updates, .fold > summary, .race-opt, .tray, .pop) { border-radius: 9px; corner-shape: scoop; }
+  :where([data-look="fantasy"]) :is(.btn, .again, .done, .chip) { border-radius: 9px; corner-shape: bevel; }
+}

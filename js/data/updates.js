@@ -13,6 +13,11 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.37.0', title: 'New themes', notes: [
+    'The app has a new Fantasy look, with parchment, old lettering and a green felt dice tray.',
+    'Prefer something else? Choose Boxy, with square corners and bold outlines, or the Original look in Settings.',
+    'Every theme works in light and dark.',
+    'The small dice on weapon cards are easier to see in dark mode.' ] },
   { version: '0.36.1', title: 'Spell balance', notes: [
     'Spell damage adds half your stat again: half Spirit for Aether Blast, and half Intelligence for Primed Stance.',
     'Healing Touch now heals half your Spirit plus half your Wisdom, and always at least 1 HP.',
