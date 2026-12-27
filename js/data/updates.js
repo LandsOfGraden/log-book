@@ -13,6 +13,8 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.35.1', title: 'Hourglass change', notes: [
+    'The Hourglass now works once per turn and only turns a 1 into an 8. It used to flip any die, once per roll.' ] },
   { version: '0.35.0', title: 'Full stat damage', notes: [
     'Weapon, technique and spell damage now add your full stat instead of half of it.',
     'Rolls to hit, dodge, Movement and Awareness still add half.' ] },

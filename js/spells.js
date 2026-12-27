@@ -15,23 +15,25 @@ function diceIn(state) { return casting.dice.filter(function (d) { return d.stat
 var TRICKS = {
   split: { ask: 'Split a die', pick: 'Tap the die to split.', can: function (d) { return d.v > 1; } },
   reroll: { ask: 'Reroll a die', pick: 'Tap the die to reroll.', can: function () { return true; } },
-  flip: { ask: 'Flip a die', pick: 'Tap the die to flip.', can: function () { return true; } }
+  /* Only a 1 can change, and only once per turn (turn.glass), so the button needs no die picked. */
+  flip: { ask: 'Turn a 1 into an 8', turn: 'glass', can: function (d) { return d.v === 1; } }
 };
 function unusedDice() { return casting.dice.filter(function (d) { return d.state !== 'used'; }); }
 function trickReady() {
   var k = castItem().dice.trick;
-  return !!(k && casting.open && !casting.tricked && unusedDice().some(TRICKS[k].can));
+  return !!(k && casting.open && !casting.tricked && !C.turn[TRICKS[k].turn] && unusedDice().some(TRICKS[k].can));
 }
 /* The most the unused dice could still add up to, counting a reroll or flip that has not been used. */
 function castReach() {
   var x = castItem().dice, left = unusedDice(), best = 0;
-  if (trickReady() && x.trick !== 'split') left.forEach(function (d) { best = Math.max(best, (x.trick === 'flip' ? x.s + 1 - d.v : x.s) - d.v); });
+  if (trickReady() && x.trick !== 'split') left.filter(TRICKS[x.trick].can).forEach(function (d) { best = Math.max(best, x.s - d.v); });
   return sumOf(left) + best;
 }
 function useTrick(d) {
   var x = castItem().dice, was = d.v, text;
   casting.picking = false;
   casting.tricked = true;
+  if (TRICKS[x.trick].turn) { C.turn[TRICKS[x.trick].turn] = true; persist(); }
   d.state = 'free';
   if (x.trick === 'split') {
     d.v = Math.ceil(was / 2);
@@ -40,8 +42,8 @@ function useTrick(d) {
     diceEl.insertBefore(extra.el, d.el.nextSibling);
     text = was + ' split into ' + d.v + ' and ' + extra.v;
   } else {
-    d.v = x.trick === 'flip' ? x.s + 1 - was : rand(x.s);
-    text = was + (x.trick === 'flip' ? ' flipped to ' : ' rerolled to ') + d.v;
+    d.v = x.trick === 'flip' ? x.s : rand(x.s);
+    text = was + (x.trick === 'flip' ? ' turned into ' : ' rerolled to ') + d.v;
   }
   showDie(d);
   d.die.classList.add('land');
@@ -234,7 +236,7 @@ function renderCast() {
   fin.hidden = true;
   if (casting.rolling) { calcEl.textContent = ''; return; }
   if (!open) {
-    var why = castBlock(), ready = 'Ready to roll.' + (int ? ' TN ' + t.tn + ' is ' + tn + ' with Int ' + num(int) + '.' : '') + (it.dice.carry && C.tomeDie ? ' Carrying over a ' + C.tomeDie + '.' : '') + (it.dice.text && !it.dice.carry ? ' ' + it.name + ': ' + it.dice.text : '');
+    var why = castBlock(), ready = 'Ready to roll.' + (int ? ' TN ' + t.tn + ' is ' + tn + ' with Int ' + num(int) + '.' : '') + (it.dice.carry && C.tomeDie ? ' Carrying over a ' + C.tomeDie + '.' : '') + (it.dice.text && !it.dice.carry ? ' ' + it.name + ': ' + it.dice.text + (it.dice.trick && C.turn[TRICKS[it.dice.trick].turn] ? ' Already used this turn.' : '') : '');
     go.textContent = (casting.dice ? 'Roll again' : 'Roll to cast') + ' (1 AP)';
     go.disabled = !!why;
     calcEl.textContent = [casting.dice ? casting.msg : (why ? '' : ready), why].filter(Boolean).join(' ');
@@ -520,7 +522,12 @@ function rollInTray(dice, done) {
 }
 
 $('castBurst').addEventListener('click', function () { casting.burst = !casting.burst; renderCast(); });
-$('castTrick').addEventListener('click', function () { casting.picking = !casting.picking; renderCast(); });
+$('castTrick').addEventListener('click', function () {
+  var trick = TRICKS[castItem().dice.trick];
+  if (trick.pick) { casting.picking = !casting.picking; renderCast(); return; }
+  var ready = unusedDice().filter(trick.can);
+  useTrick(ready.find(function (d) { return d.state === 'free'; }) || ready[0]);
+});
 $('castBlood').addEventListener('click', function () { casting.blood = !casting.blood; renderCast(); });
 $('castLess').addEventListener('click', function () { casting.spirit++; renderCast(); });
 $('castMore').addEventListener('click', function () { casting.spirit--; renderCast(); });

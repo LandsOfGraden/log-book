@@ -58,7 +58,7 @@ function halfStat(id, c) { return Math.floor(statOf(id, c) / 2); }
 /* Each turn gives 2 Action Points and 1 Utility Point. A reaction spends the Utility Point. */
 var TURN_AP = 2, TURN_UP = 1, SURGE_AT = 2, EVADE = 1, GRACE = 1;
 /* stance and grace count the ends of your turn left before Fortified Stance and Protective Grace stop. overflow is Overflowing Spirit.
-   overload is Aether Overload, and rend is how far Spell Rend lowers the enemy's AT and DT. */
+   overload is Aether Overload, and rend is how far Spell Rend lowers the enemy's AT and DT. glass: the Hourglass has been used this turn. */
 function normTurn(t) {
   t = t && typeof t === 'object' ? t : {};
   return {
@@ -72,7 +72,8 @@ function normTurn(t) {
     grace: Math.min(2, clampInt(t.grace)),
     overflow: t.overflow === true,
     overload: t.overload === true,
-    rend: Math.min(4, clampInt(t.rend))
+    rend: Math.min(4, clampInt(t.rend)),
+    glass: t.glass === true
   };
 }
 function derivedOf(c) {

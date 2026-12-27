@@ -95,6 +95,7 @@ function toggleTurn() {
     t.ap = turnAP(C);
     t.up = TURN_UP;
     C.spiritUsed = 0;
+    t.glass = false;
     C.wounds.forEach(function (w) { w.ready = false; });
     if (t.surge) { t.surge = false; ended.push('Defensive Surge'); }
     if (t.evade) { t.evade = false; ended.push('Evasive Step'); }
