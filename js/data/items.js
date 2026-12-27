@@ -172,7 +172,7 @@ function itemOf(id) { return ITEM_BY_ID[id] || UNKNOWN; }
 
 var CLASS_STAT_LABEL = { A: 'Agi', B: 'Agi or Might', C: 'Might' };
 
-var DMG_STAT_LABEL = { A: 'half Agi', B: 'half the higher of Agi or Might', C: 'half Might' };
+var DMG_STAT_LABEL = { A: 'Agi', B: 'the higher of Agi or Might', C: 'Might' };
 function dmgText(it) {
   if (it.kind === 'ammo') return it.ammo ? it.ammo.label + ' d' + it.ammo.die + ', bigger with each matching die' : '';
   if (it.kind === 'implement') return it.dice.text;

@@ -186,7 +186,7 @@ function renderFeatures() {
     box.appendChild(el('span', 'tech-text', f.text));
     if (f.stat) box.appendChild(el('span', 'feat-now', 'Reduces damage by ' + Math.max(0, statOf(f.stat)) + '.'));
     if (f.morale) box.appendChild(moraleRow());
-    if (f.id === 'primed-stance') box.appendChild(el('span', 'feat-now', 'Spell damage: ' + (halfStat('intelligence') < 0 ? '' : '+') + num(halfStat('intelligence')) + '.'));
+    if (f.id === 'primed-stance') box.appendChild(el('span', 'feat-now', 'Spell damage: ' + (statOf('intelligence') < 0 ? '' : '+') + num(statOf('intelligence')) + '.'));
     if (f.id === 'absolute-conduit') box.appendChild(el('span', 'feat-now', C.wounds.length ? 'Off while you have a wound.' : 'Active: you have no wounds.'));
     if (now) box.appendChild(el('span', 'feat-now', now));
     else if (spent) box.appendChild(el('span', 'feat-now', 'Used. ' + regainText(f.uses)));

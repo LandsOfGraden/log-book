@@ -478,11 +478,11 @@ function doDamage(w, btn, wb, mult, effect) {
   var my = ++token;
   var kind = effect ? 'Effect' : (mult > 1 ? 'Crit damage' : 'Damage');
   var tech = current && current.tech, mode = current && current.mode;
-  var extra = tech && tech.bonusDamage ? halfStat(tech.bonusDamage) : 0;
+  var extra = tech && tech.bonusDamage ? statOf(tech.bonusDamage) : 0;
   var xd = mode && mode.damageDie ? mode.damageDie : 0;
   var wd = woundMods(C).dmgDie, r3 = wd ? rand(wd) : 0;
-  var r = rand(w.dmg), r2 = xd ? rand(xd) : 0, ambush = ambushDamage(), total = Math.max(0, r * mult + wb.value + extra + ambush + r2 - r3);
-  var tail = (mult > 1 ? ' ×' + mult : '') + (wb.id ? plus('half ' + STAT_SHORT[wb.id], wb.value) : '') + (extra ? plus('half ' + STAT_SHORT[tech.bonusDamage], extra) + ' (' + tech.name + ')' : '') + (ambush ? plus('Ambush', ambush) : '') + (xd ? ' + ' + r2 + ' (d' + xd + ')' : '') + (wd ? plus('', -r3) + ' (d' + wd + ' wound)' : '');
+  var r = rand(w.dmg), r2 = xd ? rand(xd) : 0, ambush = ambushDamage(), total = Math.max(0, r * mult + wb.damage + extra + ambush + r2 - r3);
+  var tail = (mult > 1 ? ' ×' + mult : '') + (wb.id ? plus(STAT_SHORT[wb.id], wb.damage) : '') + (extra ? plus(STAT_SHORT[tech.bonusDamage], extra) + ' (' + tech.name + ')' : '') + (ambush ? plus('Ambush', ambush) : '') + (xd ? ' + ' + r2 + ' (d' + xd + ')' : '') + (wd ? plus('', -r3) + ' (d' + wd + ' wound)' : '');
   subEl.textContent = (tech ? techLabel(tech, mode) + ' · ' : '') + kind + ' · d' + w.dmg + (xd ? ' + d' + xd : '');
   calcEl.textContent = '';
   clearResult();
@@ -590,11 +590,11 @@ function doPoison(w, btn, wb, ammoIt, matchDice) {
   var at = DIE_STEPS.indexOf(a.die);
   var size = DIE_STEPS[Math.min(DIE_STEPS.length - 1, at + matchDice)];
   var tech = current && current.tech, mode = current && current.mode;
-  var extra = tech && tech.bonusDamage ? halfStat(tech.bonusDamage) : 0;
+  var extra = tech && tech.bonusDamage ? statOf(tech.bonusDamage) : 0;
   var wd = woundMods(C).dmgDie, r3 = wd ? rand(wd) : 0;
   var xd = mode && mode.damageDie ? mode.damageDie : 0;
   var rd = rand(w.dmg), re = rand(size), rx = xd ? rand(xd) : 0;
-  var ambush = ambushDamage(), total = Math.max(0, rd + wb.value + extra + ambush + rx - r3);
+  var ambush = ambushDamage(), total = Math.max(0, rd + wb.damage + extra + ambush + rx - r3);
   subEl.textContent = (tech ? techLabel(tech, mode) + ' · ' : '') + 'Damage d' + w.dmg + (xd ? ' + d' + xd : '') + ' + ' + a.label + ' d' + size;
   calcEl.textContent = '';
   clearResult();
@@ -628,7 +628,7 @@ function doPoison(w, btn, wb, ammoIt, matchDice) {
     pd.classList.remove('land', 'max', 'min'); void pd.offsetWidth; pd.classList.add('match');
     playLand();
     buzz(20);
-    var dmgLabel = rd + (wb.id ? plus('half ' + STAT_SHORT[wb.id], wb.value) : '') + (extra ? plus('half ' + STAT_SHORT[tech.bonusDamage], extra) + ' (' + tech.name + ')' : '') + (ambush ? plus('Ambush', ambush) : '') + (xd ? ' + ' + rx + ' (d' + xd + ')' : '') + (wd ? plus('', -r3) + ' (d' + wd + ' wound)' : '');
+    var dmgLabel = rd + (wb.id ? plus(STAT_SHORT[wb.id], wb.damage) : '') + (extra ? plus(STAT_SHORT[tech.bonusDamage], extra) + ' (' + tech.name + ')' : '') + (ambush ? plus('Ambush', ambush) : '') + (xd ? ' + ' + rx + ' (d' + xd + ')' : '') + (wd ? plus('', -r3) + ' (d' + wd + ' wound)' : '');
     var effLabel = a.label + ' d' + size + ' \u2192 ' + re + (matchDice ? ' (d' + a.die + ', +' + matchDice + (matchDice === 1 ? ' size' : ' sizes') + ')' : '');
     setResult(total, w.harm + ' damage', '+ ' + re + ' ' + a.label.toLowerCase());
     $('dmg').textContent = a.save + ' or poisoned for ' + a.turns + (a.turns === 1 ? ' turn' : ' turns') + '.';
@@ -658,7 +658,7 @@ function addToggle(label, key) {
   });
   againEl.appendChild(b);
 }
-function ambushBonus() { return Math.max(0, halfStat('might')) + Math.max(0, halfStat('agility')); }
+function ambushBonus() { return Math.max(0, statOf('might')) + Math.max(0, statOf('agility')); }
 function ambushDamage() { return current && current.ambush ? ambushBonus() : 0; }
 
 function showAfterDamage(w, btn) {

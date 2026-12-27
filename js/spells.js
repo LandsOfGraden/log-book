@@ -185,8 +185,8 @@ function rollSpellHit() {
 }
 /* What a damage spell deals, with every feature that adds to it. dice lists each die as [sides, result]. */
 function rollSpellDamage(t, burst, overload, excess) {
-  var d = rand(t.damage.die), dice = [[t.damage.die, d]], st = halfStat(t.damage.stat), n = d + st, text = '1d' + t.damage.die + ' (' + d + ')' + plus('half ' + STAT_NAME[t.damage.stat], st);
-  if (hasFeature('primed-stance')) { var int = halfStat('intelligence'); n += int; text += plus('half Int', int); }
+  var d = rand(t.damage.die), dice = [[t.damage.die, d]], st = statOf(t.damage.stat), n = d + st, text = '1d' + t.damage.die + ' (' + d + ')' + plus(STAT_NAME[t.damage.stat], st);
+  if (hasFeature('primed-stance')) { var int = statOf('intelligence'); n += int; text += plus('Int', int); }
   if (burst) { var b = rand(t.burst.die); dice.push([t.burst.die, b]); n += b; text += ' + 1d' + t.burst.die + ' (' + b + ')'; }
   if (excess) { n += excess; text += plus('Warstaff', excess); }
   n = Math.max(0, n);

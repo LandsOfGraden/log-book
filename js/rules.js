@@ -53,7 +53,7 @@ function statOf(id, c) {
   var m = woundMods(c);
   return (c.stats[id] || 0) + m.all + (m.stats[id] || 0);
 }
-/* The bonus a stat adds to attack rolls, damage, dodge, Movement and Awareness: half the stat, rounded down. */
+/* The bonus a stat adds to attack rolls, dodge, Movement and Awareness: half the stat, rounded down. Damage adds the full stat (statOf). */
 function halfStat(id, c) { return Math.floor(statOf(id, c) / 2); }
 /* Each turn gives 2 Action Points and 1 Utility Point. A reaction spends the Utility Point. */
 var TURN_AP = 2, TURN_UP = 1, SURGE_AT = 2, EVADE = 1, GRACE = 1;
@@ -97,9 +97,10 @@ function weaponStat(clsId) {
   return null;
 }
 
+/* value is added to the hit roll (half the stat), damage to the damage roll (the full stat). */
 function weaponBonus(it) {
   var id = weaponStat(it.cls.id);
-  return { id: id, value: id ? halfStat(id) : 0 };
+  return { id: id, value: id ? halfStat(id) : 0, damage: id ? statOf(id) : 0 };
 }
 
 /* Techniques from your class that you have unlocked. */

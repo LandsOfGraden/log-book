@@ -13,6 +13,9 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.35.0', title: 'Full stat damage', notes: [
+    'Weapon, technique and spell damage now add your full stat instead of half of it.',
+    'Rolls to hit, dodge, Movement and Awareness still add half.' ] },
   { version: '0.34.0', title: 'New implements', notes: [
     'Eight new implements, each with its own way to cast: Prism, Rod, Orb, Hourglass, Totem, Chalice, Stormstaff and Warstaff.',
     'Split, reroll or flip a die, gamble on exact matches, pay with Health, and more. Each one explains its rule in the dice tray.' ] },
