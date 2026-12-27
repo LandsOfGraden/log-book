@@ -103,7 +103,7 @@ function stepper(label, kind, id) {
   return wrap;
 }
 
-/* A skill's value is the score of its stat. Skills with two possible stats remember which one is chosen. */
+/* A skill's value is half its stat (skillScore). Skills with two possible stats remember which one is chosen. */
 function skillStatId(sk) {
   var chosen = C.skillStats && C.skillStats[sk.id];
   return sk.stats.indexOf(chosen) >= 0 ? chosen : sk.stats[0];
@@ -251,13 +251,11 @@ function buildSheet() {
     box.addEventListener('click', function () { pickSkill(sk); });
     box.setAttribute('aria-expanded', 'false');
     box.appendChild(el('span', 'sk-name', sk.name));
-    var lab = el('span', 'sk-stat');
     var val = el('span', 'sk-val', '0');
-    box.appendChild(lab);
     box.appendChild(val);
     li.appendChild(box);
     list.appendChild(li);
-    skillRefs[sk.id] = { box: box, lab: lab, val: val };
+    skillRefs[sk.id] = { box: box, val: val };
   });
 }
 
@@ -277,12 +275,11 @@ function updateSheetValues() {
   SKILLS.forEach(function (sk) {
     var r = skillRefs[sk.id];
     if (!r) return;
-    var sid = skillStatId(sk), score = num(skillScore(sk)), plusBy = skillGift(sk), tired = tiredSkill(sk);
+    var sid = skillStatId(sk), score = num(skillScore(sk));
     r.val.textContent = score;
-    r.val.classList.toggle('hurt', tired < 0);
+    r.val.classList.toggle('hurt', tiredSkill(sk) < 0);
     r.box.classList.toggle('innate', innateSkill(C) === sk.id);
-    r.lab.textContent = STAT_SHORT[sid] + (plusBy ? ' +' + plusBy : '') + (tired ? ' \u2212' + (-tired) : '');
-    r.box.setAttribute('aria-label', sk.name + ', uses ' + STAT_NAME[sid] + ', value ' + score);
+    r.box.setAttribute('aria-label', sk.name + ', uses half ' + STAT_NAME[sid] + ', value ' + score);
   });
 }
 

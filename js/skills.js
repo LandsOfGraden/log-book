@@ -88,7 +88,7 @@ function refreshSkillTray() {
   if (!current || current.phase !== 'skill') return;
   subEl.textContent = 'Skill check \u00B7 ' + skillSum(skillById(current.skill));
 }
-function skillSum(sk) { return 'd20' + plus(STAT_NAME[skillStatId(sk)], statOf(skillStatId(sk))) + skillExtras(sk); }
+function skillSum(sk) { return 'd20' + plus('half ' + STAT_NAME[skillStatId(sk)], halfStat(skillStatId(sk))) + skillExtras(sk); }
 /* Everything added besides the stat, such as " + Innate 2 + Pack 1 - Fatigue 1". */
 function skillExtras(sk) {
   var innate = innateSkill(C) === sk.id ? innateValue(C.level) : 0, pack = packBonus(sk.id), tired = tiredSkill(sk);
@@ -114,7 +114,7 @@ function rollSkill() {
   if (rollInFlight()) return;
   if (C.turn.active && C.turn.ap < 1) { turnNote(actionBlock('skill')); return; }
   var sk = skillById(current.skill), stat = skillStatId(sk), entry = pushUndo(null), r = rand(20), total = r + skillScore(sk);
-  var text = 'd20 (' + r + ')' + plus(STAT_NAME[stat], statOf(stat)) + skillExtras(sk);
+  var text = 'd20 (' + r + ')' + plus('half ' + STAT_NAME[stat], halfStat(stat)) + skillExtras(sk);
   turnNote(C.turn.active ? (spendAction(), 'Skill check: 1 AP spent.') : '');
   calcEl.textContent = '';
   againEl.hidden = true;
