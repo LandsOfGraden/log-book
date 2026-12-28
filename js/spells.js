@@ -142,7 +142,7 @@ function castBlock() {
   if (castItem().dice.bothHands && (hands.mainhand || hands.offhand || (slotEntry(C, 'mainhand') && slotEntry(C, 'offhand')))) return 'The ' + castItem().name + ' needs both hands to cast. Your other hand has to be empty and uninjured.';
   if (casting.t.uses && C.used[casting.t.id]) return casting.casts ? '' : casting.t.name + ' is used. ' + regainText(casting.t.uses);
   if (casting.t.tn ? !canPay(techCost(casting.t)) : currentEnergy() < techCost(casting.t)) return 'Not enough Energy. ' + casting.t.name + ' costs ' + techCost(casting.t) + ' and you have ' + currentEnergy() + '.';
-  return actionBlock('spell');
+  return (casting.t.damage && noTargets()) || actionBlock('spell');
 }
 
 /* A spell with no Target Number: one tap casts it for its full cost. */

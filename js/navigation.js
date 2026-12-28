@@ -1,8 +1,10 @@
 /* Switching between pages, by tab, address or swipe, and how many show side by side. */
 
 /* ---- pages (hash routing) ---- */
-var PAGES = ['roller', 'character', 'gear', 'items'];
-/* Wide landscape screens show pages side by side: two on a phone or tablet, three on a computer, all four on a very wide screen. */
+var PLAYER_PAGES = ['roller', 'character', 'gear', 'items'], GM_PAGES = ['gm-roller', 'gm-lib', 'gm', 'gm-shops', 'gm-plans'];
+/* The set being used now. Each set has its own tab bar, and swiping stays inside it. */
+var PAGES = PLAYER_PAGES;
+/* Wide landscape screens show pages side by side: two on a phone or tablet, three on a computer, four on a very wide screen. */
 var WIDE_2 = window.matchMedia('(orientation: landscape) and (min-width: 600px)');
 var WIDE_3 = window.matchMedia('(orientation: landscape) and (min-width: 1200px)');
 var WIDE_4 = window.matchMedia('(orientation: landscape) and (min-width: 1600px)');
@@ -13,26 +15,28 @@ function turned() { return colsNow() !== pageCols; }
 function route() {
   var h = (location.hash || '').replace('#', '');
   /* The app opens on the main menu, and the other pages need a character. */
-  if (h !== 'gm' && (PAGES.indexOf(h) < 0 || !hasCharacter())) h = 'menu';
-  /* The menu and GM Tools stand alone, with no tab bar or swiping. */
-  var menu = h === 'menu' || h === 'gm', i = PAGES.indexOf(h);
-  var cols = colsNow();
+  var gm = GM_PAGES.indexOf(h) >= 0;
+  if (!gm && (PLAYER_PAGES.indexOf(h) < 0 || !hasCharacter())) h = 'menu';
+  /* The menu stands alone, with no tab bar or swiping. */
+  var menu = h === 'menu', set = gm ? GM_PAGES : PLAYER_PAGES;
+  if (!menu && set !== PAGES) { PAGES = set; pageCols = 0; }
+  var i = PAGES.indexOf(h), cols = colsNow();
   /* Turning the screen starts from the page before this one, so Character sits beside the Roller. */
   if (cols !== pageCols) { firstPage = i - cols + 1; pageCols = cols; }
   /* Pages already showing stay where they are; otherwise move just far enough to show the chosen one. */
   if (!menu) firstPage = Math.max(0, Math.min(Math.max(firstPage, i - cols + 1), i, PAGES.length - cols));
   $('page-menu').hidden = h !== 'menu';
-  $('page-gm').hidden = h !== 'gm';
-  if (h === 'gm') renderGM();
+  if (gm) renderGmPages();
   /* With every page showing there is nothing to switch between. */
   var all = !menu && cols === PAGES.length;
-  $('tabbar').hidden = menu || all;
+  $('tabbar').hidden = menu || all || gm;
+  $('gmTabbar').hidden = !gm || all;
   document.body.classList.toggle('all-pages', all);
   document.body.classList.toggle('on-menu', menu);
   document.body.classList.toggle('split', !menu && cols > 1);
   document.body.classList.toggle('divided', !menu && cols > 2);
   document.body.style.setProperty('--cols', cols);
-  PAGES.forEach(function (p, n) { $('page-' + p).hidden = menu || n < firstPage || n >= firstPage + cols; });
+  PLAYER_PAGES.concat(GM_PAGES).forEach(function (p) { var n = PAGES.indexOf(p); $('page-' + p).hidden = menu || n < 0 || n < firstPage || n >= firstPage + cols; });
   document.querySelectorAll('.tab').forEach(function (t) {
     var p = t.getAttribute('href').slice(1);
     if (!$('page-' + p).hidden) t.setAttribute('aria-current', p === h ? 'page' : 'true');
@@ -61,7 +65,7 @@ var slideTo;
   var st = null, busy = false, SPEED = 0.45, FRACTION = 0.33;
   function blocked(t) {
     if (document.body.classList.contains('on-menu')) return true;
-    if (!$('sheet').hidden || !$('rosterSheet').hidden || !$('xferSheet').hidden || !$('joinSheet').hidden || !$('wiz').hidden || !$('lvlPop').hidden || !$('dodgePop').hidden) return true;
+    if (sheetOpen()) return true;
     return !!(t && t.closest && t.closest('input, textarea, select, [role="slider"], .sheet, .pop'));
   }
   function move(p, x) { p.style.transform = 'translateX(' + x + 'px)'; }

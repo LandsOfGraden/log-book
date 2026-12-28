@@ -45,7 +45,7 @@ function gmSentText(last) {
   if (a && a[1] === 'd') return who + ' dodges it.';
   if (a && a[1] === 't') return who + ' took ' + num(a[2]) + ' damage.';
   if (last.dmg !== null) return 'Sent to ' + who + '. Waiting for them to take it.';
-  return (last.crit ? 'Critical! ' : '') + (a ? 'It hits ' + who + '. Roll the damage.' : 'Sent to ' + who + (p && p.on ? '. Waiting for their answer.' : ', who is disconnected. They will see it when they are back.'));
+  return (last.crit ? 'Critical! ' : '') + (a || last.hit ? 'It hits ' + who + '. Roll the damage.' : 'Sent to ' + who + (p && p.on ? '. Waiting for their answer.' : ', who is disconnected. They will see it when they are back.'));
 }
 /* What the players' devices are told about attacks. */
 function gmAttacksOut() {
@@ -55,10 +55,10 @@ function gmAttacksOut() {
 }
 /* Redraws after news from a player, keeping whatever the GM is typing on the cards. */
 function gmRemote() {
-  var kept = {}, at = document.activeElement, focus = at && $('gmList').contains(at) ? at.getAttribute('aria-label') : '';
+  var kept = {}, at = document.activeElement, focus = at && ($('gmList').contains(at) || $('gmTray').contains(at)) ? at.getAttribute('aria-label') : '';
   document.querySelectorAll('#gmList input').forEach(function (i) { kept[i.getAttribute('aria-label')] = i.value; });
   gmChanged();
-  document.querySelectorAll('#gmList input, #gmList select, #gmList button').forEach(function (i) {
+  document.querySelectorAll('#gmList input, #gmList button, #gmTray select').forEach(function (i) {
     var name = i.getAttribute('aria-label');
     if (i.tagName === 'INPUT' && kept[name]) i.value = kept[name];
     if (focus && name === focus) i.focus({ preventScroll: true });
@@ -69,6 +69,13 @@ function gmNews(was) {
   var changed = false;
   Object.keys(SES.players).forEach(function (pid) {
     var p = SES.players[pid];
+    if (gmOrdersDone(pid, p)) changed = true;
+    p.buys.forEach(function (b) {
+      if (GM.got.indexOf(b[0]) >= 0) return;
+      GM.got = GM.got.concat(b[0]).slice(-200);
+      changed = true;
+      shopSold(p, b);
+    });
     p.hits.forEach(function (h) {
       if (GM.got.indexOf(h[0]) >= 0) return;
       GM.got = GM.got.concat(h[0]).slice(-200);
@@ -143,12 +150,13 @@ function renderFoe() {
   var show = !!x && $('dodgePop').hidden, was = !$('foePop').hidden;
   $('foePop').hidden = $('foeBack').hidden = !show;
   if (!show) return;
-  /* AT turns the attack away by itself, which also frees a locked dodge. */
-  if (!x.said && x.total < defNow.at) {
-    x.note = 'Your AT of ' + num(defNow.at) + ' blocks it.';
-    foeSay(x, 'b');
+  /* AT turns attacks away by itself, which also frees a locked dodge. This includes any behind the one showing, so the GM is not kept waiting. */
+  SES.foes.forEach(function (y) {
+    if (y.said || y.hide || y.total >= defNow.at) return;
+    y.note = 'Your AT of ' + num(defNow.at) + ' blocks it.';
+    foeSay(y, 'b');
     if (C.dodgeFails) { C.dodgeFails = 0; persist(); updateDefence(); }
-  }
+  });
   var hurt = x.said === 'h' && x.dmg !== null, acts = $('foeActs'), locked = (C.dodgeFails || 0) >= 2;
   $('foeTitle').textContent = x.by + ' attacks you';
   $('foeBig').textContent = num(hurt || x.said === 't' ? x.dmg : x.total);
@@ -170,6 +178,31 @@ function renderFoe() {
 }
 $('foeWait').addEventListener('click', function () { SES.foes.forEach(function (x) { x.hide = false; }); renderFoe(); });
 
+/* ---- defeated enemies ---- */
+/* Who damage can go to: enemies and neutral NPCs still standing. */
+function sesTargets() { return SES.fight.list.filter(function (f) { return (f.side === 'enemy' || f.side === 'neutral') && !f.down; }); }
+/* Why an attack would be wasted in a live fight, or ''. */
+function noTargets() { return sesHoldsTurn() && !sesTargets().length ? 'Every enemy is defeated, so there is nobody to attack.' : ''; }
+var fallTimer = 0;
+/* Tells the player who has just gone down. was: the fight before this update. */
+function tellFallen(was) {
+  var now = SES.fight, note = $('rollTurnMsg');
+  if (!sesMe()) { hideFallen(); return; }
+  /* Someone new to fight: the message that nobody is left no longer holds. */
+  if (!noTargets() && /^Every enemy is defeated/.test(note.textContent)) turnNote('');
+  var old = was && was.id === now.id ? was.list : [];
+  var names = now.list.filter(function (f) { return f.side !== 'player' && f.down && old.some(function (o) { return o.uid === f.uid && !o.down; }); }).map(function (f) { return f.name; });
+  if (!names.length) return;
+  var over = !sesTargets().length;
+  $('fallen').textContent = (names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] + ' are' : names[0] + ' is') + ' defeated!' + (over ? ' No enemies are left.' : '');
+  $('fallen').hidden = false;
+  buzz(120);
+  clearTimeout(fallTimer);
+  if (!over) fallTimer = setTimeout(hideFallen, 6000);
+}
+function hideFallen() { clearTimeout(fallTimer); $('fallen').hidden = true; }
+$('fallen').addEventListener('click', hideFallen);
+
 /* ---- damage the player deals ---- */
 /* Offers the enemies in the fight for the damage just rolled. many: it can hit more than one. spell: it has no undo. */
 function offerHit(n, many, spell) {
@@ -188,8 +221,9 @@ function renderDeal() {
   box.hidden = !d || !sesHoldsTurn();
   if (box.hidden) return;
   var open = d.many || d.left > 0;
-  var names = SES.fight.list.filter(function (f) { return (f.side === 'enemy' || f.side === 'neutral') && !f.down && !d.sent.some(function (s) { return s.uid === f.uid; }); });
+  var names = sesTargets().filter(function (f) { return !d.sent.some(function (s) { return s.uid === f.uid; }); });
   if (d.sent.length) box.appendChild(el('p', null, 'Sent ' + d.n + ' damage to ' + d.sent.map(function (s) { return s.name; }).join(', ') + '.'));
+  if (!d.sent.length && !names.length) box.appendChild(el('p', null, 'Every enemy is defeated, so this damage has no target.'));
   if (!open || !names.length) return;
   box.appendChild(el('p', null, d.sent.length ? 'Who else does it hit?' : 'Who takes the ' + d.n + ' damage?'));
   var row = el('div', 'deal-row');

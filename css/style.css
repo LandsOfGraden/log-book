@@ -801,11 +801,15 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
 .gm-turn { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; min-width: 0; }
 .gm-turn b { font-family: var(--font-display); font-size: 24px; font-weight: 400; line-height: 1.2; }
 .gm-turn span { font-size: 14.5px; font-weight: 800; overflow-wrap: anywhere; min-width: 0; }
+.gm-tray { flex: 1 0 100%; box-sizing: border-box; min-width: 0; margin-top: 8px; scroll-margin: 8px 0; }
+.gm-tray .match-row:has(> .tray-result:empty) { display: none; }
+@media (max-height: 699px) { .gm-bar { position: static; } } /* too short to keep the tray pinned */
+.gm-tray .gm-aware { margin-top: 0; }
 .gm-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .gm-row .btn { flex: 1 1 0; padding-inline: 10px; }
 .gm-row .adj-amt { flex: 0 1 64px; height: 44px; box-sizing: border-box; }
 .gm-row .btn:disabled, .gm-spend .btn:disabled { opacity: .45; cursor: default; }
-.item.gm-card { display: block; scroll-margin: 112px 0 12px; } /* keeps it clear of the pinned turn bar */
+.item.gm-card { display: block; scroll-margin: calc(var(--gm-bar, 0px) + 12px) 0 12px; } /* keeps it clear of the pinned turn bar */
 /* The border shows the side: green for players and allies, red for enemies, blue for neutral. Whoever is acting has a gold ring around it. */
 .item.gm-card { border: 2px solid var(--tone); }
 .gm-card.now, .ses-order li.now { outline: 3px solid var(--gold); outline-offset: 1px; }
@@ -818,8 +822,6 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
 .gm-hp b { font-family: var(--font-display); font-weight: 400; font-size: 28px; line-height: 1; color: var(--fg); margin-right: 4px; }
 .gm-aware { flex: 1 1 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 800; }
 .gm-aware .adj-amt { flex: 0 0 96px; }
-.gm-result { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
-.gm-result p { flex: 1 1 130px; margin: 0; font-size: 13.5px; }
 .gm-big { display: flex; flex-direction: column; align-items: center; font-size: 12px; font-weight: 800; color: var(--muted); }
 .gm-big b { font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 1; color: var(--fg); }
 .gm-count { margin: 8px 0 0; }
@@ -843,11 +845,14 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
 .gm-spend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
 .gm-spend .btn { padding: 6px; line-height: 1.2; white-space: normal; }
 .gm-spend small { display: block; font-size: 12px; color: var(--muted); }
+/* The turn bar is one line, to leave room under the pinned tray. */
+#gmBar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+#gmBar > .gm-turn { flex: 1 1 0; flex-direction: column; gap: 0; }
+#gmBar > .gm-row { margin-top: 0; }
+#gmBar > .note { flex: 1 0 100%; }
 @container (min-width: 700px) {
   #gmList { align-items: start; }
-  .gm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
-  .gm-turn { flex: 1 1 0; }
-  .gm-bar .gm-row { margin-top: 0; }
+  #gmBar > .gm-turn { flex-direction: row; gap: 2px 12px; }
   .gm-spend { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
@@ -946,6 +951,12 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
 }
 
 /* attacks and damage in a live session */
+/* Says who was just defeated, on any page. Tap to close. */
+.fallen {
+  position: fixed; z-index: 25; bottom: calc(var(--bar) + env(safe-area-inset-bottom, 0px) + 12px); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(440px, calc(100% - 32px));
+  padding: 14px 20px; border: 2px solid #1B1405; border-radius: calc(14px * var(--round)); background: var(--gold); color: #1B1405; box-shadow: 0 8px 24px rgba(0,0,0,.45);
+  font: inherit; font-size: 17px; font-weight: 800; line-height: 1.3; text-align: center; overflow-wrap: anywhere; cursor: pointer;
+}
 .foe-wait { width: 100%; margin-bottom: 8px; }
 .foe-acts { display: flex; flex-direction: column; gap: 8px; }
 #foePop p { margin: 0; text-align: center; }
@@ -956,3 +967,41 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
 .deal-row .btn { flex: 1 1 120px; border-color: var(--tone); overflow-wrap: anywhere; }
 .gm-aware { margin-top: 8px; }
 .gm-aim { flex: 0 1 190px; min-width: 0; height: 44px; padding: 0 10px; border: 2px solid var(--line); border-radius: calc(10px * var(--round)); background: var(--bg); color: var(--fg); font: inherit; }
+
+/* ---------- GM pages ---------- */
+.tabs.five { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding-inline: 4px; }
+.five .tab { font-size: 11.5px; letter-spacing: 0; padding-inline: 0; }
+.field select { width: 100%; min-height: 48px; padding: 8px 12px; box-sizing: border-box; font: inherit; font-size: 16px; font-weight: 700; border: 2px solid var(--line); border-radius: calc(12px * var(--round)); background: var(--surface); color: var(--fg); }
+.field select:focus-visible, .step-done input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.lib-list { align-items: stretch; margin-top: 10px; }
+.lib-card { min-width: 0; }
+.lib-card .i-more { gap: 10px; padding-bottom: 14px; }
+.lib-card .gm-row { margin-top: 0; }
+.lib-card .field input { width: 100%; box-sizing: border-box; }
+.lib-card .hint, .lib-card .note { margin: 0; }
+.lib-line { align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.lib-line .i-name { flex: 1 1 110px; font-size: 15px; }
+.lib-line .adj-amt { flex: 0 0 62px; }
+.lib-line .btn { flex: 0 0 auto; }
+.lib-x { min-width: 44px; padding-inline: 0; font-size: 20px; }
+.scene-text { margin: 6px 0 0; font-size: 16px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.scene-text.quiet { font-size: 14px; color: var(--muted); }
+.gm-dice { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.gm-dice .btn { padding-inline: 0; }
+.gm-now { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.gm-now p { flex: 1 1 160px; margin: 0; font-weight: 800; overflow-wrap: anywhere; }
+.gm-now .btn { display: inline-flex; align-items: center; text-decoration: none; box-sizing: border-box; }
+.party-bar { grid-column: 1 / -1; height: 8px; margin: 3px 0; border-radius: calc(4px * var(--round)); background: var(--line); overflow: hidden; }
+.party-bar span { display: block; height: 100%; background: var(--a); }
+.master { display: flex; flex-direction: column; gap: 10px; }
+.master-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.master-grid .btn { padding-inline: 8px; }
+.finder .filters { margin: 8px 0 0; }
+.finder .filters:empty { display: none; }
+.step-row { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 2px solid var(--line); border-radius: calc(12px * var(--round)); }
+.step-done { display: flex; align-items: center; gap: 10px; min-height: 32px; font-weight: 800; }
+.step-done input { width: 22px; height: 22px; margin: 0; accent-color: var(--gold); }
+#orderSays { display: flex; flex-direction: column; gap: 8px; }
+#orderSays p { font-size: 16px; color: var(--fg); overflow-wrap: anywhere; }
+.visit .btn { grid-column: 2; grid-row: 1 / span 3; }
+#sesPanel .gm-row:not(:has(> .btn:not([hidden]))) { display: none; }

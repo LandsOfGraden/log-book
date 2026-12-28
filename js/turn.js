@@ -60,7 +60,8 @@ function renderTurn() {
 /* Attacks, techniques, spells, movement and skill checks cost 1 AP on your turn. Outside it, a plain attack is an opportunity attack for 1 UP.
    Points do not come back with undo, or undo would be a free reroll. */
 function actionBlock(kind) {
-  var t = C.turn;
+  var t = C.turn, nobody = kind === 'attack' || kind === 'technique' ? noTargets() : '';
+  if (nobody) return nobody;
   if (t.active) return t.ap < 1 ? 'No Action Points left. End your turn, then start your next one.' : '';
   if (kind !== 'attack') return 'It is not your turn. Tap Start turn to get your Action Points.';
   return t.up < 1 ? 'No Utility Point left for an opportunity attack. Tap Start turn on your next turn.' : '';

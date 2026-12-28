@@ -28,11 +28,9 @@ function exportText(noPics) {
 
 function toCode(text) { return XFER_CODE + btoa(unescape(encodeURIComponent(JSON.stringify(JSON.parse(text))))); }
 
-function exportFile() {
-  var who = $('xferWho').value;
-  var base = who === 'all' ? 'graden-characters' : (slug(R.chars[who].name || '') || 'character');
-  var name = base + '-' + new Date().toISOString().slice(0, 10) + '.json';
-  var url = URL.createObjectURL(new Blob([exportText()], { type: 'application/json' }));
+/* Downloads text as a file. */
+function saveFile(name, text) {
+  var url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   var a = el('a');
   a.href = url;
   a.download = name;
@@ -40,6 +38,12 @@ function exportFile() {
   a.click();
   a.remove();
   setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+}
+function exportFile() {
+  var who = $('xferWho').value;
+  var base = who === 'all' ? 'graden-characters' : (slug(R.chars[who].name || '') || 'character');
+  var name = base + '-' + new Date().toISOString().slice(0, 10) + '.json';
+  saveFile(name, exportText());
   xferMsg('xferOutMsg', 'Saving ' + name + '. If no file appears in your downloads, use Copy as code.');
 }
 

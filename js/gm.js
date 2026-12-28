@@ -3,7 +3,11 @@
 var GM_KEY = 'weaponRoller.gm', GM_LIMIT = 40, GM_LOG = 40;
 /* list: everyone in the fight, in turn order once it starts. now: the uid of whoever is acting. spent: morale used this round. begun: when this fight started, which tells one fight from the next. */
 var GM = { list: [], active: false, begun: 0, round: 0, now: '', morale: 0, spent: false, log: [], level: 1, tier: 'standard',
-  got: [] }; /* the ids of hits from players already taken off an enemy, so none counts twice */
+  got: [], /* the ids of hits from players already taken off an enemy, so none counts twice */
+  tray: '', ready: false, /* js/gm-tray.js */
+  scenes: [], /* narrative encounters running now: { uid, name, read, notes, shown } (js/gm-lib.js) */
+  orders: [], /* what the GM has done to players that their devices have not confirmed yet (js/gm-party.js) */
+  shop: null }; /* the open shop: { id, to, at } (js/gm-shops.js) */
 /* The sides an enemy or NPC can be on: [side, name, colour]. Players and allies are green, enemies red, neutral ones blue. */
 var GM_SIDES = [['enemy', 'Hostile', 'c'], ['neutral', 'Neutral', 'b'], ['ally', 'Allied', 'a']];
 var gmAddSide = 'enemy';
@@ -29,7 +33,9 @@ function normFighter(d) {
   f.hp = gmInt(d.hp, 0, f.max, f.max);
   f.hits = gmInt(d.hits, 0, 99, 0);
   f.aim = gmText(d.aim, 60);
-  f.last = d.last && typeof d.last === 'object' ? { id: gmText(d.last.id, 30), to: gmText(d.last.to, 60), total: gmInt(d.last.total, -99, 199, 0), crit: !!d.last.crit, dmg: gmInt(d.last.dmg, 0, 9999, null) } : null;
+  f.note = gmText(d.note, 1000);
+  f.last = d.last && typeof d.last === 'object' ? { id: gmText(d.last.id, 30), to: gmText(d.last.to, 60), d: gmInt(d.last.d, 0, 20, 0), total: gmInt(d.last.total, -99, 199, 0), crit: !!d.last.crit,
+    hit: typeof d.last.hit === 'boolean' ? d.last.hit : null, dice: (Array.isArray(d.last.dice) ? d.last.dice : []).slice(0, 20).map(function (n) { return gmInt(n, 1, 20, 1); }), dmg: gmInt(d.last.dmg, 0, 9999, null) } : null;
   return f;
 }
 function loadGM() {
@@ -46,6 +52,11 @@ function loadGM() {
   GM.level = ENEMY_BASE[d.level] ? Number(d.level) : 1;
   GM.tier = ENEMY_TIERS.some(function (t) { return t.id === d.tier; }) ? d.tier : 'standard';
   GM.got = (Array.isArray(d.got) ? d.got : []).map(String).slice(-200);
+  GM.tray = gmText(d.tray, 60);
+  GM.ready = d.ready === true;
+  GM.scenes = normList(d.scenes, SCENES_ON, normRunning);
+  GM.orders = normList(d.orders, 200, normOrder);
+  GM.shop = d.shop && typeof d.shop === 'object' ? { id: gmText(d.shop.id, 40), to: gmText(d.shop.to, 80), at: gmText(d.shop.at, 40) } : null;
   GM.log = (Array.isArray(d.log) ? d.log : []).filter(function (x) { return x && typeof x === 'object'; }).slice(0, GM_LOG).map(function (x) {
     return { name: gmText(x.name, 60), text: gmText(x.text, 200), total: gmText(x.total, 12), tone: ['a', 'b', 'c'].indexOf(x.tone) >= 0 ? x.tone : 'b' };
   });
@@ -101,22 +112,27 @@ function gmAdd(f) {
   if (GM.active) gmSort();
   return true;
 }
-/* Enemies sharing a name are numbered: Wolf 1, Wolf 2. */
-function gmAddFoes(name, count) {
-  var tier = ENEMY_TIERS.find(function (t) { return t.id === GM.tier; }), base = ENEMY_BASE[GM.level][GM.tier], top = 0, added = 0;
-  name = name || tier.name + (gmAddSide === 'enemy' ? ' enemy' : gmAddSide === 'ally' ? ' ally' : ' NPC');
+/* The enemy or NPC being described in the form at the top of the Compendium. */
+function gmFormFoe(name) {
+  var tier = ENEMY_TIERS.find(function (t) { return t.id === GM.tier; }), b = ENEMY_BASE[GM.level][GM.tier];
+  return { name: name || tier.name + (gmAddSide === 'enemy' ? ' enemy' : gmAddSide === 'ally' ? ' ally' : ' NPC'), side: gmAddSide, note: '',
+           at: b.at, max: b.hp, hit: b.hit, n: b.n, die: b.die, dmg: b.dmg, crit: ENEMY_CRIT, aware: tier.aware };
+}
+function gmSideCount(n, side) { return n + (side === 'enemy' ? (n === 1 ? ' enemy' : ' enemies') : (side === 'ally' ? ' allied' : ' neutral') + (n === 1 ? ' NPC' : ' NPCs')); }
+/* Adds count copies of x to the fight and returns how many fitted. Those sharing a name are numbered: Wolf 1, Wolf 2. Call gmChanged after it. */
+function gmAddFoes(x, count) {
+  var top = 0, added = 0, name = x.name;
   GM.list.forEach(function (f) {
     if (gmPlayer(f)) return;
     if (f.name === name) { top = Math.max(top, 1); f.name = name + ' 1'; return; }
     if (f.name.indexOf(name + ' ') === 0 && /^\d+$/.test(f.name.slice(name.length + 1))) top = Math.max(top, Number(f.name.slice(name.length + 1)));
   });
   for (var i = 1; i <= count; i++) {
-    var f = { uid: newUid(), side: gmAddSide, foe: gmAddSide === 'enemy', name: count > 1 || top ? name + ' ' + (top + i) : name, aware: tier.aware, roll: null,
-              at: base.at, hp: base.hp, max: base.hp, hit: base.hit, n: base.n, die: base.die, dmg: base.dmg, crit: ENEMY_CRIT, hits: 0, last: null };
+    var f = { uid: newUid(), side: x.side, foe: x.side === 'enemy', name: count > 1 || top ? name + ' ' + (top + i) : name, roll: null, hp: x.max, hits: 0, last: null, note: x.note };
+    GM_FIELDS.forEach(function (k) { f[k[0]] = x[k[0]]; });
     if (gmAdd(f)) added++;
   }
-  showNote('gmFoeMsg', added < count ? 'The fight is full at ' + GM_LIMIT + '. Remove someone to add more.' : 'Added ' + added + (gmAddSide === 'enemy' ? (added === 1 ? ' enemy.' : ' enemies.') : (gmAddSide === 'ally' ? ' allied' : ' neutral') + (added === 1 ? ' NPC.' : ' NPCs.')));
-  gmChanged();
+  return added;
 }
 function gmRemove(uid) {
   if (GM.active && GM.now === uid) { gmStep(); if (GM.now === uid) gmStop(); }
@@ -136,6 +152,7 @@ function gmStart() {
   GM.round = 1;
   GM.spent = false;
   GM.now = GM.list.find(function (f) { return !gmDown(f); }).uid;
+  if (!gmPlayer(gmFind(GM.now))) gmLoad(gmFind(GM.now), true);
   showNote('gmTurnMsg', '');
   gmChanged();
 }
@@ -149,7 +166,7 @@ function gmStep() {
   }
   var f = GM.list[i];
   GM.now = f.uid;
-  if (!gmPlayer(f)) { f.hits = 0; f.last = null; }
+  if (!gmPlayer(f)) { f.hits = 0; f.last = null; gmLoad(f, true); }
 }
 /* Ends the fight but keeps everyone in the list. The next one rolls awareness again. */
 function gmStop() {
@@ -172,25 +189,8 @@ function gmMove(uid, by) {
   gmChanged();
 }
 
-/* ---- enemy rolls ---- */
+/* ---- enemy numbers (their rolls are in js/gm-tray.js) ---- */
 function gmDice(f) { return f.n + 'd' + f.die; }
-function gmAttack(f) {
-  var d = rand(20), to = gmAim(f);
-  unlockAudio(); playLand(); buzz(20);
-  f.hits++;
-  f.last = { id: newUid(), to: to ? to.uid : '', total: d + f.hit, crit: d >= f.crit, dmg: null };
-  gmNote(f.name, 'Attack' + (to ? ' on ' + to.name : '') + ': d20 (' + d + ')' + plus('', f.hit) + (f.last.crit ? ', critical' : ''), f.last.total, gmTone(f.side));
-  gmChanged();
-}
-/* A crit rolls the damage dice and doubles them, but not the bonus. */
-function gmDamage(f) {
-  var dice = [], sum = 0, crit = f.last.crit;
-  unlockAudio(); playLand(); buzz(20);
-  for (var i = 0; i < f.n; i++) { dice.push(rand(f.die)); sum += dice[i]; }
-  f.last.dmg = Math.max(0, sum * (crit ? 2 : 1) + f.dmg);
-  gmNote(f.name, (crit ? 'Critical damage: ' : 'Damage: ') + gmDice(f) + ' (' + dice.join(', ') + ')' + (crit ? ' \u00D7 2' : '') + plus('', f.dmg), f.last.dmg, gmTone(f.side));
-  gmChanged();
-}
 function gmHurt(f, amount) {
   var was = f.hp;
   f.hp = Math.max(0, Math.min(f.max, f.hp + amount));
@@ -230,15 +230,16 @@ function gmNumber(value, label, cls) {
   i.setAttribute('aria-label', label);
   return i;
 }
-/* Removing takes two taps, so a slip does not lose anyone. */
-function gmRemoveBtn(f) {
-  var b = gmBtn('Remove', 'btn ghost', function () {
-    if (b.dataset.armed) { gmRemove(f.uid); return; }
+/* A button that takes two taps, so a slip does not lose anything. */
+function gmSureBtn(text, label, fn) {
+  var b = gmBtn(text, 'btn ghost', function () {
+    if (b.dataset.armed) { fn(); return; }
     b.dataset.armed = '1'; b.textContent = 'Tap again';
-    setTimeout(function () { delete b.dataset.armed; b.textContent = 'Remove'; }, 3000);
-  }, 'Remove ' + f.name);
+    setTimeout(function () { delete b.dataset.armed; b.textContent = text; }, 3000);
+  }, label);
   return b;
 }
+function gmRemoveBtn(f) { return gmSureBtn('Remove', 'Remove ' + f.name, function () { gmRemove(f.uid); }); }
 function gmSub(f) {
   return (!gmPlayer(f) ? (f.foe ? '' : f.side === 'ally' ? 'Allied NPC \u00B7 ' : 'Neutral NPC \u00B7 ') + 'AT ' + f.at + ' \u00B7 d20' + plus('', f.hit) + ' \u00B7 ' + gmDice(f) + plus('', f.dmg) + (f.crit < 20 ? ' \u00B7 crits ' + f.crit + '\u201320' : '') : joinedText(SES.players[f.pid])) +
     (GM.active ? ' \u00B7 awareness ' + num(f.roll) : '');
@@ -288,23 +289,13 @@ function gmFoeBody(li, f) {
   row.appendChild(amt);
   row.appendChild(gmBtn('Damage', 'btn ghost', function () { change(-1); }, 'Damage ' + f.name));
   row.appendChild(gmBtn('Heal', 'btn ghost', function () { change(1); }, 'Heal ' + f.name));
-  if (!gmDown(f)) row.appendChild(gmBtn('Attack', 'btn', function () { gmAttack(f); }, f.name + ' attacks'));
+  /* Loads the tray, where the dice are rolled. */
+  var open = gmOpenAttack(f);
+  if (!gmDown(f)) row.appendChild(gmBtn(open ? 'Open attack' : 'Attack', 'btn', function () { gmShowTray(f, !open); }, open ? 'Open ' + f.name + '\u2019s attack' : f.name + ' attacks'));
   li.appendChild(row);
-  if (!gmDown(f) && f.side !== 'ally') gmAimPicker(li, f);
-  if (f.last && !gmDown(f)) {
-    var sent = gmSentText(f.last), said = gmAnswer(f.last), over = !!said && said[1] !== 'h';
-    var out = el('div', 'gm-result');
-    var big = el('div', 'gm-big');
-    big.appendChild(el('b', null, num(f.last.dmg === null ? f.last.total : f.last.dmg)));
-    big.appendChild(el('span', null, f.last.dmg === null ? 'to hit' : 'damage'));
-    out.appendChild(big);
-    out.appendChild(el('p', null, sent ? sent : f.last.dmg !== null ? 'Tell the player to take this much damage.' :
-      (f.last.crit ? 'Critical! ' : '') + 'Hits AT ' + num(f.last.total) + ' or lower. A dodge must beat ' + num(f.last.total) + '.'));
-    if (f.last.dmg === null && !over) out.appendChild(gmBtn(f.last.crit ? 'Roll crit damage' : 'Roll damage', 'btn', function () { gmDamage(f); }));
-    if (f.last.dmg === null && sent && !over) out.appendChild(gmBtn('Take back', 'btn ghost', function () { f.last = null; f.hits = Math.max(0, f.hits - 1); gmNote(f.name, 'Attack taken back', '', gmTone(f.side)); gmChanged(); }, 'Take back ' + f.name + '\u2019s attack'));
-    li.appendChild(out);
-  }
-  if (GM.active && GM.now === f.uid) li.appendChild(el('p', 'hint gm-count', 'Attacks this turn: ' + f.hits + ' of ' + ENEMY_ATTACKS));
+  if (f.note) li.appendChild(el('p', 'hint gm-count', f.note));
+  var news = gmDown(f) ? '' : gmLastText(f);
+  if (news) li.appendChild(el('p', 'hint gm-count', news));
   /* NPCs can change sides at any time. For enemies the choice is under Change numbers, to keep their cards short. */
   if (!f.foe || gmEditing === f.uid) {
     var sides = el('div', 'theme-pick gm-side');
@@ -353,6 +344,7 @@ function gmTurnText() {
   var now = gmFind(GM.now), foes = GM.list.filter(function (f) { return f.foe; }), p = now && SES.players[now.pid];
   $('gmNow').textContent = !GM.active ? 'Add players and enemies, then start.' : foes.length && foes.every(gmDown) ? 'Every enemy is defeated.'
     : p && p.done === gmKey() ? now.name + ' has ended their turn.' : now.name + (gmPlayer(now) ? ', a player,' : '') + ' is acting.';
+  $('gmMainNow').textContent = GM.active ? 'Round ' + GM.round + '. ' + $('gmNow').textContent : 'No fight right now.';
 }
 /* Players to add: those who joined the session, then characters saved on this device. */
 function gmChips() {
@@ -381,8 +373,12 @@ function renderGM() {
   /* turn bar */
   $('gmRound').textContent = GM.active ? 'Round ' + GM.round : 'No fight yet';
   gmTurnText();
+  renderParty();
+  renderScenes();
   $('gmNext').textContent = GM.active ? 'Next turn' : 'Start fight';
   $('gmEnd').hidden = !GM.active;
+  renderGmTray();
+  $('page-gm-roller').style.setProperty('--gm-bar', $('gmBar').offsetHeight + 'px');
   /* morale */
   $('gmMoraleNow').textContent = (GM.morale > 0 ? '+' : '') + num(GM.morale);
   var pips = $('gmMoralePips');
@@ -443,17 +439,19 @@ function renderGM() {
 /* ---- buttons ---- */
 $('menuGM').addEventListener('click', function () { goTo('gm'); });
 $('gmNext').addEventListener('click', function () {
+  if (gmRolling) return;
   if (!GM.active) { gmStart(); return; }
   gmStep();
   gmChanged();
-  var card = $('gmList').querySelector('.now');
+  /* On short screens the tray is not pinned, so show it instead of the card. */
+  var card = getComputedStyle($('gmBar')).position === 'sticky' ? $('gmList').querySelector('.now') : $('gmTray');
   if (card) card.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
 });
 $('gmEnd').addEventListener('click', function () { gmStop(); gmChanged(); });
 $('gmMoraleDown').addEventListener('click', function () { gmMorale(-1); });
 $('gmMoraleUp').addEventListener('click', function () { gmMorale(1); });
 $('gmAddFoe').addEventListener('click', function () {
-  gmAddFoes($('gmFoeName').value.trim(), gmInt($('gmFoeCount').value, 1, 20, 1));
+  gmAddToFight('gmFoeMsg', gmFormFoe($('gmFoeName').value.trim()), gmInt($('gmFoeCount').value, 1, 20, 1));
   $('gmFoeName').value = '';
   $('gmFoeCount').value = '1';
 });
@@ -478,4 +476,3 @@ $('gmClear').addEventListener('click', function () {
   gmChanged();
 });
 $('gmLogClear').addEventListener('click', function () { GM.log = []; gmChanged(); });
-loadGM();

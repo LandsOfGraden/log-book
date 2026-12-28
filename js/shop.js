@@ -49,9 +49,9 @@ function recordTrade(kind, it, ent, qty, units, before) {
 }
 function afterTrade() { persist(); renderChar(); updateOwned(); }
 
-/* Buying, selling and undoing each return { ok, text } for the page to show. */
-function buyItem(it) {
-  var units = priceUnits(it), ammo = it.kind === 'ammo', st = ammo && bagEntry(it.id), before = Object.assign({}, C.coins);
+/* Buying, selling and undoing each return { ok, text } for the page to show. shopUnits is the price in a GM's shop, which can differ from the usual one. */
+function buyItem(it, shopUnits) {
+  var units = shopUnits || priceUnits(it), ammo = it.kind === 'ammo', st = ammo && bagEntry(it.id), before = Object.assign({}, C.coins);
   if (!units) return { ok: false, text: 'This has no price yet.' };
   if (st && st.qty + AMMO_BUNDLE > 9999) return { ok: false, text: 'You cannot carry any more of this.' };
   if (!loseCoins(C.coins, units)) return { ok: false, text: 'Not enough wealth. This costs ' + unitsText(units) + ' and you have ' + unitsText(wealthOf(C)) + '.' };

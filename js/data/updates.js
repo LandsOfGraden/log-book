@@ -13,6 +13,17 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.46.0', title: 'GM pages', notes: [
+    'GM Tools now has five pages to swipe between: Roller, Compendium, Main, Shops and Plans.',
+    'Main shows every player in the session. Damage, heal, tire, wound, rest, reward or message one of them, or the whole party.',
+    'The Compendium keeps your enemies, NPCs and narrative encounters. Show a scene to your players when you start it.',
+    'Build shops with your own stock and prices, then open one on your players\u2019 devices. They buy with their own coins.',
+    'Plans has room for your world, its adventures and one-offs. Save it all to a backup file.' ] },
+  { version: '0.45.0', title: 'GM dice tray', notes: [
+    'GM Tools has its own dice tray. Enemies attack the way players do: roll to hit, hit or miss, then roll damage.',
+    'The tray gets each enemy ready when its turn comes, and Attack on a card loads any other.',
+    'When a player in a live session fails to dodge, the tray asks for the damage and sends it to them.',
+    'Players are told when an enemy is defeated, and cannot spend attacks when nobody is left to hit.' ] },
   { version: '0.44.0', title: 'Turn circle', notes: [
     'When your turn comes in a live session, a gold circle pops up at the top right. Tap it to confirm.',
     'The GM gets one too, when the turn passes from a player to an enemy or NPC.',
