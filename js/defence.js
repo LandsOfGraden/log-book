@@ -1,7 +1,7 @@
 /* AT, DT and the dodge roll. */
 
 /* Defence comes from the equipped armour, and a shield adds to AT. */
-var defRefs = {};
+var defRefs = {}, defNow = { at: 0, dt: 0 }; /* defNow: the open character's AT and DT */
 function buildDefence() {
   var host = $('defGrid');
   host.innerHTML = '';
@@ -32,10 +32,11 @@ function updateDefence() {
   if (C.turn.grace) { at += GRACE; parts += plus('Protective Grace', GRACE); }
   if (perfGuard()) { at += perfGuard(); parts += plus('Horn', perfGuard()); }
   if (hurt.at) { at += hurt.at; parts += plus('Wounds', hurt.at); }
-  defRefs.at.textContent = Math.max(0, at);
+  defNow = { at: Math.max(0, at), dt: dodgeMods().dt };
+  defRefs.at.textContent = defNow.at;
   defRefs.at.classList.toggle('hurt', hurt.at < 0);
   defRefs.atSub.textContent = 'Armour' + (parts ? ' ' + base + parts : '');
-  defRefs.dt.textContent = num(dodgeMods().dt);
+  defRefs.dt.textContent = num(defNow.dt);
   defRefs.dt.classList.toggle('hurt', hurt.dt < 0);
   var fails = C.dodgeFails || 0;
   defRefs.dtSub.textContent = fails >= 2 ? 'Dodge locked' : (fails ? 'Tap to dodge \u00B7 ' + fails + ' failed' : 'Tap to dodge');

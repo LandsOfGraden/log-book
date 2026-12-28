@@ -13,14 +13,17 @@ function turned() { return colsNow() !== pageCols; }
 function route() {
   var h = (location.hash || '').replace('#', '');
   /* The app opens on the main menu, and the other pages need a character. */
-  if (PAGES.indexOf(h) < 0 || !hasCharacter()) h = 'menu';
-  var menu = h === 'menu', i = PAGES.indexOf(h);
+  if (h !== 'gm' && (PAGES.indexOf(h) < 0 || !hasCharacter())) h = 'menu';
+  /* The menu and GM Tools stand alone, with no tab bar or swiping. */
+  var menu = h === 'menu' || h === 'gm', i = PAGES.indexOf(h);
   var cols = colsNow();
   /* Turning the screen starts from the page before this one, so Character sits beside the Roller. */
   if (cols !== pageCols) { firstPage = i - cols + 1; pageCols = cols; }
   /* Pages already showing stay where they are; otherwise move just far enough to show the chosen one. */
   if (!menu) firstPage = Math.max(0, Math.min(Math.max(firstPage, i - cols + 1), i, PAGES.length - cols));
-  $('page-menu').hidden = !menu;
+  $('page-menu').hidden = h !== 'menu';
+  $('page-gm').hidden = h !== 'gm';
+  if (h === 'gm') renderGM();
   /* With every page showing there is nothing to switch between. */
   var all = !menu && cols === PAGES.length;
   $('tabbar').hidden = menu || all;
@@ -57,8 +60,8 @@ var slideTo;
 (function () {
   var st = null, busy = false, SPEED = 0.45, FRACTION = 0.33;
   function blocked(t) {
-    if (!$('page-menu').hidden) return true;
-    if (!$('sheet').hidden || !$('rosterSheet').hidden || !$('xferSheet').hidden || !$('wiz').hidden || !$('lvlPop').hidden || !$('dodgePop').hidden) return true;
+    if (document.body.classList.contains('on-menu')) return true;
+    if (!$('sheet').hidden || !$('rosterSheet').hidden || !$('xferSheet').hidden || !$('joinSheet').hidden || !$('wiz').hidden || !$('lvlPop').hidden || !$('dodgePop').hidden) return true;
     return !!(t && t.closest && t.closest('input, textarea, select, [role="slider"], .sheet, .pop'));
   }
   function move(p, x) { p.style.transform = 'translateX(' + x + 'px)'; }

@@ -182,6 +182,7 @@ function persist() {
   } catch (e) { if (saveState === 'local') saveState = 'full'; }
   if (!dbReady) touched = true;
   if (charDoc && dbReady) flush(); else renderStatus();
+  sesTouched();
 }
 
 /* A character saved to the account before the roster existed becomes one of the roster's characters. */

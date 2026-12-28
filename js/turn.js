@@ -37,6 +37,7 @@ function renderTurn() {
   });
   $('turnState').textContent = t.active ? '(your turn)' : '';
   $('turnBtn').textContent = $('rollTurnBtn').textContent = t.active ? 'End turn' : 'Start turn';
+  $('turnBtn').disabled = $('rollTurnBtn').disabled = !t.active && sesHoldsTurn();
   $('rollAP').textContent = t.ap + ' / ' + turnAP(C);
   $('rollUP').textContent = t.up + ' / ' + TURN_UP;
   $('actMove').disabled = !!actionBlock('move') || !!t.stance;
@@ -105,6 +106,8 @@ function toggleTurn() {
   if (song) ended.push(song);
   persist();
   refreshCombat();
+  if (!t.active) sesTurnEnded();
+  renderSession();
   var msg = ended.length ? ended.join(' and ') + ' ended.' : (t.active && t.rend ? 'Spell Rend: the enemy now has \u2212' + t.rend + ' AT and DT.' : '');
   showNote('featMsg', msg);
   turnNote(msg);

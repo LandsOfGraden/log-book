@@ -5,6 +5,7 @@ var rosterSheet = $('rosterSheet'), rosterBack = $('rosterBack');
 
 function renderRoster() {
   renderMenu();
+  renderSession();
   var btn = $('rosterBtn');
   if (btn) btn.textContent = (C.name || 'Unnamed') + ' \u25BE';
   var list = $('rosterList');

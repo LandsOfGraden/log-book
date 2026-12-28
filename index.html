@@ -23,8 +23,8 @@ try {
 } catch (e) {}
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;0,800;1,500&family=Barlow:wght@500;700;800&family=Barlow+Condensed:wght@700&family=Bowlby+One&family=Grenze+Gotisch:wght@700&family=Nunito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=0.40.0">
-<link rel="stylesheet" href="css/looks.css?v=0.40.0">
+<link rel="stylesheet" href="css/style.css?v=0.42.0">
+<link rel="stylesheet" href="css/looks.css?v=0.42.0">
 </head>
 <body>
 
@@ -33,6 +33,8 @@ try {
   <h1 class="menu-title">Lands of Graden</h1>
   <button class="btn menu-main" id="menuMain" type="button" aria-haspopup="dialog">Create A New Character</button>
   <button class="btn ghost menu-import" id="menuImport" type="button" aria-haspopup="dialog">Import a character</button>
+  <button class="btn ghost menu-import" id="menuJoin" type="button" aria-haspopup="dialog">Join a session</button>
+  <button class="btn ghost menu-import" id="menuGM" type="button">GM Tools</button>
   <button class="btn ghost menu-import" id="menuSettings" type="button" aria-haspopup="dialog">Settings</button>
   <section class="panel">
     <h2>Roadmap</h2>
@@ -45,8 +47,105 @@ try {
   <p class="menu-version" id="appVersion"></p>
  </div>
 
+ <div id="page-gm" class="page" hidden>
+  <a class="menu-link" href="#menu">Main menu</a>
+  <div class="page-head">
+    <h1>GM Tools</h1>
+    <p>Run a fight: enemies, turn order and party morale. Players keep using their own sheets and tell you their rolls.</p>
+  </div>
+
+  <section class="panel">
+    <h2>Party morale</h2>
+    <div class="res">
+      <div class="gm-morale">
+        <button class="step adj" id="gmMoraleDown" type="button" aria-label="Lower morale by 1">&minus;</button>
+        <b class="res-val" id="gmMoraleNow" aria-live="polite">0</b>
+        <button class="step adj" id="gmMoraleUp" type="button" aria-label="Raise morale by 1">+</button>
+      </div>
+      <div class="gm-pips" id="gmMoralePips" aria-hidden="true"></div>
+      <p class="wound-text" id="gmSpent"></p>
+      <div class="gm-spend" id="gmSpend" role="group" aria-label="Spend morale"></div>
+      <p class="note" id="gmMoraleMsg" role="status" aria-live="polite" hidden></p>
+    </div>
+    <details class="guide"><summary>How morale works</summary>Raise morale when the fight goes the party's way and lower it when it turns against them. Spending it rolls a die to add to damage or a skill check, or to reduce an enemy effect. It cannot be added to a hit roll, but 3 morale rerolls one.</details>
+  </section>
+
+  <section class="panel gm-bar" aria-label="Turn order">
+    <div class="gm-turn">
+      <b id="gmRound"></b>
+      <span id="gmNow" role="status" aria-live="polite"></span>
+    </div>
+    <div class="gm-row">
+      <button class="btn ghost" id="gmEnd" type="button" hidden>End fight</button>
+      <button class="btn" id="gmNext" type="button">Start fight</button>
+    </div>
+    <p class="note" id="gmTurnMsg" role="status" aria-live="polite" hidden></p>
+  </section>
+
+  <section class="panel">
+    <h2>In the fight <span class="count" id="gmCount"></span></h2>
+    <p class="hint" id="gmOrderHint" hidden>Players above the first enemy can choose their own order.</p>
+    <ul class="item-list" id="gmList"></ul>
+    <p class="empty" id="gmEmpty">Nobody yet. Add players and enemies below.</p>
+    <button class="btn ghost gm-clear" id="gmClear" type="button" hidden>Remove all enemies</button>
+  </section>
+
+  <section class="panel">
+    <h2>Add enemies and NPCs</h2>
+    <div class="gm-add">
+      <div class="theme-pick" id="gmSide" role="group" aria-label="Side"></div>
+      <div class="theme-pick" id="gmLevel" role="group" aria-label="Player level"></div>
+      <div class="theme-pick" id="gmTier" role="group" aria-label="Enemy strength"></div>
+      <p class="hint" id="gmPreview" aria-live="polite"></p>
+      <div class="gm-fields">
+        <label class="field" for="gmFoeName"><span>Name (optional)</span><input id="gmFoeName" type="text" maxlength="30" placeholder="Wolf" autocomplete="off"></label>
+        <label class="field gm-small" for="gmFoeCount"><span>How many</span><input id="gmFoeCount" type="text" inputmode="numeric" maxlength="2" value="1" autocomplete="off"></label>
+      </div>
+      <button class="btn" id="gmAddFoe" type="button">Add to the fight</button>
+      <p class="note" id="gmFoeMsg" role="status" aria-live="polite" hidden></p>
+    </div>
+    <details class="guide"><summary>How many enemies to use</summary>Start with one Standard enemy for each player, or one Tough enemy for every two. Weak enemies work well in groups. These numbers suit levels 1 to 3. For other enemies, add one and tap Change numbers.</details>
+  </section>
+
+  <section class="panel">
+    <h2>Add players</h2>
+    <div class="res ses-host">
+      <div id="sesGmOff">
+        <p class="wound-text">Start a session so players can join from their own phones and see the fight live.</p>
+        <button class="btn" id="sesGmStart" type="button">Start a session</button>
+      </div>
+      <div id="sesGmOn" hidden>
+        <div class="res-label">Session code</div>
+        <div class="ses-code" id="sesGmCode"></div>
+        <p class="wound-text" id="sesGmPlayers" aria-live="polite"></p>
+        <p class="note" id="sesGmState" role="status" aria-live="polite"></p>
+        <button class="btn ghost" id="sesGmEnd" type="button">End session</button>
+      </div>
+      <p class="note" id="sesGmMsg" role="status" aria-live="polite" hidden></p>
+    </div>
+    <p class="hint">Type each player's awareness roll on their card, or leave it blank and the app rolls it when the fight starts.</p>
+    <div class="filters" id="gmMine" role="group" aria-label="Players to add"></div>
+    <div class="gm-add">
+      <div class="gm-fields">
+        <label class="field" for="gmPlayerName"><span>Name</span><input id="gmPlayerName" type="text" maxlength="30" autocomplete="off"></label>
+        <label class="field gm-small" for="gmPlayerAware"><span>Awareness</span><input id="gmPlayerAware" type="text" inputmode="numeric" maxlength="3" placeholder="0" autocomplete="off"></label>
+      </div>
+      <button class="btn" id="gmAddPlayer" type="button">Add player</button>
+      <p class="note" id="gmPlayerMsg" role="status" aria-live="polite" hidden></p>
+    </div>
+  </section>
+
+  <div class="log-head">
+    <h2>GM roll log</h2>
+    <button class="clear" id="gmLogClear" type="button">Clear</button>
+  </div>
+  <ul class="log" id="gmLog"></ul>
+  <p class="status" id="gmStatus" aria-live="polite">Saved on this device.</p>
+ </div>
+
  <div id="page-roller" class="page" hidden>
   <div class="tray-wrap">
+    <p class="ses-bar" id="sesBar" role="status" aria-live="polite" hidden></p>
     <div class="tray" id="tray" aria-live="polite">
       <div class="tray-head">
         <div class="tray-id">
@@ -109,6 +208,14 @@ try {
     </div>
     <div class="turn-acts" id="rollFeats" hidden></div>
     <p class="note" id="rollTurnMsg" role="status" aria-live="polite" hidden></p>
+  </section>
+
+  <section class="panel" id="sesPanel" hidden>
+    <h2>Session <span class="count ses-tag" id="sesCode"></span></h2>
+    <p class="hint" id="sesNoSeat" hidden>The GM has not added you to this fight yet.</p>
+    <ol class="ses-order" id="sesOrder"></ol>
+    <p class="note" id="sesMorale" aria-live="polite"></p>
+    <button class="btn ghost ses-leave" id="sesLeaveBtn" type="button">Leave session</button>
   </section>
 
   <section class="panel" id="equipSection">
@@ -376,6 +483,28 @@ try {
   </div>
 </div>
 
+<div class="sheet-back" id="joinBack" hidden></div>
+<div class="sheet drop" id="joinSheet" role="dialog" aria-modal="true" aria-labelledby="joinTitle" hidden>
+  <div class="sheet-head">
+    <h2 id="joinTitle">Join a session</h2>
+    <button class="done" id="joinDone" type="button">Done</button>
+  </div>
+  <div class="sheet-body">
+    <div id="joinOff"><form class="xfer" id="joinForm">
+      <p>Ask your GM for the session code. They will see your character's name, class, level, Health, AT, DT and Awareness. Your character stays saved on this device.</p>
+      <label class="field" for="joinCode"><span>Session code</span><input id="joinCode" type="text" maxlength="12" placeholder="WOLF-4821" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
+      <label class="field" for="joinWho"><span>Character</span><select id="joinWho"></select></label>
+      <button class="btn" id="joinGo" type="submit">Join</button>
+    </form></div>
+    <div class="xfer" id="joinOn" hidden>
+      <p id="joinAs"></p>
+      <button class="btn" id="joinPlay" type="button">Go to the Roller</button>
+      <button class="btn ghost" id="joinLeave" type="button">Leave session</button>
+    </div>
+    <p class="note" id="joinMsg" role="status" aria-live="polite" hidden></p>
+  </div>
+</div>
+
 <div class="sheet-back" id="xferBack" hidden></div>
 <div class="sheet drop" id="xferSheet" role="dialog" aria-modal="true" aria-labelledby="xferTitle" hidden>
   <div class="sheet-head">
@@ -467,47 +596,51 @@ try {
 </div>
 
 <!-- The code. Data loads first and main.js last. The ?v= number makes browsers fetch new files after an update, so change every one with each version. -->
-<script src="js/util.js?v=0.40.0"></script>
-<script src="js/data/updates.js?v=0.40.0"></script>
-<script src="js/data/stats.js?v=0.40.0"></script>
-<script src="js/data/items.js?v=0.40.0"></script>
-<script src="js/data/performance.js?v=0.40.0"></script>
-<script src="js/data/item-info.js?v=0.40.0"></script>
-<script src="js/data/lifestyles.js?v=0.40.0"></script>
-<script src="js/data/coins.js?v=0.40.0"></script>
-<script src="js/data/races.js?v=0.40.0"></script>
-<script src="js/data/classes.js?v=0.40.0"></script>
-<script src="js/data/wounds.js?v=0.40.0"></script>
-<script src="js/data/fatigue.js?v=0.40.0"></script>
-<script src="js/rules.js?v=0.40.0"></script>
-<script src="js/character.js?v=0.40.0"></script>
-<script src="js/equipment.js?v=0.40.0"></script>
-<script src="js/ammo.js?v=0.40.0"></script>
-<script src="js/wealth.js?v=0.40.0"></script>
-<script src="js/shop.js?v=0.40.0"></script>
-<script src="js/sound.js?v=0.40.0"></script>
-<script src="js/settings.js?v=0.40.0"></script>
-<script src="js/dice.js?v=0.40.0"></script>
-<script src="js/spells.js?v=0.40.0"></script>
-<script src="js/perform.js?v=0.40.0"></script>
-<script src="js/turn.js?v=0.40.0"></script>
-<script src="js/lifestyle.js?v=0.40.0"></script>
-<script src="js/skills.js?v=0.40.0"></script>
-<script src="js/about.js?v=0.40.0"></script>
-<script src="js/wounds.js?v=0.40.0"></script>
-<script src="js/fatigue.js?v=0.40.0"></script>
-<script src="js/defence.js?v=0.40.0"></script>
-<script src="js/transfer.js?v=0.40.0"></script>
-<script src="js/search.js?v=0.40.0"></script>
-<script src="js/pages/menu.js?v=0.40.0"></script>
-<script src="js/pages/roster.js?v=0.40.0"></script>
-<script src="js/pages/wizard.js?v=0.40.0"></script>
-<script src="js/pages/level-up.js?v=0.40.0"></script>
-<script src="js/pages/character.js?v=0.40.0"></script>
-<script src="js/pages/roller.js?v=0.40.0"></script>
-<script src="js/pages/items.js?v=0.40.0"></script>
-<script src="js/navigation.js?v=0.40.0"></script>
-<script src="js/main.js?v=0.40.0"></script>
+<script src="js/util.js?v=0.42.0"></script>
+<script src="js/data/updates.js?v=0.42.0"></script>
+<script src="js/data/stats.js?v=0.42.0"></script>
+<script src="js/data/items.js?v=0.42.0"></script>
+<script src="js/data/performance.js?v=0.42.0"></script>
+<script src="js/data/item-info.js?v=0.42.0"></script>
+<script src="js/data/lifestyles.js?v=0.42.0"></script>
+<script src="js/data/coins.js?v=0.42.0"></script>
+<script src="js/data/races.js?v=0.42.0"></script>
+<script src="js/data/classes.js?v=0.42.0"></script>
+<script src="js/data/wounds.js?v=0.42.0"></script>
+<script src="js/data/fatigue.js?v=0.42.0"></script>
+<script src="js/data/enemies.js?v=0.42.0"></script>
+<script src="js/data/online.js?v=0.42.0"></script>
+<script src="js/rules.js?v=0.42.0"></script>
+<script src="js/character.js?v=0.42.0"></script>
+<script src="js/equipment.js?v=0.42.0"></script>
+<script src="js/ammo.js?v=0.42.0"></script>
+<script src="js/wealth.js?v=0.42.0"></script>
+<script src="js/shop.js?v=0.42.0"></script>
+<script src="js/sound.js?v=0.42.0"></script>
+<script src="js/settings.js?v=0.42.0"></script>
+<script src="js/dice.js?v=0.42.0"></script>
+<script src="js/spells.js?v=0.42.0"></script>
+<script src="js/perform.js?v=0.42.0"></script>
+<script src="js/turn.js?v=0.42.0"></script>
+<script src="js/lifestyle.js?v=0.42.0"></script>
+<script src="js/skills.js?v=0.42.0"></script>
+<script src="js/about.js?v=0.42.0"></script>
+<script src="js/wounds.js?v=0.42.0"></script>
+<script src="js/fatigue.js?v=0.42.0"></script>
+<script src="js/defence.js?v=0.42.0"></script>
+<script src="js/transfer.js?v=0.42.0"></script>
+<script src="js/search.js?v=0.42.0"></script>
+<script src="js/pages/menu.js?v=0.42.0"></script>
+<script src="js/pages/roster.js?v=0.42.0"></script>
+<script src="js/pages/wizard.js?v=0.42.0"></script>
+<script src="js/pages/level-up.js?v=0.42.0"></script>
+<script src="js/pages/character.js?v=0.42.0"></script>
+<script src="js/pages/roller.js?v=0.42.0"></script>
+<script src="js/pages/items.js?v=0.42.0"></script>
+<script src="js/gm.js?v=0.42.0"></script>
+<script src="js/session.js?v=0.42.0"></script>
+<script src="js/navigation.js?v=0.42.0"></script>
+<script src="js/main.js?v=0.42.0"></script>
 
 </body>
 </html>

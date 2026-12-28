@@ -9,3 +9,4 @@ initCharacter();
 /* Always open on the main menu, even when the address still points at another page. */
 if (location.hash) location.replace('#menu');
 route();
+sesResume();

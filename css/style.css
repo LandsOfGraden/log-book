@@ -778,6 +778,81 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
 .trade-cost { font-size: 13px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
 .trade .btn { flex: none; }
 
+/* ---------- GM Tools ---------- */
+.gm-bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding: 10px 0; border-bottom: 2px solid var(--line); }
+.gm-turn { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; min-width: 0; }
+.gm-turn b { font-family: var(--font-display); font-size: 24px; font-weight: 400; line-height: 1.2; }
+.gm-turn span { font-size: 14.5px; font-weight: 800; overflow-wrap: anywhere; min-width: 0; }
+.gm-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.gm-row .btn { flex: 1 1 0; padding-inline: 10px; }
+.gm-row .adj-amt { flex: 0 1 64px; height: 44px; box-sizing: border-box; }
+.gm-row .btn:disabled, .gm-spend .btn:disabled { opacity: .45; cursor: default; }
+.item.gm-card { display: block; scroll-margin: 112px 0 12px; } /* keeps it clear of the pinned turn bar */
+/* The border shows the side: green for players and allies, red for enemies, blue for neutral. Whoever is acting has a gold ring around it. */
+.item.gm-card { border: 2px solid var(--tone); }
+.gm-card.now, .ses-order li.now { outline: 3px solid var(--gold); outline-offset: 1px; }
+.gm-side { margin-top: 8px; }
+.gm-card.down .gm-head { opacity: .6; }
+.gm-head { display: flex; align-items: center; gap: 10px; }
+.gm-place { flex: none; min-width: 22px; text-align: center; font-family: var(--font-display); font-size: 22px; }
+.gm-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.gm-hp { flex: none; text-align: right; font-size: 13px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gm-hp b { font-family: var(--font-display); font-weight: 400; font-size: 28px; line-height: 1; color: var(--fg); margin-right: 4px; }
+.gm-aware { flex: 1 1 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 800; }
+.gm-aware .adj-amt { flex: 0 0 96px; }
+.gm-result { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.gm-result p { flex: 1 1 130px; margin: 0; font-size: 13.5px; }
+.gm-big { display: flex; flex-direction: column; align-items: center; font-size: 12px; font-weight: 800; color: var(--muted); }
+.gm-big b { font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 1; color: var(--fg); }
+.gm-count { margin: 8px 0 0; }
+.gm-edit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.gm-edit label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13.5px; font-weight: 800; }
+.gm-edit .adj-amt { flex: 0 0 62px; box-sizing: border-box; }
+.gm-clear { width: 100%; margin-top: 10px; }
+.gm-add { display: flex; flex-direction: column; gap: 8px; }
+.gm-add .hint, .gm-add .note { margin: 0; }
+.gm-fields { display: flex; gap: 10px; }
+.gm-fields .field { flex: 1 1 0; min-width: 0; }
+.gm-fields .gm-small { flex: 0 0 108px; }
+.gm-fields input { width: 100%; box-sizing: border-box; }
+.gm-morale { display: flex; align-items: center; justify-content: center; gap: 20px; }
+.gm-morale .res-val { min-width: 64px; text-align: center; }
+.gm-pips { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 4px; margin-top: 4px; }
+.gm-pips span { height: 12px; border: 2px solid var(--line); border-radius: calc(4px * var(--round)); }
+.gm-pips .low.on { background: var(--c); border-color: var(--c); }
+.gm-pips .high.on { background: var(--a); border-color: var(--a); }
+.gm-pips .mid { background: var(--muted); border-color: var(--muted); }
+.gm-spend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.gm-spend .btn { padding: 6px; line-height: 1.2; white-space: normal; }
+.gm-spend small { display: block; font-size: 12px; color: var(--muted); }
+@container (min-width: 700px) {
+  #gmList { align-items: start; }
+  .gm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
+  .gm-turn { flex: 1 1 0; }
+  .gm-bar .gm-row { margin-top: 0; }
+  .gm-spend { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+/* ---------- live sessions ---------- */
+.ses-bar { margin: 0 0 8px; padding: 7px 12px; border: 2px solid var(--line); border-radius: calc(10px * var(--round)); background: var(--surface); font-size: 14px; font-weight: 800; text-align: center; overflow-wrap: anywhere; }
+.ses-bar.mine { background: var(--gold); border-color: var(--gold); color: #1B1405; }
+.ses-host { margin-bottom: 12px; }
+.ses-host .btn { width: 100%; margin-top: 8px; }
+.ses-code { font-size: 32px; font-weight: 800; line-height: 1.2; letter-spacing: .04em; user-select: all; }
+.ses-order { list-style: none; margin: 0; padding: 0; counter-reset: place; }
+.ses-order li { counter-increment: place; display: flex; align-items: baseline; gap: 8px; padding: 7px 10px; border: 2px solid var(--tone); border-radius: calc(10px * var(--round)); background: var(--surface); font-size: 15px; font-weight: 800; overflow-wrap: anywhere; }
+.ses-order li + li { margin-top: 8px; }
+.ses-order li::before { content: counter(place); min-width: 18px; color: var(--muted); }
+
+.ses-order li.down { opacity: .6; }
+.ses-order li span { margin-left: auto; font-size: 13px; color: var(--muted); }
+.ses-tag { font-family: var(--font-body); letter-spacing: .04em; }
+.ses-leave { margin-top: 10px; }
+.chip.joined { border-color: var(--a); }
+#joinCode { text-transform: uppercase; }
+#joinWho { font: inherit; font-size: 16px; font-weight: 800; min-height: 48px; padding: 8px 12px; border: 2px solid var(--line); border-radius: calc(12px * var(--round)); background: var(--surface); color: var(--fg); }
+#joinWho:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
 /* ---------- fitting the screen ---------- */
 /* Pages with more room, such as on a tablet, show more cards in each row. */
 @container (min-width: 520px) {
@@ -825,10 +900,10 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
 
 @media (orientation: landscape) and (min-width: 600px) {
   .on-menu .wrap { max-width: 1160px; }
-  .menu-page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto auto 1fr auto; gap: 16px var(--pad); }
+  .menu-page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto auto auto auto 1fr auto; gap: 16px var(--pad); }
   .menu-page > * { grid-column: 1 / -1; }
-  .menu-page .panel { grid-column: auto; grid-row: 5; }
-  .menu-version { grid-row: 6; }
+  .menu-page .panel { grid-column: auto; grid-row: 7; }
+  .menu-version { grid-row: 8; }
   .menu-main, .menu-import { justify-self: center; }
   .menu-title { padding-top: clamp(16px, 6vh, 64px); font-size: clamp(32px, 6vw, 60px); }
 }

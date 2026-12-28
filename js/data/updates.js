@@ -13,6 +13,18 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.42.0', title: 'Live sessions', notes: [
+    'GMs can start a session from Add players in GM Tools and get a code to share.',
+    'Players tap Join a session on the main menu, type the code and choose a character.',
+    'When the GM starts the fight, players see the rounds, turn order and party morale live on the Roller.',
+    'Your turn starts by itself when the GM reaches you, with your AP and UP ready.',
+    'GMs can add neutral and allied NPCs. Borders are green for players and allies, red for enemies and blue for neutral.',
+    'Characters stay saved on each player\u2019s own device.' ] },
+  { version: '0.41.0', title: 'GM Tools', notes: [
+    'GMs can run a fight from GM Tools on the main menu, with no character needed.',
+    'Add Weak, Standard or Tough enemies for levels 1 to 3, roll their attacks and damage, and track their Health.',
+    'Everyone rolls awareness for the turn order, and players above the first enemy can choose their own.',
+    'A party morale meter runs from \u22125 to +5. Spend it for a bonus die, or to reroll a hit roll.' ] },
   { version: '0.40.0', title: 'Aether Bolt', notes: [
     'Willshapers and Willbenders have a new spell from level 1: Aether Bolt, an attack on one target.',
     'It costs 2 Energy, has a Target Number of 10, and deals 2d8 + half your Spirit damage.',
