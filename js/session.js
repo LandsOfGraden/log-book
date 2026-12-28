@@ -5,7 +5,9 @@
 var SES_KEY = 'weaponRoller.session', SES_WAIT = 20000;
 /* role: '', 'gm' or 'player'. cid: the character a player joined with. turnKey: the last turn of theirs that started, and myTurn whether it is still going.
    state: 'off', 'connecting', 'on' or 'lost'. players and fight are what the session last sent. */
-var SES = { code: '', role: '', cid: '', turnKey: '', myTurn: false, uid: '', state: 'off', players: {}, fight: null };
+var SES = { code: '', role: '', cid: '', turnKey: '', myTurn: false, uid: '', state: 'off', players: {}, fight: null,
+  /* js/hits.js: attacks on this player, the ids of those already shown, their answers, and damage they dealt. */
+  foes: [], seen: [], ans: [], hits: [] };
 var sesNet = null, sesOffs = [], sesRun = 0, sesSent = '', sesTimer = 0;
 
 /* ---- the online service ---- */
@@ -58,7 +60,7 @@ function sesError(e) {
 /* ---- saving which session this device is in ---- */
 function sesSave() {
   try {
-    if (SES.role) localStorage.setItem(SES_KEY, JSON.stringify({ code: SES.code, role: SES.role, cid: SES.cid, turnKey: SES.turnKey, myTurn: SES.myTurn }));
+    if (SES.role) localStorage.setItem(SES_KEY, JSON.stringify({ code: SES.code, role: SES.role, cid: SES.cid, turnKey: SES.turnKey, myTurn: SES.myTurn, foes: SES.foes, seen: SES.seen, ans: SES.ans, hits: SES.hits }));
     else localStorage.removeItem(SES_KEY);
   } catch (e) {}
 }
@@ -75,6 +77,8 @@ function sesReset() {
   clearTimeout(sesTimer);
   SES.code = SES.role = SES.cid = SES.turnKey = '';
   SES.myTurn = false; SES.state = 'off'; SES.players = {}; SES.fight = null;
+  SES.foes = []; SES.seen = []; SES.ans = []; SES.hits = [];
+  sesDeal = null;
   sesSave();
 }
 /* Follows a part of the session until sesReset. */
@@ -97,7 +101,7 @@ function newCode() { return CODE_WORDS[rand(CODE_WORDS.length) - 1] + '-' + Stri
 /* Players only see the fight once it starts, and never the enemies' numbers. */
 function fightText() {
   return JSON.stringify({ active: GM.active, id: GM.begun, round: GM.round, now: GM.now, morale: GM.morale, spent: GM.spent,
-    list: GM.active ? GM.list.map(function (f) { return { uid: f.uid, name: f.name, side: f.side, down: gmDown(f), pid: f.pid || '' }; }) : [] });
+    list: GM.active ? GM.list.map(function (f) { return { uid: f.uid, name: f.name, side: f.side, down: gmDown(f), pid: f.pid || '' }; }) : [], attacks: GM.active ? gmAttacksOut() : [] });
 }
 function sesStart() {
   var run = ++sesRun;
@@ -124,9 +128,11 @@ function sesStart() {
 }
 function sesHost() {
   sesWatch('players', function (all) {
+    var was = SES.players;
     SES.players = {};
     Object.keys(all && typeof all === 'object' ? all : {}).slice(0, GM_LIMIT).forEach(function (id) { var p = normJoined(all[id]); if (p) SES.players[id] = p; });
     sesRelink();
+    gmNews(was);
     renderJoined();
   });
   sesFollowConnection();
@@ -159,7 +165,7 @@ function normJoined(d) {
   try { x = JSON.parse(d.info); } catch (e) {}
   if (!x || typeof x !== 'object') return null;
   return { cid: gmText(x.cid, 60), name: gmText(x.name, 40) || 'Unnamed', cls: gmText(x.cls, 30), level: gmInt(x.level, 1, 99, 1), hp: gmInt(x.hp, 0, 9999, 0), max: gmInt(x.max, 0, 9999, 0),
-           at: gmInt(x.at, -99, 99, 0), dt: gmInt(x.dt, -99, 99, 0), aware: gmInt(x.aware, -99, 99, 0), wounds: gmInt(x.wounds, 0, 3, 0), on: d.on === true, done: gmText(d.done, 80) };
+           at: gmInt(x.at, -99, 99, 0), dt: gmInt(x.dt, -99, 99, 0), aware: gmInt(x.aware, -99, 99, 0), wounds: gmInt(x.wounds, 0, 3, 0), on: d.on === true, done: gmText(d.done, 80), ans: normTriples(x.ans), hits: normTriples(x.hits) };
 }
 function joinedText(p) {
   return !p ? 'Player' : p.cls + ' ' + p.level + ' \u00B7 Health ' + p.hp + '/' + p.max + ' \u00B7 AT ' + num(p.at) + ' \u00B7 DT ' + num(p.dt) + (p.wounds ? ' \u00B7 ' + p.wounds + (p.wounds === 1 ? ' wound' : ' wounds') : '') + (p.on ? '' : ' \u00B7 disconnected');
@@ -187,7 +193,7 @@ function sesEnd() {
 function sesInfo() {
   var c = R.chars[SES.cid], d = derivedOf(c);
   return JSON.stringify({ cid: c.id, name: (c.name || 'Unnamed').slice(0, 40), cls: PCLASS_BY_ID[c.pclass] ? PCLASS_BY_ID[c.pclass].name : 'Adventurer', level: c.level || 1, max: d.health,
-    hp: Math.max(0, d.health - (c.lost.health || 0)), at: defNow.at, dt: defNow.dt, aware: d.awareness, wounds: c.wounds.length });
+    hp: Math.max(0, d.health - (c.lost.health || 0)), at: defNow.at, dt: defNow.dt, aware: d.awareness, wounds: c.wounds.length, ans: SES.ans, hits: SES.hits });
 }
 /* Called after every save, a moment later so a burst of changes sends once. Only the character who joined is sent, while it is open. */
 function sesTouched() {
@@ -261,7 +267,7 @@ function normFight(text) {
   return { active: d.active === true, id: gmInt(d.id, 0, 1e15, 0), round: gmInt(d.round, 0, 9999, 0), now: gmText(d.now, 60), morale: gmInt(d.morale, -MORALE_MAX, MORALE_MAX, 0), spent: d.spent === true,
     list: (Array.isArray(d.list) ? d.list : []).filter(function (f) { return f && typeof f === 'object'; }).slice(0, GM_LIMIT).map(function (f) {
       return { uid: gmText(f.uid, 60), name: gmText(f.name, 40), side: gmText(f.side, 10), down: f.down === true, pid: gmText(f.pid, 80) };
-    }) };
+    }), attacks: (Array.isArray(d.attacks) ? d.attacks : []).slice(0, GM_LIMIT).map(normAttack).filter(Boolean) };
 }
 function sesMe() { return SES.role === 'player' && SES.fight && SES.fight.active ? SES.fight.list.find(function (f) { return f.pid === SES.uid; }) : null; }
 /* A turn is known by its fight, its round and who is acting. gmKey is the same on the GM's side. */
@@ -290,6 +296,7 @@ function sesFight(text) {
     }
     SES.myTurn = true; /* last, so ending a leftover turn above does not tell the GM this one is over */
   }
+  foesArrive();
   sesSave();
   renderTurn();
   renderSession();
@@ -316,6 +323,8 @@ function renderSession() {
   $('sesGmCode').textContent = SES.code;
   $('sesGmState').textContent = sesStatus();
   if (gm) renderJoined();
+  renderFoe();
+  renderDeal();
   /* main menu and the join sheet */
   $('menuJoin').hidden = !hasCharacter() || gm;
   $('menuJoin').textContent = player ? 'Session ' + SES.code : 'Join a session';
@@ -399,6 +408,10 @@ function sesResume() {
   SES.code = readCode(d.code);
   if (d.role === 'player' && R.chars[d.cid]) {
     SES.role = 'player'; SES.cid = d.cid; SES.turnKey = gmText(d.turnKey, 80); SES.myTurn = d.myTurn === true;
+    SES.foes = (Array.isArray(d.foes) ? d.foes : []).map(normAttack).filter(Boolean);
+    SES.seen = (Array.isArray(d.seen) ? d.seen : []).map(String).slice(-SES_SEEN);
+    SES.ans = normTriples(d.ans).slice(-SES_KEEP);
+    SES.hits = normTriples(d.hits).slice(-SES_KEEP);
     sesJoin(SES.code, SES.cid);
   } else if (d.role === 'gm') {
     var run = ++sesRun;

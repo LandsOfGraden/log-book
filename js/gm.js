@@ -2,7 +2,8 @@
 
 var GM_KEY = 'weaponRoller.gm', GM_LIMIT = 40, GM_LOG = 40;
 /* list: everyone in the fight, in turn order once it starts. now: the uid of whoever is acting. spent: morale used this round. begun: when this fight started, which tells one fight from the next. */
-var GM = { list: [], active: false, begun: 0, round: 0, now: '', morale: 0, spent: false, log: [], level: 1, tier: 'standard' };
+var GM = { list: [], active: false, begun: 0, round: 0, now: '', morale: 0, spent: false, log: [], level: 1, tier: 'standard',
+  got: [] }; /* the ids of hits from players already taken off an enemy, so none counts twice */
 /* The sides an enemy or NPC can be on: [side, name, colour]. Players and allies are green, enemies red, neutral ones blue. */
 var GM_SIDES = [['enemy', 'Hostile', 'c'], ['neutral', 'Neutral', 'b'], ['ally', 'Allied', 'a']];
 var gmAddSide = 'enemy';
@@ -27,7 +28,8 @@ function normFighter(d) {
   GM_FIELDS.forEach(function (x) { f[x[0]] = gmInt(d[x[0]], x[2], x[3], x[0] === 'crit' ? ENEMY_CRIT : x[0] === 'die' ? 6 : Math.max(x[2], 1)); });
   f.hp = gmInt(d.hp, 0, f.max, f.max);
   f.hits = gmInt(d.hits, 0, 99, 0);
-  f.last = d.last && typeof d.last === 'object' ? { total: gmInt(d.last.total, -99, 199, 0), crit: !!d.last.crit, dmg: gmInt(d.last.dmg, 0, 9999, null) } : null;
+  f.aim = gmText(d.aim, 60);
+  f.last = d.last && typeof d.last === 'object' ? { id: gmText(d.last.id, 30), to: gmText(d.last.to, 60), total: gmInt(d.last.total, -99, 199, 0), crit: !!d.last.crit, dmg: gmInt(d.last.dmg, 0, 9999, null) } : null;
   return f;
 }
 function loadGM() {
@@ -43,6 +45,7 @@ function loadGM() {
   GM.spent = GM.active && !!d.spent;
   GM.level = ENEMY_BASE[d.level] ? Number(d.level) : 1;
   GM.tier = ENEMY_TIERS.some(function (t) { return t.id === d.tier; }) ? d.tier : 'standard';
+  GM.got = (Array.isArray(d.got) ? d.got : []).map(String).slice(-200);
   GM.log = (Array.isArray(d.log) ? d.log : []).filter(function (x) { return x && typeof x === 'object'; }).slice(0, GM_LOG).map(function (x) {
     return { name: gmText(x.name, 60), text: gmText(x.text, 200), total: gmText(x.total, 12), tone: ['a', 'b', 'c'].indexOf(x.tone) >= 0 ? x.tone : 'b' };
   });
@@ -169,11 +172,11 @@ function gmMove(uid, by) {
 /* ---- enemy rolls ---- */
 function gmDice(f) { return f.n + 'd' + f.die; }
 function gmAttack(f) {
-  var d = rand(20);
+  var d = rand(20), to = gmAim(f);
   unlockAudio(); playLand(); buzz(20);
   f.hits++;
-  f.last = { total: d + f.hit, crit: d >= f.crit, dmg: null };
-  gmNote(f.name, 'Attack: d20 (' + d + ')' + plus('', f.hit) + (f.last.crit ? ', critical' : ''), f.last.total, gmTone(f.side));
+  f.last = { id: newUid(), to: to ? to.uid : '', total: d + f.hit, crit: d >= f.crit, dmg: null };
+  gmNote(f.name, 'Attack' + (to ? ' on ' + to.name : '') + ': d20 (' + d + ')' + plus('', f.hit) + (f.last.crit ? ', critical' : ''), f.last.total, gmTone(f.side));
   gmChanged();
 }
 /* A crit rolls the damage dice and doubles them, but not the bonus. */
@@ -284,15 +287,18 @@ function gmFoeBody(li, f) {
   row.appendChild(gmBtn('Heal', 'btn ghost', function () { change(1); }, 'Heal ' + f.name));
   if (!gmDown(f)) row.appendChild(gmBtn('Attack', 'btn', function () { gmAttack(f); }, f.name + ' attacks'));
   li.appendChild(row);
+  if (!gmDown(f) && f.side !== 'ally') gmAimPicker(li, f);
   if (f.last && !gmDown(f)) {
+    var sent = gmSentText(f.last), said = gmAnswer(f.last), over = !!said && said[1] !== 'h';
     var out = el('div', 'gm-result');
     var big = el('div', 'gm-big');
     big.appendChild(el('b', null, num(f.last.dmg === null ? f.last.total : f.last.dmg)));
     big.appendChild(el('span', null, f.last.dmg === null ? 'to hit' : 'damage'));
     out.appendChild(big);
-    out.appendChild(el('p', null, f.last.dmg !== null ? 'Tell the player to take this much damage.' :
+    out.appendChild(el('p', null, sent ? sent : f.last.dmg !== null ? 'Tell the player to take this much damage.' :
       (f.last.crit ? 'Critical! ' : '') + 'Hits AT ' + num(f.last.total) + ' or lower. A dodge must beat ' + num(f.last.total) + '.'));
-    if (f.last.dmg === null) out.appendChild(gmBtn(f.last.crit ? 'Roll crit damage' : 'Roll damage', 'btn', function () { gmDamage(f); }));
+    if (f.last.dmg === null && !over) out.appendChild(gmBtn(f.last.crit ? 'Roll crit damage' : 'Roll damage', 'btn', function () { gmDamage(f); }));
+    if (f.last.dmg === null && sent && !over) out.appendChild(gmBtn('Take back', 'btn ghost', function () { f.last = null; f.hits = Math.max(0, f.hits - 1); gmNote(f.name, 'Attack taken back', '', gmTone(f.side)); gmChanged(); }, 'Take back ' + f.name + '\u2019s attack'));
     li.appendChild(out);
   }
   if (GM.active && GM.now === f.uid) li.appendChild(el('p', 'hint gm-count', 'Attacks this turn: ' + f.hits + ' of ' + ENEMY_ATTACKS));

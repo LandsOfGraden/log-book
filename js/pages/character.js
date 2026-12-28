@@ -138,6 +138,7 @@ function buildResources() {
 }
 
 /* Damage and healing (or spending and restoring energy) for a pool. */
+var hurtHealth = null; /* takes damage off Health, wounds included; also used by live sessions */
 var ADJ = { health: ['Take damage', 'Heal', 'Full health'], energy: ['Spend energy', 'Restore energy', 'Full energy'] };
 function buildAdjust(r) {
   var labels = ADJ[r.id], row = el('div', 'res-adjust');
@@ -183,6 +184,7 @@ function buildAdjust(r) {
   plus.addEventListener('click', function () { apply(-amount()); });
   row.appendChild(minus); row.appendChild(amt); row.appendChild(plus);
   if (r.id !== 'health') return row;
+  hurtHealth = apply;
   /* Shown while Fortified Stance is active. Other damage, such as poison, still uses the minus button. */
   var both = document.createDocumentFragment();
   halfBtn = el('button', 'btn half-btn', 'Take half (attack)');

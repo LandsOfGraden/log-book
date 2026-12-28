@@ -926,3 +926,15 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
   .pop { width: min(520px, calc(100% - 32px)); }
   #lvlOptions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* attacks and damage in a live session */
+.foe-wait { width: 100%; margin-bottom: 8px; }
+.foe-acts { display: flex; flex-direction: column; gap: 8px; }
+#foePop p { margin: 0; text-align: center; }
+#foePop .gm-big b { font-size: 52px; }
+.ses-deal { margin-top: 10px; }
+.ses-deal p { margin: 0 0 6px; font-size: 14px; font-weight: 800; }
+.deal-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.deal-row .btn { flex: 1 1 120px; border-color: var(--tone); overflow-wrap: anywhere; }
+.gm-aware { margin-top: 8px; }
+.gm-aim { flex: 0 1 190px; min-width: 0; height: 44px; padding: 0 10px; border: 2px solid var(--line); border-radius: calc(10px * var(--round)); background: var(--bg); color: var(--fg); font: inherit; }

@@ -406,7 +406,7 @@ function castRow(text) {
   return row;
 }
 /* Twin Cast repeats one successful spell's outcome. Its button goes from every cast once it is used. makeRow builds the repeat's row. */
-function addTwin(row, nth, does, makeRow) {
+function addTwin(row, nth, does, makeRow, many) {
   if (!hasFeature('twin-cast') || C.used['twin-cast']) return;
   var twin = el('button', 'btn ghost twin', 'Twin Cast');
   twin.type = 'button';
@@ -417,6 +417,7 @@ function addTwin(row, nth, does, makeRow) {
     row.parentNode.insertBefore(makeRow('Twin Cast of cast ' + nth + ': ' + does + ' again'), row.nextSibling);
     Array.prototype.forEach.call($('castDone').querySelectorAll('.twin'), function (b) { b.remove(); });
     logCast('Twin Cast', [], '', does + ' again');
+    if (/ damage$/.test(does)) dealAgain(parseInt(does, 10), many);
   });
   row.appendChild(twin);
 }
@@ -481,7 +482,8 @@ function strikeGo() {
       setResult(s.damage.n, 'damage');
       logSpell('Damage', casting.t.damage.n || 1, casting.t.damage.die, [], s.damage.n, s.damage.text + (s.burst ? ' in a ' + casting.t.burst.text : ''));
       s.row.firstChild.textContent = s.name + does;
-      addTwin(s.row, s.nth, does, castRow);
+      addTwin(s.row, s.nth, does, castRow, s.burst);
+      offerHit(s.damage.n, s.burst, true);
       endStrike(s.burst ? 'Every target hit in the ' + casting.t.burst.text + ' takes this.' : '');
     });
   }

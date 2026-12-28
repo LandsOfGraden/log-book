@@ -70,7 +70,7 @@ function setResult(n, unit, extra) {
   if (extra) box.appendChild(el('small', null, extra));
 }
 /* Empties the outcome and the note under it. */
-function clearResult() { setResult('', ''); $('dmg').textContent = ''; }
+function clearResult() { setResult('', ''); $('dmg').textContent = ''; dropDeal(); }
 
 function clearTimers() { endPick(); timers.forEach(function (t) { clearTimeout(t); clearInterval(t); }); timers = []; }
 
@@ -137,8 +137,11 @@ function restoreSnap(sn) {
 }
 
 function undoRoll() {
+  var top = undoStack[undoStack.length - 1];
+  if (top && top.sent) { turnNote('That damage has already gone to the GM. Ask them to heal it back.'); return; }
   var en = undoStack.pop();
   if (!en) return;
+  dropDeal();
   /* A finished roll can be redone: keep the tray as it ended up. A roll cancelled mid-flight cannot. */
   if (en.logged) { en.after = takeSnap(); redoStack.push(en); }
   if (en.hist) { var i = rollHistory.indexOf(en.hist); if (i >= 0) rollHistory.splice(i, 1); }
@@ -547,6 +550,7 @@ function doDamage(w, btn, wb, mult, effect) {
       if (effect && w.effect) $('dmg').textContent = 'Effect: ' + w.effect;
       if (tech && techEffect(tech)) $('dmg').textContent = tech.name + ': ' + techEffect(tech);
       logRoll(entry, { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name + ' · ' + kind, n: ds.length, s: w.dmg, tone: w.cls.tone, vals: hurt.vals, matches: 0, mult: mult, total: total, bonus: wb.value + extra, stat: wb.id, text: label });
+      offerHit(total, false);
       if (rollHistory.length > 12) rollHistory.pop();
       renderLog();
       showAfterDamage(w, btn);
@@ -651,6 +655,7 @@ function doPoison(w, btn, wb, ammoIt, matchDice) {
     setResult(total, w.harm + ' damage', '+ ' + re + ' ' + a.label.toLowerCase());
     $('dmg').textContent = a.save + ' or poisoned for ' + a.turns + (a.turns === 1 ? ' turn' : ' turns') + '.';
     logRoll(entry, { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name + ' \u00B7 Damage + ' + a.label, n: hurt.vals.length, s: w.dmg, tone: w.cls.tone, vals: hurt.vals.concat(re), matches: 0, mult: 1, total: total, bonus: wb.value, stat: wb.id, text: 'Damage ' + dmgLabel + ' = ' + total + ' \u00B7 ' + effLabel });
+    offerHit(total, false);
     if (rollHistory.length > 12) rollHistory.pop();
     renderLog();
     showAfterDamage(w, btn);

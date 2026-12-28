@@ -13,6 +13,11 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.43.0', title: 'Attacks between devices', notes: [
+    'In a live session, the GM picks who an enemy attacks and the attack appears on that player\u2019s device.',
+    'Your AT is checked for you. If the attack gets past it, you can dodge or take the hit.',
+    'Damage the GM rolls arrives too, and one tap takes it off your Health, wounds included.',
+    'After you roll damage, tap the enemy you hit and it comes off their Health on the GM\u2019s screen.' ] },
   { version: '0.42.0', title: 'Live sessions', notes: [
     'GMs can start a session from Add players in GM Tools and get a code to share.',
     'Players tap Join a session on the main menu, type the code and choose a character.',

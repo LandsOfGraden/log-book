@@ -56,8 +56,8 @@ function renderDodge() {
   $('dodgeInfo').textContent = locked
     ? 'Dodge locked after 2 failed dodges in a row. Use AT against the next attack, or let a full round pass out of range of an enemy.'
     : 'Rolls d20' + plus('DT', m.dt) + plus('half Agi', m.agi) + (m.tired ? plus('Fatigue', m.tired) : '') + '. Beat the attack roll to dodge. Failed dodges in a row: ' + fails + ' of 2.';
-  $('dodgeRoll').disabled = locked || dodging;
-  $('dodgeIncoming').disabled = locked;
+  $('dodgeRoll').disabled = locked || dodging || foeDodge === 'done';
+  $('dodgeIncoming').disabled = locked || !!foeDodge;
   $('dodgeReset').hidden = fails === 0;
 }
 function openDodge() {
@@ -70,7 +70,7 @@ function openDodge() {
   $('dodgeBack').hidden = false;
   if (!$('dodgeIncoming').disabled) $('dodgeIncoming').focus();
 }
-function closeDodge() { $('dodgePop').hidden = true; $('dodgeBack').hidden = true; }
+function closeDodge() { $('dodgePop').hidden = true; $('dodgeBack').hidden = true; foeDodge = ''; renderFoe(); }
 function resetDodge() {
   C.dodgeFails = 0;
   persist();
@@ -93,6 +93,7 @@ $('dodgeRoll').addEventListener('click', function () {
   if (!isFinite(incoming)) { out.textContent = 'Enter the incoming attack roll first.'; $('dodgeIncoming').focus(); return; }
   unlockAudio();
   dodging = true;
+  var foe = foeDodge;
   renderDodge();
   var m = dodgeMods(), r = rand(20);
   var host = $('dodgeDie');
@@ -116,6 +117,7 @@ $('dodgeRoll').addEventListener('click', function () {
     rollHistory.unshift({ name: 'Dodge \u00B7 ' + (ok ? 'Success' : 'Fail'), n: 1, s: 20, tone: 'var(--b)', vals: [r], matches: 0, mult: 1, total: total, bonus: 0, stat: null, text: mathText });
     if (rollHistory.length > 12) rollHistory.pop();
     renderLog();
+    if (foe) { foeDodged(foe, ok); if ($('dodgePop').hidden) { foeDodge = ''; renderFoe(); } }
     renderDodge();
   }, reduce ? 120 : 600);
 });
