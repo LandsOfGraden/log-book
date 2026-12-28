@@ -3,9 +3,9 @@
    Only the GM writes the fight, and each player writes only their own entry. Characters stay on their own devices. */
 
 var SES_KEY = 'weaponRoller.session', SES_WAIT = 20000;
-/* role: '', 'gm' or 'player'. cid: the character a player joined with. turnKey: the last turn of theirs that started, and myTurn whether it is still going.
+/* role: '', 'gm' or 'player'. cid: the character a player joined with. turnKey: the last turn of theirs that started, and myTurn whether it is still going. okKey: the last one they confirmed.
    state: 'off', 'connecting', 'on' or 'lost'. players and fight are what the session last sent. */
-var SES = { code: '', role: '', cid: '', turnKey: '', myTurn: false, uid: '', state: 'off', players: {}, fight: null,
+var SES = { code: '', role: '', cid: '', turnKey: '', okKey: '', myTurn: false, uid: '', state: 'off', players: {}, fight: null,
   /* js/hits.js: attacks on this player, the ids of those already shown, their answers, and damage they dealt. */
   foes: [], seen: [], ans: [], hits: [] };
 var sesNet = null, sesOffs = [], sesRun = 0, sesSent = '', sesTimer = 0;
@@ -60,7 +60,7 @@ function sesError(e) {
 /* ---- saving which session this device is in ---- */
 function sesSave() {
   try {
-    if (SES.role) localStorage.setItem(SES_KEY, JSON.stringify({ code: SES.code, role: SES.role, cid: SES.cid, turnKey: SES.turnKey, myTurn: SES.myTurn, foes: SES.foes, seen: SES.seen, ans: SES.ans, hits: SES.hits }));
+    if (SES.role) localStorage.setItem(SES_KEY, JSON.stringify({ code: SES.code, role: SES.role, cid: SES.cid, turnKey: SES.turnKey, okKey: SES.okKey, myTurn: SES.myTurn, foes: SES.foes, seen: SES.seen, ans: SES.ans, hits: SES.hits }));
     else localStorage.removeItem(SES_KEY);
   } catch (e) {}
 }
@@ -75,7 +75,7 @@ function sesReset() {
   sesOffs = [];
   sesSent = '';
   clearTimeout(sesTimer);
-  SES.code = SES.role = SES.cid = SES.turnKey = '';
+  SES.code = SES.role = SES.cid = SES.turnKey = SES.okKey = '';
   SES.myTurn = false; SES.state = 'off'; SES.players = {}; SES.fight = null;
   SES.foes = []; SES.seen = []; SES.ans = []; SES.hits = [];
   sesDeal = null;
@@ -220,7 +220,7 @@ function sesJoin(code, cid) {
     SES.uid = sesNet.uid;
     var again = SES.code === code && SES.role === 'player';
     SES.code = code; SES.role = 'player';
-    if (!again) { SES.turnKey = ''; SES.myTurn = false; }
+    if (!again) { SES.turnKey = SES.okKey = ''; SES.myTurn = false; }
     SES.cid = cid;
     if (C.id !== cid) switchChar(cid);
     sesSave();
@@ -291,8 +291,7 @@ function sesFight(text) {
     if (playing) {
       if (C.turn.active) toggleTurn();
       toggleTurn();
-      buzz([60, 60, 60]);
-      playLand();
+      playLand(); /* renderAlert buzzes */
     }
     SES.myTurn = true; /* last, so ending a leftover turn above does not tell the GM this one is over */
   }
@@ -306,6 +305,9 @@ function sesHoldsTurn() { return !!sesMe() && C.id === SES.cid; }
 /* Called when the player ends their turn, to let the GM know. */
 function sesTurnEnded() {
   if (!SES.myTurn || !sesHoldsTurn() || SES.fight.now !== sesMe().uid) return;
+  SES.okKey = sesKey();
+  sesSave();
+  renderAlert();
   sesNet.set(sesPath('players/' + SES.uid + '/done'), sesKey()).catch(function () {});
 }
 
@@ -323,6 +325,7 @@ function renderSession() {
   $('sesGmCode').textContent = SES.code;
   $('sesGmState').textContent = sesStatus();
   if (gm) renderJoined();
+  renderAlert();
   renderFoe();
   renderDeal();
   /* main menu and the join sheet */
@@ -407,7 +410,7 @@ function sesResume() {
   if (!d || typeof d !== 'object' || !readCode(d.code)) { renderSession(); return; }
   SES.code = readCode(d.code);
   if (d.role === 'player' && R.chars[d.cid]) {
-    SES.role = 'player'; SES.cid = d.cid; SES.turnKey = gmText(d.turnKey, 80); SES.myTurn = d.myTurn === true;
+    SES.role = 'player'; SES.cid = d.cid; SES.turnKey = gmText(d.turnKey, 80); SES.okKey = gmText(d.okKey, 80); SES.myTurn = d.myTurn === true;
     SES.foes = (Array.isArray(d.foes) ? d.foes : []).map(normAttack).filter(Boolean);
     SES.seen = (Array.isArray(d.seen) ? d.seen : []).map(String).slice(-SES_SEEN);
     SES.ans = normTriples(d.ans).slice(-SES_KEEP);

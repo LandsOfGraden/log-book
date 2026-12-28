@@ -49,12 +49,15 @@ function loadGM() {
   GM.log = (Array.isArray(d.log) ? d.log : []).filter(function (x) { return x && typeof x === 'object'; }).slice(0, GM_LOG).map(function (x) {
     return { name: gmText(x.name, 60), text: gmText(x.text, 200), total: gmText(x.total, 12), tone: ['a', 'b', 'c'].indexOf(x.tone) >= 0 ? x.tone : 'b' };
   });
+  alertGmTurn(true);
 }
 /* Saves and redraws. Call it after every change. */
 function gmChanged() {
   var ok = true;
   try { localStorage.setItem(GM_KEY, JSON.stringify(GM)); } catch (e) { ok = false; }
   sesPublish();
+  alertGmTurn();
+  renderAlert();
   renderGM();
   $('gmStatus').textContent = ok ? 'Saved on this device.' : 'This device could not save the fight. It will be lost when you close the app.';
 }

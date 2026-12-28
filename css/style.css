@@ -745,8 +745,26 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
   .die { width: 46px; height: 46px; }
   .die .face { font-size: 20px; }
 }
+/* ---------- turn circle ---------- */
+/* As big as a loonie (26.5 mm). A screen does not know its real size, so --coin is a close match: phones fit about 160 px in an inch, tablets 132 and computers 96. */
+.turn-alert {
+  --coin: 100px;
+  position: fixed; z-index: 30; top: calc(env(safe-area-inset-top, 0px) + 10px); right: calc(env(safe-area-inset-right, 0px) + 10px);
+  width: var(--coin); height: var(--coin); padding: 0 8px; border: 4px double #1B1405; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: var(--gold); color: #1B1405; font: inherit; line-height: 1.1; text-align: center; cursor: pointer;
+  box-shadow: 0 0 0 3px var(--gold), 0 8px 24px rgba(0,0,0,.45); animation: coin-in .35s ease-out, coin-beat 1.6s .35s ease-in-out infinite;
+}
+.turn-alert b { font-size: calc(var(--coin) * .17); font-weight: 800; }
+.turn-alert span { font-size: max(11px, calc(var(--coin) * .085)); font-weight: 700; }
+.turn-alert:focus-visible { outline: 3px solid var(--fg); outline-offset: 5px; }
+@media (pointer: coarse) { .turn-alert { --coin: 160px; } }
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 700px) { .turn-alert { --coin: 138px; } }
+@keyframes coin-in { from { transform: scale(0); } 70% { transform: scale(1.12); } to { transform: scale(1); } }
+@keyframes coin-beat { 50% { transform: scale(1.05); } }
+
 @media (prefers-reduced-motion: reduce) {
-  .tray-result > *, .die.rolling .face, .die.land, .die.max, .high-on .die.max, .die.match, .picking .die, .sheet { animation: none; }
+  .turn-alert, .tray-result > *, .die.rolling .face, .die.land, .die.max, .high-on .die.max, .die.match, .picking .die, .sheet { animation: none; }
   .picking .die { filter: drop-shadow(0 0 9px var(--gold)); }
   .spark { animation: none; opacity: .9; transform: none; }
 }

@@ -13,6 +13,10 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.44.0', title: 'Turn circle', notes: [
+    'When your turn comes in a live session, a gold circle pops up at the top right. Tap it to confirm.',
+    'The GM gets one too, when the turn passes from a player to an enemy or NPC.',
+    'Phones that can vibrate will buzz. iPhones cannot do this from a website, so they show the circle only.' ] },
   { version: '0.43.0', title: 'Attacks between devices', notes: [
     'In a live session, the GM picks who an enemy attacks and the attack appears on that player\u2019s device.',
     'Your AT is checked for you. If the attack gets past it, you can dodge or take the hit.',
