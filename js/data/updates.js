@@ -13,6 +13,14 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.48.0', title: 'Smaller dice tray', notes: [
+    'The dice tray no longer covers the page after a roll. Scroll on and it shrinks to a slim bar with the result.',
+    'Tap the bar to go back to the full tray. It also comes back by itself when you get a new roll ready.',
+    'The GM\u2019s dice tray works the same way.' ] },
+  { version: '0.47.0', title: 'Turn banner', notes: [
+    'During a fight, a banner at the top of every page shows who is acting and who is next. It turns gold when it is your turn.',
+    'The GM also sees how many AP and UP are left, and when a player has ended their turn.',
+    'The GM can tap Next turn in the banner from any GM page.' ] },
   { version: '0.46.0', title: 'GM pages', notes: [
     'GM Tools now has five pages to swipe between: Roller, Compendium, Main, Shops and Plans.',
     'Main shows every player in the session. Damage, heal, tire, wound, rest, reward or message one of them, or the whole party.',

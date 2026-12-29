@@ -3,6 +3,7 @@
    { id, to, d, total, crit, hit, dice[], dmg }. hit is what the GM said (null: not yet), and dmg is null until the damage is rolled. */
 
 var gmRolling = false; /* dice are tumbling, so nothing else may change the tray */
+var gmAsked = ''; /* the uid of an enemy the GM got ready with a tap, rather than one whose turn just came */
 var gmFree = null; /* a loose die just rolled: { s: sides, n: result }. It covers whoever is in the tray until it is closed. */
 
 /* Did the last attack hit? 'hit', 'miss' or '' for not known yet. A linked player's own answer comes first. */
@@ -17,14 +18,16 @@ function gmOpenAttack(f) { return !!f.last && f.last.dmg === null && gmVerdict(f
 function gmLoad(f, ready) {
   if (gmRolling) return;
   gmFree = null;
+  gmAsked = '';
   GM.tray = f.uid;
   GM.ready = ready;
 }
 function gmShowTray(f, ready) {
   if (gmRolling) return;
   gmLoad(f, ready);
+  gmAsked = f.uid;
   gmChanged();
-  $('gmTray').scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  if (GM_LOOSE.matches) $('gmTray').scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
 }
 
 /* ---- rolling ---- */
@@ -81,7 +84,7 @@ DIE_STEPS.forEach(function (s) {
   $('gmFreeDice').appendChild(gmBtn('d' + s, 'btn ghost', function () {
     var n = rand(s);
     if (gmRolling) return;
-    if (getComputedStyle($('gmBar')).position !== 'sticky') $('gmTray').scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+    if (GM_LOOSE.matches) $('gmTray').scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
     gmThrow(s, [n], function () { gmFree = { s: s, n: n }; gmNote('GM', 'Rolled a d' + s, n, 'b'); gmChanged(); });
   }, 'Roll a d' + s));
 });
@@ -114,9 +117,11 @@ function renderGmTray() {
   if (mine) $('gmTraySub').textContent += ' \u00B7 attacks ' + f.hits + ' of ' + ENEMY_ATTACKS;
   if (GM.ready || !last) {
     die(20, '?', 'waiting');
-    $('gmTrayText').textContent = 'Ready to roll.';
+    /* On someone else's turn it can still attack, such as for an opportunity attack, but does not look like the next thing to do. */
+    var turn = GM.active && !mine ? gmFind(GM.now) : null;
+    $('gmTrayText').textContent = turn ? 'It is ' + turn.name + '\u2019s turn now.' : 'Ready to roll.';
     if (f.side !== 'ally') gmAimPicker(aim, f);
-    act('Roll to hit', 'btn', function () { gmAttack(f); });
+    act('Roll to hit', turn ? 'btn ghost' : 'btn', function () { gmAttack(f); });
     if (gmOpenAttack(f)) act('Back', 'btn ghost', function () { gmShowTray(f, false); });
     return;
   }

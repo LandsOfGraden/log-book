@@ -8,6 +8,8 @@ var PAGES = PLAYER_PAGES;
 var WIDE_2 = window.matchMedia('(orientation: landscape) and (min-width: 600px)');
 var WIDE_3 = window.matchMedia('(orientation: landscape) and (min-width: 1200px)');
 var WIDE_4 = window.matchMedia('(orientation: landscape) and (min-width: 1600px)');
+/* The same limits as in css/style.css: screens too short to pin the player's tray, and the GM's. */
+var TRAY_LOOSE = window.matchMedia('(orientation: landscape) and (max-height: 520px)'), GM_LOOSE = window.matchMedia('(max-height: 699px)');
 var pageCols = 0, firstPage = 0;
 function colsNow() { return WIDE_4.matches ? 4 : WIDE_3.matches ? 3 : WIDE_2.matches ? 2 : 1; }
 /* True when the screen has been turned since the pages were last laid out. */
@@ -42,7 +44,9 @@ function route() {
     if (!$('page-' + p).hidden) t.setAttribute('aria-current', p === h ? 'page' : 'true');
     else t.removeAttribute('aria-current');
   });
+  renderTurnBar();
   window.scrollTo(0, 0);
+  updateMinis();
   /* Energy, stats or Spirit may have changed on another page. */
   if (casting) renderCast();
 }
@@ -56,7 +60,7 @@ function showTray() {
   else window.scrollTo(o);
 }
 /* On short screens the tray scrolls away with the page instead of staying pinned. */
-function trayPinned() { return getComputedStyle(document.querySelector('.tray-wrap')).position === 'sticky'; }
+function trayPinned() { return !TRAY_LOOSE.matches; }
 
 /* Slides to a page that is one step away, then calls done(true), or done(false) if something else changed the page on the way. Set up below, with swiping. */
 var slideTo;

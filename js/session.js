@@ -182,7 +182,7 @@ function normJoined(d) {
   if (!x || typeof x !== 'object') return null;
   return { cid: gmText(x.cid, 60), name: gmText(x.name, 40) || 'Unnamed', cls: gmText(x.cls, 30), level: gmInt(x.level, 1, 99, 1), hp: gmInt(x.hp, 0, 9999, 0), max: gmInt(x.max, 0, 9999, 0),
            at: gmInt(x.at, -99, 99, 0), dt: gmInt(x.dt, -99, 99, 0), aware: gmInt(x.aware, -99, 99, 0), wounds: gmInt(x.wounds, 0, 3, 0), on: d.on === true, done: gmText(d.done, 80), ans: normTriples(x.ans), hits: normTriples(x.hits),
-           en: gmInt(x.en, 0, 9999, 0), em: gmInt(x.em, 0, 9999, 0), fat: gmInt(x.fat, 0, FATIGUE.length, 0), buys: normTriples(x.buys), did: (Array.isArray(x.did) ? x.did : []).slice(0, 20).map(function (i) { return gmText(i, 30); }) };
+           ap: gmInt(x.ap, 0, 9, 0), up: gmInt(x.up, 0, 9, 0), acting: x.act === true, en: gmInt(x.en, 0, 9999, 0), em: gmInt(x.em, 0, 9999, 0), fat: gmInt(x.fat, 0, FATIGUE.length, 0), buys: normTriples(x.buys), did: (Array.isArray(x.did) ? x.did : []).slice(0, 20).map(function (i) { return gmText(i, 30); }) };
 }
 function joinedText(p) {
   return !p ? 'Player' : p.cls + ' ' + p.level + ' \u00B7 Health ' + p.hp + '/' + p.max + ' \u00B7 AT ' + num(p.at) + ' \u00B7 DT ' + num(p.dt) + (p.wounds ? ' \u00B7 ' + p.wounds + (p.wounds === 1 ? ' wound' : ' wounds') : '') + (p.on ? '' : ' \u00B7 disconnected');
@@ -221,7 +221,7 @@ function sesInfo() {
 function infoText(c, d, ans) {
   return JSON.stringify({ cid: c.id, name: (c.name || 'Unnamed').slice(0, 40), cls: PCLASS_BY_ID[c.pclass] ? PCLASS_BY_ID[c.pclass].name : 'Adventurer', level: c.level || 1, max: d.health,
     hp: Math.max(0, d.health - (c.lost.health || 0)), at: defNow.at, dt: defNow.dt, aware: d.awareness, wounds: c.wounds.length, ans: ans, hits: SES.hits,
-    en: Math.max(0, d.energy - (c.lost.energy || 0)), em: d.energy, fat: c.fatigue || 0, buys: SES.buys, did: ordersDid() });
+    ap: c.turn.ap, up: c.turn.up, act: c.turn.active, en: Math.max(0, d.energy - (c.lost.energy || 0)), em: d.energy, fat: c.fatigue || 0, buys: SES.buys, did: ordersDid() });
 }
 /* Called after every save, a moment later so a burst of changes sends once. Only the character who joined is sent, while it is open. */
 function sesTouched() {
@@ -368,6 +368,7 @@ function renderSession() {
   $('sesGmState').textContent = sesStatus();
   if (gm) renderJoined();
   renderAlert();
+  renderTurnBar();
   renderFoe();
   renderDeal();
   /* main menu and the join sheet */
@@ -382,11 +383,11 @@ function renderSession() {
   var f = SES.fight, me = sesMe(), away = player && C.id !== SES.cid;
   $('sesBar').hidden = $('sesPanel').hidden = !player;
   if (!player) return;
-  var now = f && f.active ? f.list.find(function (x) { return x.uid === f.now; }) : null, mine = !!me && f.now === me.uid;
-  $('sesBar').classList.toggle('mine', mine && !away);
+  /* During a fight the banner says whose turn it is, so this line is only for what else needs saying. */
   $('sesBar').textContent = sesStatus() || (away ? 'You joined as ' + ((R.chars[SES.cid] || {}).name || 'another character') + '. Switch back to play.'
     : !f || !f.active ? 'Waiting for the GM to start a fight.'
-    : 'Round ' + f.round + ' \u00B7 ' + (mine ? (C.turn.active ? 'Your turn' : 'Turn ended, waiting for the GM') : (now ? now.name + '\u2019s turn' : '')) + (me && !sesTargets().length ? ' \u00B7 Every enemy is defeated' : ''));
+    : me && !sesTargets().length ? 'Every enemy is defeated.' : '');
+  $('sesBar').hidden = !$('sesBar').textContent;
   $('sesCode').textContent = SES.code;
   $('sesMorale').textContent = f ? 'Party morale ' + (f.morale > 0 ? '+' : '') + num(f.morale) + (f.active && f.spent ? ', spent this round' : '') : '';
   var list = $('sesOrder');

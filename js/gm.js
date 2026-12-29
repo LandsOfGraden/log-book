@@ -344,7 +344,9 @@ function gmTurnText() {
   var now = gmFind(GM.now), foes = GM.list.filter(function (f) { return f.foe; }), p = now && SES.players[now.pid];
   $('gmNow').textContent = !GM.active ? 'Add players and enemies, then start.' : foes.length && foes.every(gmDown) ? 'Every enemy is defeated.'
     : p && p.done === gmKey() ? now.name + ' has ended their turn.' : now.name + (gmPlayer(now) ? ', a player,' : '') + ' is acting.';
-  $('gmMainNow').textContent = GM.active ? 'Round ' + GM.round + '. ' + $('gmNow').textContent : 'No fight right now.';
+  $('gmMainNow').textContent = 'No fight right now.';
+  $('gmMainFight').hidden = GM.active; /* the banner says it instead */
+  renderTurnBar();
 }
 /* Players to add: those who joined the session, then characters saved on this device. */
 function gmChips() {
@@ -375,7 +377,7 @@ function renderGM() {
   gmTurnText();
   renderParty();
   renderScenes();
-  $('gmNext').textContent = GM.active ? 'Next turn' : 'Start fight';
+  $('gmNext').hidden = $('gmNow').hidden = GM.active; /* the banner has both during a fight */
   $('gmEnd').hidden = !GM.active;
   renderGmTray();
   $('page-gm-roller').style.setProperty('--gm-bar', $('gmBar').offsetHeight + 'px');
@@ -444,7 +446,7 @@ $('gmNext').addEventListener('click', function () {
   gmStep();
   gmChanged();
   /* On short screens the tray is not pinned, so show it instead of the card. */
-  var card = getComputedStyle($('gmBar')).position === 'sticky' ? $('gmList').querySelector('.now') : $('gmTray');
+  var card = GM_LOOSE.matches && !gmPlayer(gmFind(GM.now)) ? $('gmTray') : $('gmList').querySelector('.now');
   if (card) card.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
 });
 $('gmEnd').addEventListener('click', function () { gmStop(); gmChanged(); });
