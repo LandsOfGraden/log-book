@@ -27,7 +27,7 @@ function gmShowTray(f, ready) {
   gmLoad(f, ready);
   gmAsked = f.uid;
   gmChanged();
-  if (GM_LOOSE.matches) $('gmTray').scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  pinGmTray();
 }
 
 /* ---- rolling ---- */
@@ -84,7 +84,7 @@ DIE_STEPS.forEach(function (s) {
   $('gmFreeDice').appendChild(gmBtn('d' + s, 'btn ghost', function () {
     var n = rand(s);
     if (gmRolling) return;
-    if (GM_LOOSE.matches) $('gmTray').scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+    pinGmTray();
     gmThrow(s, [n], function () { gmFree = { s: s, n: n }; gmNote('GM', 'Rolled a d' + s, n, 'b'); gmChanged(); });
   }, 'Roll a d' + s));
 });

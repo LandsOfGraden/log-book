@@ -13,6 +13,9 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.48.1', title: 'Tray shrinks mid-roll', notes: [
+    'The dice tray now shrinks whenever you scroll away, even in the middle of a roll.',
+    'The slim bar turns gold and says what the roll still needs, such as \u201Cdid it hit?\u201D. Tap it to open the tray right where you are.' ] },
   { version: '0.48.0', title: 'Smaller dice tray', notes: [
     'The dice tray no longer covers the page after a roll. Scroll on and it shrinks to a slim bar with the result.',
     'Tap the bar to go back to the full tray. It also comes back by itself when you get a new roll ready.',

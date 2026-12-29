@@ -68,6 +68,7 @@ function primeSkill(sk) {
   ++token;
   endCast();
   current = { skill: sk.id, phase: 'skill' };
+  holdTray('roller');
   document.querySelectorAll('.weapon.active').forEach(function (x) { x.classList.remove('active'); });
   document.getElementById('tray').style.setProperty('--tone', 'var(--b)');
   titleEl.textContent = sk.name;

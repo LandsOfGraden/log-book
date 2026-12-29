@@ -201,7 +201,7 @@ function loadTray(w, btn, dice, prefix, msg) {
   current = { w: w, btn: btn, uid: btn.dataset.uid, tech: null, mode: null, ammoItem: null };
   document.querySelectorAll('.weapon.active').forEach(function (x) { x.classList.remove('active'); });
   btn.classList.add('active');
-  if (!trayPinned()) showTray();
+  pinTray();
   document.getElementById('tray').style.setProperty('--tone', w.cls.tone);
   titleEl.textContent = w.name;
   subEl.textContent = prefix + dice.n + 'd' + dice.s + ' \u00B7 Class ' + w.cls.id;
@@ -590,6 +590,7 @@ function showOutOfAmmo(w, btn) {
   clearTimers();
   ++token;
   current = { w: w, btn: btn, uid: btn.dataset.uid, phase: 'none' };
+  pinTray();
   document.querySelectorAll('.weapon.active').forEach(function (x) { x.classList.remove('active'); });
   btn.classList.add('active');
   document.getElementById('tray').style.setProperty('--tone', w.cls.tone);

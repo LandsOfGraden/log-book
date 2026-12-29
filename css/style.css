@@ -1006,7 +1006,7 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
 #sesPanel .gm-row:not(:has(> .btn:not([hidden]))) { display: none; }
 
 /* ---------- small dice tray ---------- */
-/* let-go: the roll is over, so the tray scrolls away with the page (js/tray-mini.js). The slim bar takes up no room of its own. */
+/* let-go: the page was scrolled, so the tray scrolls away with the page (js/tray-mini.js). The slim bar takes up no room of its own. */
 .tray-wrap.let-go, .gm-bar.let-go { position: static; }
 .mini-hold { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--tb)); height: 0; z-index: 6; }
 .split .mini-hold { top: 0; }
@@ -1017,6 +1017,8 @@ button.skill-in:focus-visible { outline: 3px solid var(--gold); outline-offset: 
 }
 .tray-mini b { min-width: 0; font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tray-mini span { flex: 0 1 auto; min-width: 0; max-width: 62%; font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+/* The roll is not finished. */
+.tray-mini.needs { background: var(--gold); color: #1B1405; }
 .tray-mini:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 @keyframes mini-in { from { transform: translateY(-10px); } }
 @media (prefers-reduced-motion: reduce) { .tray-mini { animation: none; } }

@@ -56,6 +56,8 @@ function goTo(page) { location.hash = page; route(); }
 /* Brings the dice tray into view. Side by side, each page scrolls by itself. */
 function showTray() {
   var o = { top: 0, behavior: reduce || !trayPinned() ? 'auto' : 'smooth' };
+  holdTray('roller');
+  MINIS.roller.until = Date.now() + 1000;
   if (document.body.classList.contains('split')) $('page-roller').scrollTo(o);
   else window.scrollTo(o);
 }

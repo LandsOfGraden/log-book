@@ -59,7 +59,7 @@ function useLife(p) {
     if (C.used[p.key]) { lifeNote(p.name + ' is already used. ' + regainText(p.d.uses)); return; }
     if (!canPick()) { lifeNote('Roll to hit with a melee weapon first, then use ' + p.name + ' before you roll damage.'); return; }
     lifeNote('');
-    if ($('page-roller').hidden) goTo('roller'); else if (!trayPinned()) showTray();
+    if ($('page-roller').hidden) goTo('roller'); else pinTray();
     startPick(p.name, function () { C.used[p.key] = true; persist(); refreshCombat(); });
     return;
   }
