@@ -1,10 +1,10 @@
 /* Attacks and damage between devices in a live session.
    Enemy to player: gmAttack puts who it is for in the enemy's f.last, fightText sends it, and the player's device asks what they do (SES.foes).
-   Their answer goes back in SES.ans. Player to enemy: a damage roll offers the enemies to hit (sesDeal), and SES.hits carries the damage to the GM.
+   Their answer goes back in SES.ans. Player to enemy: the target is chosen and the hit checked in js/aim.js, and SES.hits carries the damage to the GM (sesDeal).
    Answers and hits travel inside the player's info, so the access rules did not need to change. */
 
 /* An answer is [attack id, code, number]: h it hits, b blocked by AT, d dodged, t damage taken. A hit is [id, enemy uid, damage]. */
-var SES_KEEP = 6, SES_SEEN = 80;
+var SES_KEEP = 6, HITS_KEEP = 8, SES_SEEN = 80;
 var foeDodge = ''; /* the attack being dodged, or 'done' once its die has landed */
 var sesDeal = null; /* the damage just rolled: { n, many, left, sent[], entry } */
 
@@ -76,6 +76,7 @@ function gmNews(was) {
       changed = true;
       shopSold(p, b);
     });
+    if (gmShotIn(pid, p)) changed = true;
     p.hits.forEach(function (h) {
       if (GM.got.indexOf(h[0]) >= 0) return;
       GM.got = GM.got.concat(h[0]).slice(-200);
@@ -83,6 +84,7 @@ function gmNews(was) {
       var f = gmFind(h[1]);
       if (!GM.active || !f || gmPlayer(f)) return;
       f.hp = Math.max(0, f.hp - h[2]);
+      gmShotPaid(pid, f.uid, h[2]);
       gmNote(f.name, p.name + ' hits for ' + h[2] + '. ' + (f.hp ? f.hp + ' of ' + f.max + ' Health left' : 'Defeated'), '\u2212' + h[2], gmTone(f.side));
     });
     if (JSON.stringify(p.ans) !== JSON.stringify(was[pid] ? was[pid].ans : [])) changed = true;
@@ -204,15 +206,30 @@ function hideFallen() { clearTimeout(fallTimer); $('fallen').hidden = true; }
 $('fallen').addEventListener('click', hideFallen);
 
 /* ---- damage the player deals ---- */
-/* Offers the enemies in the fight for the damage just rolled. many: it can hit more than one. spell: it has no undo. */
-function offerHit(n, many, spell) {
+/* Sends the damage just rolled to the targets it hit (to), or asks who takes it when that is not known. many: it can hit more than one. spell: it has no undo. */
+function offerHit(n, many, spell, to) {
   sesDeal = { n: n, many: many, left: 1, sent: [], entry: spell ? null : undoStack[undoStack.length - 1] };
   if (!sesHoldsTurn() || n < 1) sesDeal = null;
+  else if (to) {
+    var up = sesTargets(), d = sesDeal;
+    to = to.filter(function (f) { return up.some(function (x) { return x.uid === f.uid; }); });
+    to.forEach(function (f) { dealTo(d, f); });
+    if (to.length) { d.left = 0; d.many = false; }
+  }
   renderDeal();
+}
+function dealTo(d, f) {
+  d.left--;
+  d.sent.push({ uid: f.uid, name: f.name });
+  if (d.entry) d.entry.sent = true;
+  SES.hits = SES.hits.concat([[newUid(), f.uid, d.n]]).slice(-HITS_KEEP);
+  sesSave();
+  sesTouched();
 }
 function dropDeal() { sesDeal = null; renderDeal(); }
 /* Twin Cast deals the same damage a second time. */
-function dealAgain(n, many) {
+function dealAgain(n, many, to) {
+  if (to) { offerHit(n, many, true, to); return; }
   if (sesDeal && sesDeal.n === n) { sesDeal.left++; sesDeal.sent = []; renderDeal(); } else offerHit(n, many, true);
 }
 function renderDeal() {
@@ -229,12 +246,7 @@ function renderDeal() {
   var row = el('div', 'deal-row');
   names.forEach(function (f) {
     var b = gmBtn(f.name, 'btn ghost', function () {
-      d.left--;
-      d.sent.push({ uid: f.uid, name: f.name });
-      if (d.entry) d.entry.sent = true;
-      SES.hits = SES.hits.concat([[newUid(), f.uid, d.n]]).slice(-SES_KEEP);
-      sesSave();
-      sesTouched();
+      dealTo(d, f);
       renderDeal();
     });
     b.style.setProperty('--tone', 'var(--' + gmTone(f.side) + ')');

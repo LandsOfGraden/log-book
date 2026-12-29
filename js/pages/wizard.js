@@ -160,6 +160,45 @@ function tapOption(key, id) {
   card.scrollIntoView({ block: 'nearest' });
 }
 
+/* ---- random character ---- */
+function pickOne(list) { return list[rand(list.length) - 1]; }
+/* A stat for a random character, usually one its class relies on. */
+function randomStat(cls, allowed) {
+  var pool = [];
+  STATS.forEach(function (st) {
+    if (!allowed(st.id)) return;
+    for (var i = (CLASS_STATS[cls] || []).indexOf(st.id) >= 0 ? 4 : 1; i > 0; i--) pool.push(st.id);
+  });
+  return pickOne(pool);
+}
+/* Fills in every step by the same rules as choosing them, then opens the review. Nothing is saved until Create character. */
+function randomDraft() {
+  var r = pickOne(RACES), c = pickOne(PCLASSES), l = pickOne(LIFESTYLES), gear = lifeGearChoice(l), names = RACE_NAMES[r.id] || RACE_NAMES.human, die = rand(6);
+  draft = blankDraft();
+  draft.random = true;
+  draft.race = r.id; draft.pclass = c.id; draft.lifestyle = l.id;
+  draft.name = pickOne(names[0]) + ' ' + pickOne(names[1]);
+  draft.innate = pickOne(l.innate);
+  if (gear) draft.gear = pickOne(gear.pick);
+  while (r.any && draft.picks.length < 2) draft.picks.push(randomStat(c.id, function (id) { return draft.picks.indexOf(id) < 0; }));
+  draft.pool = { die: die, total: die + 4 };
+  for (var i = 0; i < draft.pool.total; i++) draft.points[randomStat(c.id, function (id) { return draft.points[id] < POINT_CAP; })]++;
+  function between(range) { return range[0] - 1 + rand(range[1] - range[0] + 1); }
+  draft.about.height = between(r.tall);
+  draft.about.age = between(r.ages);
+  unlockAudio(); playLand(); buzz(20);
+  wizStep = LAST_STEP; wizHint = ''; wizDrawn = -1;
+  renderWizard();
+  $('wizRandom').focus({ preventScroll: true });
+}
+function randomBtn(text) {
+  var b = el('button', 'btn ghost wiz-random', text);
+  b.type = 'button';
+  b.id = 'wizRandom';
+  b.addEventListener('click', randomDraft);
+  return b;
+}
+
 /* The step last drawn, so that a new step opens at its top but choosing something on a step does not move it. */
 var wizDrawn = -1;
 function renderWizard() {
@@ -170,6 +209,7 @@ function renderWizard() {
   $('wizTitle').textContent = draft.only === 'about' ? 'Personal details' : draft.only ? 'Choose a lifestyle' : 'New character';
   $('wizStepLabel').textContent = draft.only ? C.name || 'Unnamed' : 'Step ' + (wizStep + 1) + ' of ' + WIZ_STEPS.length + ' \u00B7 ' + WIZ_STEPS[wizStep];
   if (wizStep === 0) {
+    body.appendChild(randomBtn(draft.random ? 'Roll another random character' : 'Create a random character'));
     body.appendChild(el('p', 'hint', 'Your race sets your starting Health and Energy bases, your stat bonuses, a unique feature, and a roleplay drawback. Drawbacks never impose combat penalties.'));
     var list = el('div', 'race-list');
     RACES.forEach(function (r) {
@@ -315,6 +355,10 @@ function renderWizard() {
     var rr = RACE_BY_ID[draft.race], fin = draftFinal();
     var d = derivedOf({ stats: fin, racial: { health: rr.health, energy: rr.energy } });
     body.appendChild(el('p', 'wiz-name', draft.name.trim() || 'Unnamed'));
+    if (draft.random) {
+      body.appendChild(randomBtn('Roll another random character'));
+      body.appendChild(el('p', 'hint', 'Everything was chosen at random, with the race, class and lifestyle under Review below. Use Back to change any step, including the name.'));
+    }
     body.appendChild(el('p', 'hint', 'Make this character your own. All of this is optional, and you can change it later on the Character page.'));
     body.appendChild(aboutForm(draft));
     body.appendChild(el('h3', 'life-head', 'Review'));
@@ -340,9 +384,13 @@ function renderWizard() {
   $('wizNext').textContent = draft.only === 'about' ? 'Save details' : draft.only ? 'Save lifestyle' : wizStep === WIZ_STEPS.length - 1 ? 'Create character' : 'Next';
 }
 
+function blankDraft() {
+  var d = { level: 1, lifestyle: '', innate: '', gear: '', race: '', pclass: '', picks: [], name: '', points: {}, pool: null, rolling: false, about: normAbout(null) };
+  STATS.forEach(function (st) { d.points[st.id] = 0; });
+  return d;
+}
 function openWizard() {
-  draft = { level: 1, lifestyle: '', innate: '', gear: '', race: '', pclass: '', picks: [], name: '', points: {}, pool: null, rolling: false, about: normAbout(null) };
-  STATS.forEach(function (st) { draft.points[st.id] = 0; });
+  draft = blankDraft();
   wizStep = 0; wizHint = '';
   wiz.hidden = false; wizBack.hidden = false;
   renderWizard();

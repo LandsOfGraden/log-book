@@ -1,5 +1,5 @@
 /* The turn banner: during a fight it stays at the top of every page and says who is acting and who is next.
-   Players see names only. The GM also sees the points left, and has a Next turn button. */
+   Players see names only, with their own points and an End turn button on their turn. The GM also sees the points left, and has a Next turn button. */
 
 /* Who comes after now in list, passing over the defeated. wraps: they act in the next round. */
 function turnAfter(list, now, down) {
@@ -33,8 +33,9 @@ function turnBarNow() {
   var now = fight.list.find(function (f) { return f.uid === fight.now; });
   if (!now) return null;
   var next = turnAfter(fight.list, fight.now, gm ? gmDown : function (f) { return f.down; }), me = gm ? null : sesMe(), mine = !!me && now === me;
-  var acting = gm ? gmActing(now) : { text: mine && C.id === SES.cid && !C.turn.active ? 'Turn ended' : 'Round ' + fight.round, ready: false };
-  return { gm: gm, round: fight.round, mine: mine, ready: acting.ready,
+  var own = mine && C.id === SES.cid, t = C.turn;
+  var acting = gm ? gmActing(now) : { text: own ? (t.active ? apText(t.ap, t.up) + ' left' : 'Turn ended') : 'Round ' + fight.round, ready: own && t.active && t.ap < 1 };
+  return { gm: gm, round: fight.round, mine: mine, ready: acting.ready, go: gm ? 'Next turn' : own && t.active ? 'End turn' : '',
     who: mine ? 'You' : now.name, tone: gmTone(now.side), text: acting.text,
     next: !next ? 'Nobody' : next.f === me ? 'You' : next.f.name, nextTone: next ? gmTone(next.f.side) : '', nextText: next && next.wraps ? 'Round ' + (fight.round + 1) : '', soon: !!next && next.f === me };
 }
@@ -54,7 +55,8 @@ function renderTurnBar() {
   put('turnBarNextText', t.nextText);
   $('turnBarWho').style.setProperty('--tone', 'var(--' + t.tone + ')');
   $('turnBarNext').style.setProperty('--tone', t.nextTone ? 'var(--' + t.nextTone + ')' : 'transparent');
-  $('turnBarGo').hidden = !t.gm;
+  $('turnBarGo').hidden = !t.go;
+  if (t.go) put('turnBarGo', t.go);
   $('turnBarGo').className = t.ready ? 'btn' : 'btn ghost';
 }
-$('turnBarGo').addEventListener('click', function () { $('gmNext').click(); });
+$('turnBarGo').addEventListener('click', function () { if (PAGES === GM_PAGES) $('gmNext').click(); else if (C.turn.active) toggleTurn(); });

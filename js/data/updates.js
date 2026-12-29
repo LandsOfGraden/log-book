@@ -13,6 +13,13 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.49.0', title: 'Targets first and random characters', notes: [
+    'Create a random character: one tap picks everything, and you can change any of it before you save.',
+    'In a live session, choose your target before you roll to hit. The hit is checked for you, and the damage goes straight to your target.',
+    'Spells cast first, then choose a target. A burst can target several enemies, and each hit is checked.',
+    'End turn is now in the banner at the top on your turn, and stands out once your AP is spent.',
+    'GMs can see each attack players make and change a hit or a miss.',
+    'A session can only be open in one window of a browser, so a second window can no longer end the fight or replace a player.' ] },
   { version: '0.48.1', title: 'Tray shrinks mid-roll', notes: [
     'The dice tray now shrinks whenever you scroll away, even in the middle of a roll.',
     'The slim bar turns gold and says what the roll still needs, such as \u201Cdid it hit?\u201D. Tap it to open the tray right where you are.' ] },

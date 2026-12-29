@@ -1050,3 +1050,18 @@ body.in-fight { --tb: 68px; }
   #turnBarNextText { display: none; }
   .fight-bar .btn { min-height: 34px; padding-block: 2px; }
 }
+
+/* ---------- targets and hit checks (js/aim.js) ---------- */
+.tray .deal-row .btn.ghost.aim[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #1B1405; }
+.shot-line { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 8px; font-size: 14px; font-weight: 700; }
+.shot-line .btn { min-height: 40px; padding-block: 4px; }
+/* The player's End turn button sits on a gold banner. */
+.fight-bar.mine .btn { background: #1B1405; color: #FFF4D6; border: 2px solid #1B1405; }
+.fight-bar.mine .btn.ghost { background: none; color: #1B1405; }
+
+/* ---------- this session is open in another window (js/session.js) ---------- */
+.away { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 20px; background: var(--bg); overflow: auto; }
+.away-in { max-width: 420px; }
+.away-in p { margin: 10px 0 16px; line-height: 1.45; }
+
+.wiz-random { display: block; width: 100%; margin-bottom: 12px; }

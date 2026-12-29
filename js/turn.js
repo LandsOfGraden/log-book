@@ -49,10 +49,12 @@ function renderTurn() {
   }
   refreshSkillRow();
   renderPerform();
+  renderAim();
+  renderTurnBar();
   var again = $('hitAgain');
   if (again) {
     var primed = !!current && current.phase === 'primed', tech = primed && current.tech;
-    again.disabled = !!actionBlock(tech ? 'technique' : 'attack');
+    again.disabled = !!actionBlock(tech ? 'technique' : 'attack') || aimMissing();
     again.textContent = 'Roll to hit' + (primed ? '' : ' again') + ' (1 ' + (t.active || tech ? 'AP' : 'UP') + ')';
   }
 }

@@ -132,6 +132,8 @@ function endCast() {
 /* Rolled dice have to be used, or finished with, before something else goes in the tray. */
 function castBusy() {
   if (!casting || !(casting.open || casting.rolling || casting.strike)) return false;
+  /* A spell that missed everyone, with none waiting behind it, has nothing left to do. */
+  if (casting.strike && casting.strike.step === 'rolled' && casting.strike.shot && casting.strike.shot.v && !shotHits(casting.strike.shot).length && !casting.hits.length) return false;
   if (casting.strike) turnNote('Finish the roll to hit for ' + casting.t.name + ' in the tray first.');
   else if (casting.open) turnNote('Cast or finish ' + casting.t.name + ' in the tray first.');
   return true;
@@ -212,6 +214,7 @@ function rollHeal(t, excess, power) {
 
 function renderCast() {
   if (!C.equipped.some(function (e) { return e.uid === casting.uid; })) return;
+  renderAim();
   if (!casting.t.tn) { $('castDone').hidden = false; renderNoRoll(); return; }
   /* One damage spell's row would only repeat the big result. */
   $('castDone').hidden = !!casting.t.damage && !casting.open && $('castDone').children.length < 2 && !$('castDone').querySelector('.twin');
@@ -406,7 +409,7 @@ function castRow(text) {
   return row;
 }
 /* Twin Cast repeats one successful spell's outcome. Its button goes from every cast once it is used. makeRow builds the repeat's row. */
-function addTwin(row, nth, does, makeRow, many) {
+function addTwin(row, nth, does, makeRow, many, to) {
   if (!hasFeature('twin-cast') || C.used['twin-cast']) return;
   var twin = el('button', 'btn ghost twin', 'Twin Cast');
   twin.type = 'button';
@@ -417,14 +420,14 @@ function addTwin(row, nth, does, makeRow, many) {
     row.parentNode.insertBefore(makeRow('Twin Cast of cast ' + nth + ': ' + does + ' again'), row.nextSibling);
     Array.prototype.forEach.call($('castDone').querySelectorAll('.twin'), function (b) { b.remove(); });
     logCast('Twin Cast', [], '', does + ' again');
-    if (/ damage$/.test(does)) dealAgain(parseInt(does, 10), many);
+    if (/ damage$/.test(does)) dealAgain(parseInt(does, 10), many, to);
   });
   row.appendChild(twin);
 }
 
 /* ---- hitting with a damage spell ----
    Every damage spell formed from one roll waits in casting.hits. Once the implement's dice are finished with, each becomes casting.strike in turn:
-   'ready' -> d20 to hit -> 'rolled' (the player says whether it hit) -> damage dice -> 'done' (only while another is waiting). */
+   'ready' (in a live fight, choosing targets) -> d20 to hit -> 'rolled' (the GM's device or the player says whether it hit) -> damage dice -> 'done' (only while another is waiting). */
 function closeCast(msg) {
   casting.open = false;
   casting.msg = msg;
@@ -450,20 +453,44 @@ function renderStrike() {
   fin.hidden = s.step !== 'rolled';
   fin.textContent = 'Missed';
   subEl.textContent = which + (s.damage ? 'Damage' : 'To hit \u00B7 d20' + (s.hit ? s.hit.adds : ' + half Int'));
-  if (s.step === 'ready') { go.textContent = 'Roll to hit'; calcEl.textContent = 'The spell is cast. Now roll to hit the target.'; }
+  if (s.step === 'ready') {
+    var nobody = noTargets();
+    go.textContent = nobody ? 'Finish' : 'Roll to hit';
+    go.disabled = aimMissing();
+    calcEl.textContent = nobody || (go.disabled ? 'The spell is cast. Choose ' + (s.burst ? 'your targets' : 'a target') + ', then roll to hit.' : 'The spell is cast. Now roll to hit.');
+  }
+  else if (s.step === 'rolled' && s.shot && s.shot.v) {
+    var landed = shotHits(s.shot).length > 0;
+    go.hidden = !landed;
+    fin.hidden = landed;
+    go.textContent = 'Roll damage';
+    fin.textContent = casting.hits.length ? 'Next' : 'Finish';
+    calcEl.textContent = shotText(s.shot);
+  }
+  else if (s.step === 'rolled' && s.shot && !s.shot.late) { go.hidden = fin.hidden = true; calcEl.textContent = shotWaitText(s.shot); }
   else if (s.step === 'rolled') {
     go.textContent = 'Hit: roll damage';
     calcEl.textContent = 'Hits AT ' + n + ' or lower. A target with DT can roll to dodge and must beat ' + n + '.' + (s.burst ? ' Compare it with each target in the ' + t.burst.text + '.' : '');
   }
-  else if (s.step === 'done') { go.textContent = 'Roll to hit: cast ' + casting.hits[0].nth; calcEl.textContent = casting.msg; }
+  else if (s.step === 'done') { go.textContent = (sesHoldsTurn() ? 'Next: cast ' : 'Roll to hit: cast ') + casting.hits[0].nth; calcEl.textContent = casting.msg; }
   else calcEl.textContent = '';
   updateUndoBtn();
 }
 function strikeGo() {
   var s = casting.strike;
   turnNote('');
-  if (s.step === 'done') { nextStrike(); s = casting.strike; }
-  if (s.step === 'ready') {
+  if (s.step === 'done') {
+    nextStrike();
+    s = casting.strike;
+    if (sesHoldsTurn()) return; /* its targets come first */
+  }
+  if (s.step === 'ready' && noTargets()) {
+    casting.hits = [];
+    s.row.firstChild.textContent = s.name + 'no target left';
+    endStrike('Every enemy is defeated.');
+  } else if (s.step === 'ready') {
+    if (aimMissing()) { turnNote('Choose a target first.'); return; }
+    s.aim = aimTaken();
     s.hit = rollSpellHit();
     s.step = 'rolling';
     renderCast();
@@ -471,9 +498,12 @@ function strikeGo() {
       s.step = 'rolled';
       setResult(s.hit.n, 'to hit');
       logSpell('To hit', 1, 20, [s.hit.d], s.hit.n, s.hit.text);
+      if (s.aim && sesHoldsTurn()) s.shot = aimShot(s.hit.n, s.aim, casting.t.name);
       renderCast();
     });
   } else if (s.step === 'rolled') {
+    /* Who takes it: those the GM's device says were hit, or the only target. Otherwise the player is asked. */
+    var to = s.shot && s.shot.v ? shotHits(s.shot) : s.aim && s.aim.length === 1 ? s.aim : null;
     s.damage = rollSpellDamage(casting.t, s.burst, s.overload, s.excess, s.power);
     s.step = 'rolling';
     renderCast();
@@ -482,9 +512,9 @@ function strikeGo() {
       setResult(s.damage.n, 'damage');
       logSpell('Damage', casting.t.damage.n || 1, casting.t.damage.die, [], s.damage.n, s.damage.text + (s.burst ? ' in a ' + casting.t.burst.text : ''));
       s.row.firstChild.textContent = s.name + does;
-      addTwin(s.row, s.nth, does, castRow, s.burst);
-      offerHit(s.damage.n, s.burst, true);
-      endStrike(s.burst ? 'Every target hit in the ' + casting.t.burst.text + ' takes this.' : '');
+      addTwin(s.row, s.nth, does, castRow, s.burst, to);
+      offerHit(s.damage.n, s.burst, true, to);
+      endStrike(s.burst && !to ? 'Every target hit in the ' + casting.t.burst.text + ' takes this.' : '');
     });
   }
 }

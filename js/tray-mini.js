@@ -13,12 +13,15 @@ function trayNeeds() {
   if (casting) {
     var s = casting.strike;
     if (casting.rolling || (s && s.step === 'rolling')) return 'Rolling\u2026';
-    if (s) return s.step === 'rolled' ? got + ': did it hit?' : 'Roll to hit';
+    if (s && s.step === 'rolled' && s.shot && (s.shot.v || !s.shot.late)) return !s.shot.v ? got + ': checking' : shotHits(s.shot).length ? 'It hit: roll damage' : casting.hits.length ? 'Missed: next spell' : '';
+    if (s) return s.step === 'rolled' ? got + ': did it hit?' : s.step === 'done' ? 'Next spell' : aimMissing() ? 'Choose a target' : 'Roll to hit';
     if (casting.open) return 'Use your dice';
     return (casting.t.tn ? casting.dice : casting.casts) ? '' : 'Ready to cast';
   }
   if (!current) return '';
   if (current.perform) return C.turn.active && !current.over && !perfDone(C.perf) ? (got ? got + ': keep going?' : 'Ready to play') : '';
+  if (current.phase === 'primed' && aimMissing()) return 'Choose a target';
+  if (current.phase === 'ask' && current.shot && !current.shot.late) return got + ': checking';
   return { primed: 'Ready to roll', skill: 'Ready to roll', cast: 'Ready to cast', implement: 'Select a spell', ask: got + ': did it hit?', hit: 'It hit: roll damage' }[current.phase] || '';
 }
 /* The same for the GM's tray. An enemy that is only loaded because its turn came needs nothing, unlike one the GM asked for (gmAsked). */

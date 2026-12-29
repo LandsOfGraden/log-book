@@ -9,8 +9,47 @@ var SES = { code: '', role: '', cid: '', turnKey: '', okKey: '', myTurn: false, 
   /* js/hits.js: attacks on this player, the ids of those already shown, their answers, and damage they dealt. */
   foes: [], seen: [], ans: [], hits: [],
   /* js/orders.js: purchases to tell the GM about, and the scene and shop already shown. */
-  buys: [], sceneId: '', shopAt: '' };
+  buys: [], sceneId: '', shopAt: '',
+  /* js/aim.js: this player's last roll to hit. */
+  shot: null };
 var sesNet = null, sesOffs = [], sesRun = 0, sesSent = '', sesTimer = 0;
+
+/* ---- one window at a time ----
+   Every window of a browser shares one sign-in and one saved session, so two of them would overwrite each other's fight or character.
+   The window using the session holds a lock, which the browser frees when that window closes. */
+var sesLock = null, sesAway = false, TAKE_KEY = 'weaponRoller.take';
+/* Resolves to whether this window may use a session. Waits a moment, as a page being refreshed frees its lock only once it is gone. */
+function sesClaim(take) {
+  if (sesLock || !navigator.locks) return Promise.resolve(true);
+  return new Promise(function (ok) {
+    var stop = new AbortController(), wait = take ? 0 : setTimeout(function () { stop.abort(); }, 1200);
+    navigator.locks.request('graden-session', take ? { steal: true } : { signal: stop.signal }, function () {
+      clearTimeout(wait);
+      return new Promise(function (free) { sesLock = free; ok(true); });
+    }).catch(function () {
+      if (sesLock) { sesLock = null; sesAside(); } else ok(false);
+    });
+  });
+}
+function sesFree() { if (sesLock) { sesLock(); sesLock = null; } }
+/* Another window has the session: stop following it, and stop anything here from being saved over it. */
+function sesAside() {
+  if (sesNet && SES.role === 'player' && SES.uid) sesNet.noDrop(sesPath('players/' + SES.uid + '/on'));
+  sesAway = true;
+  sesRun++;
+  sesOffs.forEach(function (off) { off(); });
+  sesOffs = [];
+  clearTimeout(sesTimer);
+  $('awayText').textContent = (SES.role === 'gm' ? 'You are running session ' + SES.code + ' as GM' : 'You are playing in session ' + SES.code) + ' in another window of this browser. One browser can only be one player or GM at a time. To play a second character on this computer, use another browser or a private window.';
+  Array.prototype.forEach.call(document.body.children, function (x) { x.inert = x.id !== 'awayPop'; });
+  $('awayPop').hidden = false;
+  $('awayTake').focus();
+}
+/* Starts again from what is saved, so this window has the latest fight and character. */
+$('awayTake').addEventListener('click', function () {
+  try { sessionStorage.setItem(TAKE_KEY, '1'); } catch (e) {}
+  location.reload();
+});
 
 /* ---- the online service ---- */
 function loadScript(src) {
@@ -55,12 +94,13 @@ function sesTimeout(p) {
 }
 function sesError(e) {
   var m = e && e.message;
-  return m === 'unset' ? 'Live sessions are not set up yet.' : m === 'nocode' ? 'No session has that code. Check it with your GM.' : m === 'ended' ? 'That session has ended.'
+  return m === 'window' ? 'Another window of this browser is already in a session. Close it first. To play a second character on this computer, use another browser or a private window.' : m === 'unset' ? 'Live sessions are not set up yet.' : m === 'nocode' ? 'No session has that code. Check it with your GM.' : m === 'ended' ? 'That session has ended.'
     : 'Could not connect. Check your internet connection and try again.';
 }
 
 /* ---- saving which session this device is in ---- */
 function sesSave() {
+  if (sesAway) return;
   try {
     if (SES.role) localStorage.setItem(SES_KEY, JSON.stringify({ code: SES.code, role: SES.role, cid: SES.cid, turnKey: SES.turnKey, okKey: SES.okKey, myTurn: SES.myTurn, foes: SES.foes, seen: SES.seen, ans: SES.ans, hits: SES.hits, buys: SES.buys, sceneId: SES.sceneId, shopAt: SES.shopAt }));
     else localStorage.removeItem(SES_KEY);
@@ -81,9 +121,11 @@ function sesReset() {
   SES.myTurn = false; SES.state = 'off'; SES.players = {}; SES.fight = null;
   SES.foes = []; SES.seen = []; SES.ans = []; SES.hits = []; SES.buys = [];
   gmSends(); /* closes a scene or shop left open */
+  SES.shot = null;
   sesDeal = null;
   hideFallen();
   sesSave();
+  sesFree();
 }
 /* Follows a part of the session until sesReset. */
 function sesWatch(path, fn) {
@@ -105,7 +147,7 @@ function newCode() { return CODE_WORDS[rand(CODE_WORDS.length) - 1] + '-' + Stri
 /* Players only see the fight once it starts, and never the enemies' numbers. */
 function fightText() {
   return JSON.stringify({ active: GM.active, id: GM.begun, round: GM.round, now: GM.now, morale: GM.morale, spent: GM.spent,
-    list: GM.active ? GM.list.map(function (f) { return { uid: f.uid, name: f.name, side: f.side, down: gmDown(f), pid: f.pid || '' }; }) : [], attacks: GM.active ? gmAttacksOut() : [],
+    list: GM.active ? GM.list.map(function (f) { return { uid: f.uid, name: f.name, side: f.side, down: gmDown(f), pid: f.pid || '' }; }) : [], attacks: GM.active ? gmAttacksOut() : [], shots: gmShotsOut(),
     orders: gmOrdersOut(), got: gmGotOut(), scene: gmSceneOut(), shop: shopOut() });
 }
 /* The hits and purchases recorded here that players' devices are still sending. */
@@ -120,7 +162,7 @@ function sesStart() {
   GM.orders = []; /* these were for players of an earlier session */
   SES.state = 'connecting';
   renderSession();
-  sesTimeout(openNet().then(function (net) {
+  sesClaim().then(function (yes) { if (!yes) throw new Error('window'); return sesTimeout(openNet().then(function (net) {
     sesNet = net;
     SES.uid = net.uid;
     /* A code already in use is refused, so try another. */
@@ -132,12 +174,12 @@ function sesStart() {
       });
     }
     return attempt(4);
-  })).then(function (code) {
+  })); }).then(function (code) {
     if (run !== sesRun) { sesNet.set('sessions/' + code, null); return; }
     SES.code = code; SES.role = 'gm';
     sesSave();
     sesHost();
-  }).catch(function (e) { if (run === sesRun) { SES.state = 'off'; renderSession(); showNote('sesGmMsg', sesError(e)); } });
+  }).catch(function (e) { if (run === sesRun) { sesFree(); SES.state = 'off'; renderSession(); showNote('sesGmMsg', sesError(e)); } });
 }
 function sesHost() {
   sesWatch('players', function (all) {
@@ -156,7 +198,7 @@ function sesHost() {
 }
 /* Sends the fight when anything players can see has changed. Called by gmChanged. */
 function sesPublish() {
-  if (SES.role !== 'gm' || !sesNet) return;
+  if (SES.role !== 'gm' || !sesNet || sesAway) return;
   var text = fightText();
   if (text === sesSent) return;
   sesSent = text;
@@ -181,7 +223,7 @@ function normJoined(d) {
   try { x = JSON.parse(d.info); } catch (e) {}
   if (!x || typeof x !== 'object') return null;
   return { cid: gmText(x.cid, 60), name: gmText(x.name, 40) || 'Unnamed', cls: gmText(x.cls, 30), level: gmInt(x.level, 1, 99, 1), hp: gmInt(x.hp, 0, 9999, 0), max: gmInt(x.max, 0, 9999, 0),
-           at: gmInt(x.at, -99, 99, 0), dt: gmInt(x.dt, -99, 99, 0), aware: gmInt(x.aware, -99, 99, 0), wounds: gmInt(x.wounds, 0, 3, 0), on: d.on === true, done: gmText(d.done, 80), ans: normTriples(x.ans), hits: normTriples(x.hits),
+           at: gmInt(x.at, -99, 99, 0), dt: gmInt(x.dt, -99, 99, 0), aware: gmInt(x.aware, -99, 99, 0), wounds: gmInt(x.wounds, 0, 3, 0), on: d.on === true, done: gmText(d.done, 80), ans: normTriples(x.ans), hits: normTriples(x.hits), shot: normShot(x.shot),
            ap: gmInt(x.ap, 0, 9, 0), up: gmInt(x.up, 0, 9, 0), acting: x.act === true, en: gmInt(x.en, 0, 9999, 0), em: gmInt(x.em, 0, 9999, 0), fat: gmInt(x.fat, 0, FATIGUE.length, 0), buys: normTriples(x.buys), did: (Array.isArray(x.did) ? x.did : []).slice(0, 20).map(function (i) { return gmText(i, 30); }) };
 }
 function joinedText(p) {
@@ -220,12 +262,12 @@ function sesInfo() {
 }
 function infoText(c, d, ans) {
   return JSON.stringify({ cid: c.id, name: (c.name || 'Unnamed').slice(0, 40), cls: PCLASS_BY_ID[c.pclass] ? PCLASS_BY_ID[c.pclass].name : 'Adventurer', level: c.level || 1, max: d.health,
-    hp: Math.max(0, d.health - (c.lost.health || 0)), at: defNow.at, dt: defNow.dt, aware: d.awareness, wounds: c.wounds.length, ans: ans, hits: SES.hits,
+    hp: Math.max(0, d.health - (c.lost.health || 0)), at: defNow.at, dt: defNow.dt, aware: d.awareness, wounds: c.wounds.length, ans: ans, hits: SES.hits, shot: SES.shot ? [SES.shot.id, SES.shot.n, SES.shot.aim.map(function (f) { return f.uid; }).join(' '), SES.shot.name.slice(0, 40)] : 0,
     ap: c.turn.ap, up: c.turn.up, act: c.turn.active, en: Math.max(0, d.energy - (c.lost.energy || 0)), em: d.energy, fat: c.fatigue || 0, buys: SES.buys, did: ordersDid() });
 }
 /* Called after every save, a moment later so a burst of changes sends once. Only the character who joined is sent, while it is open. */
 function sesTouched() {
-  if (SES.role !== 'player' || !sesNet || SES.state === 'connecting' || C.id !== SES.cid) return;
+  if (SES.role !== 'player' || !sesNet || SES.state === 'connecting' || C.id !== SES.cid || sesAway) return;
   clearTimeout(sesTimer);
   sesTimer = setTimeout(function () {
     if (SES.role !== 'player' || C.id !== SES.cid) return;
@@ -240,10 +282,10 @@ function sesJoin(code, cid) {
   var run = ++sesRun;
   SES.state = 'connecting';
   renderSession();
-  return sesTimeout(openNet().then(function (net) {
+  return sesClaim().then(function (yes) { if (!yes) throw new Error('window'); return sesTimeout(openNet().then(function (net) {
     sesNet = net;
     return net.get('sessions/' + code + '/gm');
-  })).then(function (gm) {
+  })); }).then(function (gm) {
     if (run !== sesRun) return;
     if (!gm) throw new Error(SES.role ? 'ended' : 'nocode');
     SES.uid = sesNet.uid;
@@ -261,6 +303,8 @@ function sesJoin(code, cid) {
       sesNet.set(sesPath(me + '/info'), sesSent).catch(function () { sesSent = ''; });
       sesNet.set(sesPath(me + '/on'), true).catch(function () {});
     });
+    /* The service marks a lost connection as gone a little late, which can land after this device is back. */
+    sesWatch(me + '/on', function (v) { if (v === false && SES.state === 'on') sesNet.set(sesPath(me + '/on'), true).catch(function () {}); });
     sesWatch('gm', function (v) { if (!v) { sesLeft('The GM ended the session.'); } });
     sesWatch('fight', sesFight);
     SES.state = 'on';
@@ -268,6 +312,7 @@ function sesJoin(code, cid) {
   }).catch(function (e) {
     if (run !== sesRun) return;
     if (e.message === 'ended') sesReset(); else SES.state = SES.role ? 'lost' : 'off';
+    if (!SES.role) sesFree();
     renderSession();
     showNote('joinMsg', sesError(e));
   });
@@ -297,6 +342,7 @@ function normFight(text) {
     list: (Array.isArray(d.list) ? d.list : []).filter(function (f) { return f && typeof f === 'object'; }).slice(0, GM_LIMIT).map(function (f) {
       return { uid: gmText(f.uid, 60), name: gmText(f.name, 40), side: gmText(f.side, 10), down: f.down === true, pid: gmText(f.pid, 80) };
     }), attacks: (Array.isArray(d.attacks) ? d.attacks : []).slice(0, GM_LIMIT).map(normAttack).filter(Boolean),
+    shots: (Array.isArray(d.shots) ? d.shots : []).slice(0, GM_LIMIT).filter(Array.isArray).map(function (s) { return [gmText(s[0], 30), gmText(s[1], AIM_MAX).replace(/[^hmx]/g, 'm')]; }),
     orders: normList(d.orders, 200, normOrder), got: (Array.isArray(d.got) ? d.got : []).slice(0, 40).map(function (i) { return gmText(i, 30); }),
     scene: d.scene && typeof d.scene === 'object' ? { uid: gmText(d.scene.uid, 40), name: gmText(d.scene.name, 60), read: gmText(d.scene.read, 1500) } : null, shop: normVisit(d.shop) };
 }
@@ -334,6 +380,7 @@ function sesFight(text) {
     SES.myTurn = true; /* last, so ending a leftover turn above does not tell the GM this one is over */
   }
   foesArrive();
+  shotsArrive();
   tellFallen(was);
   gmSends();
   ordersArrive();
@@ -448,9 +495,18 @@ $('joinForm').addEventListener('submit', function (e) {
 
 /* Goes back into the session this device was in when the app was last open. Called once the characters are loaded. */
 function sesResume() {
-  var d = null;
+  var d = null, take = false;
   try { d = JSON.parse(localStorage.getItem(SES_KEY)); } catch (e) {}
+  try { take = !!sessionStorage.getItem(TAKE_KEY); sessionStorage.removeItem(TAKE_KEY); } catch (e) {}
   if (!d || typeof d !== 'object' || !readCode(d.code)) { renderSession(); return; }
+  sesClaim(take).then(function (yes) {
+    if (yes) { sesGoBack(d); return; }
+    SES.code = readCode(d.code);
+    SES.role = d.role;
+    sesAside();
+  });
+}
+function sesGoBack(d) {
   SES.code = readCode(d.code);
   if (d.role === 'player' && R.chars[d.cid]) {
     SES.role = 'player'; SES.cid = d.cid; SES.turnKey = gmText(d.turnKey, 80); SES.okKey = gmText(d.okKey, 80); SES.myTurn = d.myTurn === true;

@@ -89,7 +89,7 @@ function takeSnap() {
     title: titleEl.textContent, sub: subEl.textContent, dice: diceEl.innerHTML, calc: calcEl.textContent, dmg: $('dmg').textContent, result: $('trayResult').innerHTML,
     chipHidden: chipEl.hidden, chipClass: chipEl.className, chipText: chipEl.textContent,
     tone: document.getElementById('tray').style.getPropertyValue('--tone'),
-    cur: current ? { skill: current.skill, perform: current.perform, w: current.w, uid: current.uid, tech: current.tech, mode: current.mode, ammoItem: current.ammoItem, m: current.m, wb: current.wb, hit: current.hit, phase: current.phase } : null
+    cur: current ? { skill: current.skill, perform: current.perform, w: current.w, uid: current.uid, tech: current.tech, mode: current.mode, ammoItem: current.ammoItem, m: current.m, wb: current.wb, hit: current.hit, aim: current.aim, shot: current.shot, phase: current.phase } : null
   };
 }
 
@@ -128,7 +128,7 @@ function restoreSnap(sn) {
   if (sn.cur && sn.cur.perform) { current = { perform: sn.cur.perform }; renderPerfTray(); return; }
   var btn = sn.cur ? document.querySelector('.weapon[data-uid="' + sn.cur.uid + '"]') : null;
   if (!sn.cur || !btn) { current = null; return; }
-  current = { w: sn.cur.w, btn: btn, uid: sn.cur.uid, tech: sn.cur.tech, mode: sn.cur.mode, ammoItem: sn.cur.ammoItem, m: sn.cur.m, wb: sn.cur.wb, hit: sn.cur.hit, phase: sn.cur.phase };
+  current = { w: sn.cur.w, btn: btn, uid: sn.cur.uid, tech: sn.cur.tech, mode: sn.cur.mode, ammoItem: sn.cur.ammoItem, m: sn.cur.m, wb: sn.cur.wb, hit: sn.cur.hit, aim: sn.cur.aim, shot: sn.cur.shot, phase: sn.cur.phase };
   btn.classList.add('active');
   if (attackOpen() && current.m) ({ ask: showAsk, hit: showActions, miss: showMiss })[current.phase](current.w, current.m, current.wb);
   else if (current.phase === 'after') showAfterDamage(current.w, btn);
@@ -226,6 +226,8 @@ function roll(w, btn, tech, mode) {
   if (rollInFlight()) return;
   var why = actionBlock(tech ? 'technique' : 'attack');
   if (why) { turnNote(why); return; }
+  if (aimMissing()) { turnNote('Choose a target first.'); return; }
+  var aim = aimTaken();
   if (tech && currentEnergy() < tech.cost) { turnNote('Not enough Energy for ' + tech.name + '. It costs ' + tech.cost + ' and you have ' + currentEnergy() + '.'); return; }
   if (w.type === 'ranged') {
     shot = resolveAmmo(w);
@@ -236,7 +238,7 @@ function roll(w, btn, tech, mode) {
   clearTimers();
   unlockAudio();
   var my = ++token, flank = current && current.flank ? 1 : 0;
-  current = { w: w, btn: btn, uid: btn.dataset.uid, tech: tech || null, mode: mode || null, ammoItem: shot };
+  current = { w: w, btn: btn, uid: btn.dataset.uid, tech: tech || null, mode: mode || null, ammoItem: shot, aim: aim };
   if (shot) left = useAmmo(shot);
   if (tech) changeEnergy(tech.cost);
   document.querySelectorAll('.weapon.active').forEach(function (x) { x.classList.remove('active'); });
@@ -334,28 +336,47 @@ function setVerdict(v) {
   renderLog();
 }
 function showAsk(w, m, wb, note) {
-  var n = current.hit.total;
+  var n = current.hit.total, x = null;
   current.m = m; current.wb = wb; current.phase = 'ask';
+  /* In a live fight the GM's device checks the roll against the chosen target (js/aim.js). */
+  if (current.aim && current.aim.length && sesHoldsTurn()) {
+    x = current.shot;
+    if (!x || x.n !== n) x = current.shot = aimShot(n, current.aim, (current.tech ? current.tech.name + ' with ' : '') + w.name);
+    if (x.v) {
+      (shotHits(x).length ? showActions : showMiss)(w, m, wb);
+      if (note) $('dmg').textContent = note + ' ' + $('dmg').textContent;
+      return;
+    }
+  }
   setVerdict('');
   setResult(n, 'to hit');
-  $('dmg').textContent = (note ? note + ' ' : '') + 'Hits AT ' + n + ' or lower. A target with DT can roll to dodge and must beat ' + n + '.';
+  $('dmg').textContent = (note ? note + ' ' : '') + (x && !x.late ? shotWaitText(x) : (x ? 'No answer from the GM\u2019s device, so ask if it hits ' + shotNames(x) + '.' : 'Hits AT ' + n + ' or lower. A target with DT can roll to dodge and must beat ' + n + '.'));
   againEl.innerHTML = '';
-  addAction('Hit?', function () { showActions(w, m, wb); });
-  addAction('Miss?', function () { showMiss(w, m, wb); });
-  var again = rerollPart();
-  if (again && w.type === 'melee' && !C.used[again.key]) {
-    addAction(again.name + ': reroll a die', function () { useLife(again); });
-    againEl.lastChild.classList.add('ghost');
+  if (!x || x.late) {
+    addAction('Hit?', function () { showActions(w, m, wb); });
+    addAction('Miss?', function () { showMiss(w, m, wb); });
   }
-  againEl.hidden = false;
+  addReroll(w);
+  againEl.hidden = !againEl.firstChild;
+  renderAim();
 }
+/* Offers a feature that rerolls a hit die, such as Crowd Pleaser. */
+function addReroll(w) {
+  var again = rerollPart();
+  if (!again || w.type !== 'melee' || C.used[again.key]) return;
+  addAction(again.name + ': reroll a die', function () { useLife(again); });
+  againEl.lastChild.classList.add('ghost');
+}
+/* Whether the GM's device answered for the attack in the tray, so the player has no answer of their own to change. */
+function shotAnswered() { return !!current.shot && !!current.shot.v; }
 function showMiss(w, m, wb) {
   current.m = m; current.wb = wb; current.phase = 'miss';
   setVerdict('Missed');
+  current.pick = [];
   setResult('', 'Missed');
-  $('dmg').textContent = '';
+  $('dmg').textContent = shotAnswered() ? current.hit.total + ' to hit. ' + shotText(current.shot) : '';
   showHitButton(function () { roll(w, current.btn); });
-  addBack(w, m, wb);
+  if (shotAnswered()) addReroll(w); else addBack(w, m, wb);
 }
 /* For a wrong tap: asks again without rolling anything. */
 function addBack(w, m, wb) {
@@ -376,6 +397,7 @@ function startPick(name, onUse) {
     d.setAttribute('aria-label', 'Reroll the ' + current.hit.vals[i]);
   });
   $('dmg').textContent = name + ': tap the die you want to reroll.';
+  renderAim();
   againEl.innerHTML = '';
   addAction('Cancel', function () { endPick(); showAsk(current.w, current.m, current.wb); });
 }
@@ -550,7 +572,7 @@ function doDamage(w, btn, wb, mult, effect) {
       if (effect && w.effect) $('dmg').textContent = 'Effect: ' + w.effect;
       if (tech && techEffect(tech)) $('dmg').textContent = tech.name + ': ' + techEffect(tech);
       logRoll(entry, { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name + ' · ' + kind, n: ds.length, s: w.dmg, tone: w.cls.tone, vals: hurt.vals, matches: 0, mult: mult, total: total, bonus: wb.value + extra, stat: wb.id, text: label });
-      offerHit(total, false);
+      offerHit(total, false, false, current.aim);
       if (rollHistory.length > 12) rollHistory.pop();
       renderLog();
       showAfterDamage(w, btn);
@@ -656,7 +678,7 @@ function doPoison(w, btn, wb, ammoIt, matchDice) {
     setResult(total, w.harm + ' damage', '+ ' + re + ' ' + a.label.toLowerCase());
     $('dmg').textContent = a.save + ' or poisoned for ' + a.turns + (a.turns === 1 ? ' turn' : ' turns') + '.';
     logRoll(entry, { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name + ' \u00B7 Damage + ' + a.label, n: hurt.vals.length, s: w.dmg, tone: w.cls.tone, vals: hurt.vals.concat(re), matches: 0, mult: 1, total: total, bonus: wb.value, stat: wb.id, text: 'Damage ' + dmgLabel + ' = ' + total + ' \u00B7 ' + effLabel });
-    offerHit(total, false);
+    offerHit(total, false, false, current.aim);
     if (rollHistory.length > 12) rollHistory.pop();
     renderLog();
     showAfterDamage(w, btn);
@@ -686,7 +708,7 @@ function ambushBonus() { return Math.max(0, statOf('might')) + Math.max(0, statO
 function ambushDamage() { return current && current.ambush ? ambushBonus() : 0; }
 
 function showAfterDamage(w, btn) {
-  if (current) current.phase = 'after';
+  if (current) { current.phase = 'after'; current.pick = []; }
   showHitButton(function () { roll(w, current ? current.btn : btn); });
 }
 
@@ -706,7 +728,7 @@ function showActions(w, m, wb) {
   current.m = m; current.wb = wb; current.phase = 'hit';
   setVerdict('Hit');
   setResult(current.hit.total, 'to hit');
-  $('dmg').textContent = '';
+  $('dmg').textContent = shotAnswered() ? shotText(current.shot) : '';
   if (hasFeature('ambush-advantage')) {
     if (C.turn.hidden) current.ambush = true;   /* invisible counts as concealed */
     addToggle('Ambush: +' + ambushBonus() + ' damage', 'ambush');
@@ -721,7 +743,8 @@ function showActions(w, m, wb) {
   } else if (m.max >= 2 && w.effect) {
     addAction('Roll Effect', function () { doDamage(w, current.btn, wb, 1, true); });
   }
-  addBack(w, m, wb);
+  if (shotAnswered()) addReroll(w); else addBack(w, m, wb);
   againEl.hidden = false;
+  renderAim();
 }
 $('clear').addEventListener('click', function () { rollHistory = []; renderLog(); });

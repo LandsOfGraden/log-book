@@ -4,6 +4,7 @@ var GM_KEY = 'weaponRoller.gm', GM_LIMIT = 40, GM_LOG = 40;
 /* list: everyone in the fight, in turn order once it starts. now: the uid of whoever is acting. spent: morale used this round. begun: when this fight started, which tells one fight from the next. */
 var GM = { list: [], active: false, begun: 0, round: 0, now: '', morale: 0, spent: false, log: [], level: 1, tier: 'standard',
   got: [], /* the ids of hits from players already taken off an enemy, so none counts twice */
+  shots: [], /* attacks players rolled, newest first, and whether they hit (js/aim.js) */
   tray: '', ready: false, /* js/gm-tray.js */
   scenes: [], /* narrative encounters running now: { uid, name, read, notes, shown } (js/gm-lib.js) */
   orders: [], /* what the GM has done to players that their devices have not confirmed yet (js/gm-party.js) */
@@ -52,6 +53,7 @@ function loadGM() {
   GM.level = ENEMY_BASE[d.level] ? Number(d.level) : 1;
   GM.tier = ENEMY_TIERS.some(function (t) { return t.id === d.tier; }) ? d.tier : 'standard';
   GM.got = (Array.isArray(d.got) ? d.got : []).map(String).slice(-200);
+  GM.shots = normList(d.shots, 60, normShotRow);
   GM.tray = gmText(d.tray, 60);
   GM.ready = d.ready === true;
   GM.scenes = normList(d.scenes, SCENES_ON, normRunning);
@@ -64,6 +66,7 @@ function loadGM() {
 }
 /* Saves and redraws. Call it after every change. */
 function gmChanged() {
+  if (sesAway) return; /* another window has the fight */
   var ok = true;
   try { localStorage.setItem(GM_KEY, JSON.stringify(GM)); } catch (e) { ok = false; }
   sesPublish();
@@ -380,6 +383,7 @@ function renderGM() {
   $('gmNext').hidden = $('gmNow').hidden = GM.active; /* the banner has both during a fight */
   $('gmEnd').hidden = !GM.active;
   renderGmTray();
+  renderShots();
   $('page-gm-roller').style.setProperty('--gm-bar', $('gmBar').offsetHeight + 'px');
   /* morale */
   $('gmMoraleNow').textContent = (GM.morale > 0 ? '+' : '') + num(GM.morale);
