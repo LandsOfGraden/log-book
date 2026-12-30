@@ -1,7 +1,7 @@
 /* Every item in the game, and how items are described. */
 
 /* ==== ITEMS: every item is written here, in this order: weapons, armour, implements, ammo, tools, regional items, packs ====
-   Each group is added to ITEMS, which the Items page reads. Ids are made from names (ammo has its own) and are stored in saved characters,
+   Each group is added to ITEMS, which the Compendium reads. Ids are made from names (ammo has its own) and are stored in saved characters,
    so renaming an item loses it for characters who own it. Costs and descriptions are in item-info.js. */
 
 /* Multiplier table per weapon: number of matching dice -> multiplier.
@@ -119,7 +119,7 @@ INSTRUMENTS.forEach(function (n) {
   ITEMS.push(it);
   ITEM_BY_ID[it.id] = it;
 });
-/* Regional items, sold in one part of the world: [region, [names]]. The Items page can show one region at a time, in this order.
+/* Regional items, sold in one part of the world: [region, [names]]. The Compendium can show one region at a time, in this order.
    They are used by hand, like tools: their bonuses are described, not added to rolls. */
 var REGIONS = [
   ['Kybari', ['Waterproof ration', 'Grip-shoes', 'Rain wraps']],

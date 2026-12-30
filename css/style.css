@@ -1065,3 +1065,33 @@ body.in-fight { --tb: 68px; }
 .away-in p { margin: 10px 0 16px; line-height: 1.45; }
 
 .wiz-random { display: block; width: 100%; margin-bottom: 12px; }
+
+/* ---------- compendium and starter shop ---------- */
+.book-tabs { padding: 0; scroll-margin-top: calc(var(--tb) + 8px); }
+.book-mine { font-size: 12px; font-weight: 800; color: var(--gold-text); }
+.book-rules { padding-top: 18px; }
+.book-title { margin: 0 0 10px; font-size: 22px; }
+.btn + .book-title { margin-top: 16px; }
+.book-title:focus, .book-text h3:focus { outline: none; }
+.book-toc { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.toc-btn { display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; font: inherit; color: var(--fg); background: var(--surface); border: 2px solid var(--line); border-radius: calc(14px * var(--round)); padding: 11px 14px; cursor: pointer; }
+.toc-btn strong { font-size: 16px; }
+.toc-btn span { font-size: 13px; color: var(--muted); }
+.toc-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.book-jump { margin: 0 0 6px; }
+.book-jump .chip { font-size: 13px; padding: 6px 12px; }
+.book-text { font-size: 15px; line-height: 1.5; }
+.book-text h3 { margin: 22px 0 8px; font-size: 18px; scroll-margin-top: calc(var(--tb) + 12px); }
+.book-text p { margin: 0 0 10px; }
+.book-text ul, .book-text ol { margin: 0 0 10px; padding-left: 22px; }
+.book-text li + li { margin-top: 4px; }
+.book-eg { padding-left: 12px; border-left: 3px solid var(--gold); }
+.book-table { width: 100%; border-collapse: collapse; margin: 0 0 12px; font-size: 14px; line-height: 1.4; }
+.book-table th { text-align: left; font-size: 12.5px; color: var(--muted); padding: 6px 10px 6px 0; border-bottom: 2px solid var(--line); }
+.book-table td { vertical-align: top; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.book-table td:first-child { font-weight: 700; overflow-wrap: normal; }
+.book-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 24px; }
+.book-nav .btn { white-space: normal; }
+.book-nav .next { margin-left: auto; }
+.starter-left { margin: 0 0 8px; font-weight: 800; color: var(--gold-text); }
+.starter .hint { margin-top: 10px; }

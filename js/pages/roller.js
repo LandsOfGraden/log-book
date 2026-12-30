@@ -90,7 +90,7 @@ function buildAmmoRow() {
   weapons.forEach(function (w) { classes[w.cls.id] = 1; });
   var list = ITEMS.filter(function (it) { return it.kind === 'ammo' && classes[it.cls.id] && ammoStack(it.id); });
   if (!list.length) {
-    host.appendChild(el('span', 'ammo-none', 'Out of ammo. Add Class ' + Object.keys(classes).join('/') + ' ammo from the Items page.'));
+    host.appendChild(el('span', 'ammo-none', 'Out of ammo. Add Class ' + Object.keys(classes).join('/') + ' ammo from the Compendium.'));
     return;
   }
   var active = {};

@@ -23,8 +23,8 @@ try {
 } catch (e) {}
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;0,800;1,500&family=Barlow:wght@500;700;800&family=Barlow+Condensed:wght@700&family=Bowlby+One&family=Grenze+Gotisch:wght@700&family=Nunito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=0.49.0">
-<link rel="stylesheet" href="css/looks.css?v=0.49.0">
+<link rel="stylesheet" href="css/style.css?v=0.50.0">
+<link rel="stylesheet" href="css/looks.css?v=0.50.0">
 </head>
 <body>
 <!-- Who is acting and who is next, on every page during a fight (js/turn-bar.js). -->
@@ -379,7 +379,7 @@ try {
     <h2>Performance</h2>
     <details class="guide"><summary>How performing works</summary>Any class can perform. Spend 1 UP to start with the d4, then climb to the d6, d8, d10 and d12. Each of those costs 1 UP if you have it, or 1 AP if not. Every roll must equal or beat the last one. A lower roll ends the performance unless you reroll it, and so does a turn without playing. Each success gives your instrument's Rhythm bonus, and reaching the end of the chain sets off its Crescendo. <span id="perfCha"></span></details>
     <div class="techs" id="perfList"></div>
-    <p class="empty" id="perfEmpty">Nothing to play yet. Buy an instrument on the <a href="#items">Items</a> page. You need Charisma 2 to play one, or Charisma 4 to use your voice.</p>
+    <p class="empty" id="perfEmpty">Nothing to play yet. Buy an instrument in the <a href="#compendium" data-book="items">Compendium</a>. You need Charisma 2 to play one, or Charisma 4 to use your voice.</p>
   </section>
 
   <div class="log-head">
@@ -527,13 +527,21 @@ try {
     <h2>Bag <span class="count" id="bagCount"></span></h2>
     <p class="note" id="bagMsg" role="status" aria-live="polite" hidden></p>
     <ul class="item-list" id="bagList"></ul>
-    <p class="empty" id="bagEmpty">Your bag is empty. Buy items on the <a href="#items">Items</a> page.</p>
+    <p class="empty" id="bagEmpty">Your bag is empty. Buy items in the <a href="#compendium" data-book="items">Compendium</a>.</p>
   </section>
  </div>
 
- <div id="page-items" class="page" hidden>
+ <div id="page-compendium" class="page" hidden>
   <div class="page-head">
-    <h1>Items</h1>
+    <h1>Compendium</h1>
+  </div>
+  <div class="set-tabs book-tabs" id="bookTabs" role="tablist" aria-label="Compendium sections">
+    <button type="button" role="tab" id="bookTabItems" aria-controls="bookItems">Items</button>
+    <button type="button" role="tab" id="bookTabClasses" aria-controls="bookClasses">Classes</button>
+    <button type="button" role="tab" id="bookTabRules" aria-controls="bookRules">Rules</button>
+  </div>
+  <div id="bookItems" role="tabpanel" aria-labelledby="bookTabItems">
+  <div class="page-head">
     <p>Every item in the game. Tap one to see its details and buy it. Sell items from your bag on the <a href="#gear">Gear</a> page.</p>
     <p class="shop-wealth" id="shopWealth" aria-live="polite"></p>
   </div>
@@ -554,6 +562,25 @@ try {
   <p class="search-note" id="searchNote" role="status" hidden></p>
   <button class="btn ghost search-all" id="searchAll" type="button" hidden>Search every item</button>
   <ul class="item-list" id="itemList"></ul>
+  </div>
+  <div id="bookClasses" role="tabpanel" aria-labelledby="bookTabClasses" hidden>
+    <section class="panel">
+      <h2>Base classes</h2>
+      <p class="hint">Tap a class to see its role and what it gains at each level.</p>
+      <div class="race-list" id="classList"></div>
+    </section>
+    <section class="panel">
+      <h2>Affinity classes <span class="count">(to be released)</span></h2>
+      <div class="race-detail">
+        <p>Every character will gain an inherent affinity, such as fire and ice or time and decay. It develops into an affinity class that adds to your base class.</p>
+        <p>Any base class can have any affinity. A Vanguard of the Pyre and a Willshaper of the Pyre would share the same fire affinity class.</p>
+        <p><strong>Levels with an affinity bonus:</strong> <span id="affinityLevels"></span>.</p>
+      </div>
+    </section>
+  </div>
+  <div id="bookRules" class="book-rules" role="tabpanel" aria-labelledby="bookTabRules" hidden>
+    <div id="rulesBody"></div>
+  </div>
  </div>
 </div>
 
@@ -612,9 +639,9 @@ try {
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0112 0v9a1.5 1.5 0 01-1.5 1.5h-9A1.5 1.5 0 016 19z"/><path d="M9.5 4.5V3h5v1.5M9 14h6v3H9z"/></svg>
       Gear
     </a>
-    <a class="tab" href="#items">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7h11M9 12h11M9 17h11"/><circle cx="4.5" cy="7" r=".6"/><circle cx="4.5" cy="12" r=".6"/><circle cx="4.5" cy="17" r=".6"/></svg>
-      Items
+    <a class="tab" href="#compendium">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11a3 3 0 013 3V20H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11M9 8.5h6"/></svg>
+      Compendium
     </a>
   </div>
 </nav>
@@ -806,63 +833,67 @@ try {
 </div>
 
 <!-- The code. Data loads first and main.js last. The ?v= number makes browsers fetch new files after an update, so change every one with each version. -->
-<script src="js/util.js?v=0.49.0"></script>
-<script src="js/data/updates.js?v=0.49.0"></script>
-<script src="js/data/stats.js?v=0.49.0"></script>
-<script src="js/data/items.js?v=0.49.0"></script>
-<script src="js/data/performance.js?v=0.49.0"></script>
-<script src="js/data/item-info.js?v=0.49.0"></script>
-<script src="js/data/lifestyles.js?v=0.49.0"></script>
-<script src="js/data/coins.js?v=0.49.0"></script>
-<script src="js/data/races.js?v=0.49.0"></script>
-<script src="js/data/names.js?v=0.49.0"></script>
-<script src="js/data/classes.js?v=0.49.0"></script>
-<script src="js/data/wounds.js?v=0.49.0"></script>
-<script src="js/data/fatigue.js?v=0.49.0"></script>
-<script src="js/data/enemies.js?v=0.49.0"></script>
-<script src="js/data/online.js?v=0.49.0"></script>
-<script src="js/rules.js?v=0.49.0"></script>
-<script src="js/character.js?v=0.49.0"></script>
-<script src="js/equipment.js?v=0.49.0"></script>
-<script src="js/ammo.js?v=0.49.0"></script>
-<script src="js/wealth.js?v=0.49.0"></script>
-<script src="js/shop.js?v=0.49.0"></script>
-<script src="js/sound.js?v=0.49.0"></script>
-<script src="js/settings.js?v=0.49.0"></script>
-<script src="js/dice.js?v=0.49.0"></script>
-<script src="js/spells.js?v=0.49.0"></script>
-<script src="js/perform.js?v=0.49.0"></script>
-<script src="js/turn.js?v=0.49.0"></script>
-<script src="js/lifestyle.js?v=0.49.0"></script>
-<script src="js/skills.js?v=0.49.0"></script>
-<script src="js/about.js?v=0.49.0"></script>
-<script src="js/wounds.js?v=0.49.0"></script>
-<script src="js/fatigue.js?v=0.49.0"></script>
-<script src="js/defence.js?v=0.49.0"></script>
-<script src="js/transfer.js?v=0.49.0"></script>
-<script src="js/search.js?v=0.49.0"></script>
-<script src="js/pages/menu.js?v=0.49.0"></script>
-<script src="js/pages/roster.js?v=0.49.0"></script>
-<script src="js/pages/wizard.js?v=0.49.0"></script>
-<script src="js/pages/level-up.js?v=0.49.0"></script>
-<script src="js/pages/character.js?v=0.49.0"></script>
-<script src="js/pages/roller.js?v=0.49.0"></script>
-<script src="js/pages/items.js?v=0.49.0"></script>
-<script src="js/turn-alert.js?v=0.49.0"></script>
-<script src="js/turn-bar.js?v=0.49.0"></script>
-<script src="js/gm.js?v=0.49.0"></script>
-<script src="js/gm-tray.js?v=0.49.0"></script>
-<script src="js/gm-lib.js?v=0.49.0"></script>
-<script src="js/gm-party.js?v=0.49.0"></script>
-<script src="js/gm-shops.js?v=0.49.0"></script>
-<script src="js/gm-plans.js?v=0.49.0"></script>
-<script src="js/hits.js?v=0.49.0"></script>
-<script src="js/aim.js?v=0.49.0"></script>
-<script src="js/orders.js?v=0.49.0"></script>
-<script src="js/session.js?v=0.49.0"></script>
-<script src="js/navigation.js?v=0.49.0"></script>
-<script src="js/tray-mini.js?v=0.49.0"></script>
-<script src="js/main.js?v=0.49.0"></script>
+<script src="js/util.js?v=0.50.0"></script>
+<script src="js/data/updates.js?v=0.50.0"></script>
+<script src="js/data/stats.js?v=0.50.0"></script>
+<script src="js/data/items.js?v=0.50.0"></script>
+<script src="js/data/performance.js?v=0.50.0"></script>
+<script src="js/data/item-info.js?v=0.50.0"></script>
+<script src="js/data/lifestyles.js?v=0.50.0"></script>
+<script src="js/data/coins.js?v=0.50.0"></script>
+<script src="js/data/races.js?v=0.50.0"></script>
+<script src="js/data/names.js?v=0.50.0"></script>
+<script src="js/data/classes.js?v=0.50.0"></script>
+<script src="js/data/wounds.js?v=0.50.0"></script>
+<script src="js/data/fatigue.js?v=0.50.0"></script>
+<script src="js/data/enemies.js?v=0.50.0"></script>
+<script src="js/data/starter.js?v=0.50.0"></script>
+<script src="js/data/rulebook.js?v=0.50.0"></script>
+<script src="js/data/online.js?v=0.50.0"></script>
+<script src="js/rules.js?v=0.50.0"></script>
+<script src="js/character.js?v=0.50.0"></script>
+<script src="js/equipment.js?v=0.50.0"></script>
+<script src="js/ammo.js?v=0.50.0"></script>
+<script src="js/wealth.js?v=0.50.0"></script>
+<script src="js/shop.js?v=0.50.0"></script>
+<script src="js/sound.js?v=0.50.0"></script>
+<script src="js/settings.js?v=0.50.0"></script>
+<script src="js/dice.js?v=0.50.0"></script>
+<script src="js/spells.js?v=0.50.0"></script>
+<script src="js/perform.js?v=0.50.0"></script>
+<script src="js/turn.js?v=0.50.0"></script>
+<script src="js/lifestyle.js?v=0.50.0"></script>
+<script src="js/skills.js?v=0.50.0"></script>
+<script src="js/about.js?v=0.50.0"></script>
+<script src="js/wounds.js?v=0.50.0"></script>
+<script src="js/fatigue.js?v=0.50.0"></script>
+<script src="js/defence.js?v=0.50.0"></script>
+<script src="js/transfer.js?v=0.50.0"></script>
+<script src="js/search.js?v=0.50.0"></script>
+<script src="js/pages/menu.js?v=0.50.0"></script>
+<script src="js/pages/roster.js?v=0.50.0"></script>
+<script src="js/starter.js?v=0.50.0"></script>
+<script src="js/pages/wizard.js?v=0.50.0"></script>
+<script src="js/pages/level-up.js?v=0.50.0"></script>
+<script src="js/pages/character.js?v=0.50.0"></script>
+<script src="js/pages/roller.js?v=0.50.0"></script>
+<script src="js/pages/items.js?v=0.50.0"></script>
+<script src="js/pages/compendium.js?v=0.50.0"></script>
+<script src="js/turn-alert.js?v=0.50.0"></script>
+<script src="js/turn-bar.js?v=0.50.0"></script>
+<script src="js/gm.js?v=0.50.0"></script>
+<script src="js/gm-tray.js?v=0.50.0"></script>
+<script src="js/gm-lib.js?v=0.50.0"></script>
+<script src="js/gm-party.js?v=0.50.0"></script>
+<script src="js/gm-shops.js?v=0.50.0"></script>
+<script src="js/gm-plans.js?v=0.50.0"></script>
+<script src="js/hits.js?v=0.50.0"></script>
+<script src="js/aim.js?v=0.50.0"></script>
+<script src="js/orders.js?v=0.50.0"></script>
+<script src="js/session.js?v=0.50.0"></script>
+<script src="js/navigation.js?v=0.50.0"></script>
+<script src="js/tray-mini.js?v=0.50.0"></script>
+<script src="js/main.js?v=0.50.0"></script>
 
 </body>
 </html>

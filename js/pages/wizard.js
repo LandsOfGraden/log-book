@@ -123,7 +123,7 @@ function lifeIntro() {
 function lifeStep(body) {
   body.appendChild(lifeIntro());
   body.appendChild(el('h3', 'life-head', 'Lifestyles'));
-  body.appendChild(el('p', 'hint', 'Tap one to see what it gives. Your innate skill gets +2, and 1 more every 3 levels. M1 means you add 1d4 to the roll. Gear goes in your bag and wealth in your coins.'));
+  body.appendChild(el('p', 'hint', 'Tap one to see what it gives. Your innate skill gets +2, and 1 more every 3 levels. M1 means you add 1d4 to the roll. Gear goes in your bag and wealth in your coins' + (draft.only ? '.' : ', which you can spend in the starter shop on the last step.')));
   var list = el('div', 'race-list');
   LIFESTYLES.forEach(function (l) {
     var b = el('button', 'race-opt');
@@ -378,6 +378,7 @@ function renderWizard() {
       var p = el('p', null); p.appendChild(el('strong', null, x[0] + ' ')); p.appendChild(document.createTextNode(x[1])); ld.appendChild(p);
     });
     body.appendChild(ld);
+    body.appendChild(starterShop());
   }
   $('wizHint').textContent = wizHint;
   $('wizBack2').hidden = wizStep === 0 || !!draft.only;
@@ -385,7 +386,7 @@ function renderWizard() {
 }
 
 function blankDraft() {
-  var d = { level: 1, lifestyle: '', innate: '', gear: '', race: '', pclass: '', picks: [], name: '', points: {}, pool: null, rolling: false, about: normAbout(null) };
+  var d = { level: 1, lifestyle: '', innate: '', gear: '', race: '', pclass: '', picks: [], name: '', points: {}, pool: null, rolling: false, cart: {}, about: normAbout(null) };
   STATS.forEach(function (st) { d.points[st.id] = 0; });
   return d;
 }
@@ -462,6 +463,7 @@ function wizNext() {
   R.order.push(ch.id);
   R.current = ch.id;
   C = ch;
+  buyStarter(draft.cart);
   persist();
   afterCharChange();
   closeWizard();

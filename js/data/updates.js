@@ -13,6 +13,11 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.50.0', title: 'Compendium and starter shop', notes: [
+    'Spend your starting wealth in the starter shop, on the last step of character creation.',
+    'The Items page is now the Compendium, with sections for items, classes and rules.',
+    'Look up every class and what it gains at each level. Affinity classes will be added there.',
+    'A new rules guide explains how the game works, with a table of contents.' ] },
   { version: '0.49.0', title: 'Targets first and random characters', notes: [
     'Create a random character: one tap picks everything, and you can change any of it before you save.',
     'In a live session, choose your target before you roll to hit. The hit is checked for you, and the damage goes straight to your target.',

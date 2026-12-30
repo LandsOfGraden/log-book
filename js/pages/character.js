@@ -42,7 +42,7 @@ function gearRow(entry, where) {
       sell.addEventListener('click', function () {
         var r = sellEntry(entry.uid);
         showNote('tradeMsg', '');
-        showNote('bagMsg', r.text + (r.ok ? ' You can undo this in Purchase history on the Items page until you rest.' : ''));
+        showNote('bagMsg', r.text + (r.ok ? ' You can undo this in Purchase history in the Compendium until you rest.' : ''));
       });
       act.appendChild(sell);
     }

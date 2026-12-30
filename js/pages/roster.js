@@ -57,6 +57,7 @@ function afterCharChange() {
   renderChar();
   updateOwned();
   updateWeaponBonuses();
+  renderBookClasses();
   renderRoster();
 }
 

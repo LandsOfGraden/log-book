@@ -1,4 +1,4 @@
-/* The Items page. */
+/* The Items section of the Compendium. */
 
 /* ---- items page ---- */
 var itemCat = 'all', itemType = 'all', itemCls = 'all', itemHarm = 'all', itemRegion = 'all', itemTier = 'all', itemSlot = 'all', ownedEls = [];
@@ -51,7 +51,7 @@ function buildFilters() {
   }
 }
 
-/* Opens the Items page showing only what fits one equipment slot. The Slot row is there only while such a slot is chosen. */
+/* Opens the Compendium's items showing only what fits one equipment slot. The Slot row is there only while such a slot is chosen. */
 function shopForSlot(slot) {
   itemCat = 'all';
   itemSlot = slot;
@@ -59,8 +59,9 @@ function shopForSlot(slot) {
   $('itemSearch').value = '';
   buildFilters();
   buildItems();
-  goTo('items');
-  $('page-items').scrollTo(0, 0);
+  showBook('items');
+  goTo('compendium');
+  $('page-compendium').scrollTo(0, 0);
 }
 
 function itemShown(it) {

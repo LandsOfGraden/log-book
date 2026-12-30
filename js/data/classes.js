@@ -88,3 +88,5 @@ PCLASSES[3].features = [
 var TIMED = { 'aether-overload': 'overload', 'spell-rend': 'rend', 'fortified-stance': 'stance', 'defensive-surge': 'surge', 'evasive-step': 'evade', 'unseen-predator': 'hidden', 'protective-grace': 'grace' };
 var PCLASS_BY_ID = {};
 PCLASSES.forEach(function (c) { PCLASS_BY_ID[c.id] = c; });
+/* The levels an affinity class will give something, between those of the base classes. Affinity classes are not made yet. */
+var AFFINITY_LEVELS = [4, 5, 7, 8, 10, 11, 13, 14, 16, 17, 19, 20];

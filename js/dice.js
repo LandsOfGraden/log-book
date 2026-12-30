@@ -622,7 +622,7 @@ function showOutOfAmmo(w, btn) {
   chipEl.hidden = true;
   againEl.hidden = true;
   clearResult();
-  calcEl.textContent = 'No Class ' + w.cls.id + ' ammo in your bag. Add some from the Items page.';
+  calcEl.textContent = 'No Class ' + w.cls.id + ' ammo in your bag. Buy some in the Compendium.';
 }
 
 /* Ammo effect roll: also rolls the weapon's basic (non-crit) damage. The effect die grows one size for each matching die on the attack. */

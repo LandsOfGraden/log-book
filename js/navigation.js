@@ -1,7 +1,7 @@
 /* Switching between pages, by tab, address or swipe, and how many show side by side. */
 
 /* ---- pages (hash routing) ---- */
-var PLAYER_PAGES = ['roller', 'character', 'gear', 'items'], GM_PAGES = ['gm-roller', 'gm-lib', 'gm', 'gm-shops', 'gm-plans'];
+var PLAYER_PAGES = ['roller', 'character', 'gear', 'compendium'], GM_PAGES = ['gm-roller', 'gm-lib', 'gm', 'gm-shops', 'gm-plans'];
 /* The set being used now. Each set has its own tab bar, and swiping stays inside it. */
 var PAGES = PLAYER_PAGES;
 /* Wide landscape screens show pages side by side: two on a phone or tablet, three on a computer, four on a very wide screen. */
