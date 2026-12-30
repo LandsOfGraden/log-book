@@ -24,7 +24,7 @@ function gearRow(entry, where) {
   var li = el('li', 'item gearrow');
   li.style.setProperty('--tone', it.cls.tone);
   li.appendChild(rarityTint(el('div', 'i-name', it.name + (entry.qty ? ' \u00D7' + entry.qty : '')), it));
-  li.appendChild(el('div', 'i-meta', itemMeta(it) + ' \u00B7 Weight ' + entryWeight(entry)));
+  li.appendChild(el('div', 'i-meta', itemMeta(it) + ' \u00B7 Weight ' + entryWeight(entry) + (entry.own ? ' \u00B7 ' + (entry.qty > entry.own ? entry.own + ' personal' : 'Personal') : '')));
   var act = el('div', 'i-actions');
   if (where === 'bag') {
     var drop = el('button', 'btn ghost', 'Drop');
@@ -291,6 +291,8 @@ function renderBagList() {
   C.bag.forEach(function (e) { bagList.appendChild(gearRow(e, 'bag')); });
   $('bagCount').textContent = C.bag.length ? '(' + C.bag.length + ')' : '';
   $('bagEmpty').hidden = C.bag.length > 0;
+  $('bagOwn').hidden = !C.bag.some(function (e) { return e.own; });
+  $('bagOwn').textContent = ownMarket() ? ownMarket().name + ' buys personal goods. You can sell yours while it is open.' : 'Personal goods are what your character started with. They can only be sold at a market that buys them.';
   renderLoad();
 }
 

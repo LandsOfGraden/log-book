@@ -15,6 +15,7 @@ function useAmmo(it) {
   var st = ammoStack(it.id);
   if (!st) return 0;
   st.qty--;
+  if (st.own) st.own = Math.min(st.own, st.qty); /* ordinary ammo is used first */
   if (st.qty <= 0) C.bag.splice(C.bag.indexOf(st), 1);
   persist();
   renderBagList();

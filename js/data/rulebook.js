@@ -38,7 +38,8 @@ function rulebook() {
           'Race sets your base Health and Energy, your stat bonuses and a unique feature.',
           'Stats: roll 1d6 + 4 for your points and spend them, with no more than ' + POINT_CAP + ' in one stat. Race bonuses go on top.',
           'Class sets your techniques, spells and features. See the Classes section of this Compendium.',
-          'Lifestyle is what you did before adventuring. It gives an innate skill, a feature, a perk, some gear and starting wealth.'
+          'Lifestyle is what you did before adventuring. It gives an innate skill, a feature, a perk, starting wealth and the gear its role would own, with a weapon or implement to choose.',
+          'Spells are easier to cast with an implement. Some lifestyles can start with one.'
         ] }
       ] ],
       ['The starter shop', [ 'On the last step of character creation, you can spend your starting wealth on basic gear. Anything you do not spend stays with you.' ] ],
@@ -130,10 +131,10 @@ function rulebook() {
     ] },
     { id: 'magic', title: 'Casting spells', sections: [
       ['Casting a spell', [
-        'You need an implement in hand, such as a Wand or a Staff. Rolling its dice costs 1 AP.',
+        'Cast with an implement, such as a Wand or a Staff, or with your bare hands. Rolling the dice costs 1 AP.',
         { steps: [
           'Choose a spell. Each has a Target Number (TN).',
-          'Roll your implement\u2019s dice.',
+          'Roll your implement\u2019s dice, or 1d20 with bare hands.',
           'Bank dice: add them together to reach the TN. Each die can be used once.',
           'If you have dice left, you can cast again. Each cast costs its own Energy.'
         ] },
@@ -159,6 +160,10 @@ function rulebook() {
           'Roll damage once for everyone hit.'
         ] },
         'Healing and support spells skip this.'
+      ] ],
+      ['Bare hands', [
+        'With one hand free, you can cast without an implement by rolling 1d20. A single die makes one cast at most, and has less chance of reaching the TN.',
+        { example: 'With a TN of 8, a roll of 8 is an exact match, and 7 or less fails.' }
       ] ],
       ['Implements', [
         { table: ['Implement', 'Dice', 'What it does'], rows: IMPLEMENTS.map(function (m) { return [m.name, m.n + 'd' + m.s, [m.twohand ? 'Two handed.' : m.bothHands ? 'Needs both hands to cast.' : '', m.text].filter(Boolean).join(' ') || 'Nothing extra.']; }) },
@@ -215,6 +220,7 @@ function rulebook() {
       ] ],
       ['Buying and selling', [
         'Buy items in the Items section of this Compendium. Sell them from your bag for ' + Math.round(SELL_RATE * 100) + '% of their price.',
+        'Personal goods are everything your character was created with: your lifestyle\u2019s gear and anything from the starter shop. They can only be sold while your GM has a market open that buys personal goods.',
         'If you buy or sell something by accident, undo it in Purchase history. The history clears when you rest.'
       ] ],
       ['Equipment slots', [

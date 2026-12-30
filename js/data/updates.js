@@ -13,6 +13,14 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.52.0', title: 'Bare-handed casting', notes: [
+    'Spells can be cast with bare hands. Keep one hand free and roll a d20 to reach the Target Number.',
+    'Bare hands show as a card on the Roller for anyone who knows a spell.' ] },
+  { version: '0.51.0', title: 'Lifestyle gear', notes: [
+    'Every lifestyle now starts with gear that suits its role, including a weapon, armour or implement of your choice.',
+    'Soldiers choose medium or heavy armour, and a one-handed weapon with a Round shield or a two-handed weapon.',
+    'New items: Crafting hammer, Wrench, Pitchfork, Rope, Blueprints, Prototype gadget, Animal whistle and Blank core.',
+    'Gear a new character starts with is personal goods. It can only be sold when the GM opens a market that buys it.' ] },
   { version: '0.50.0', title: 'Compendium and starter shop', notes: [
     'Spend your starting wealth in the starter shop, on the last step of character creation.',
     'The Items page is now the Compendium, with sections for items, classes and rules.',

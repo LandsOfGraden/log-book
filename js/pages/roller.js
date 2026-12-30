@@ -170,6 +170,12 @@ function buildRollerGear() {
     shown++;
     if (current && current.uid === e.uid) activeBtn = b;
   });
+  if (canBareCast(C)) {
+    var bare = implementCard({ uid: BARE_HANDS.id }, BARE_HANDS);
+    host.appendChild(bare);
+    shown++;
+    if (current && current.uid === BARE_HANDS.id) activeBtn = bare;
+  }
   updateWeaponBonuses();
   buildTechniques();
   refreshAmmoLabels();

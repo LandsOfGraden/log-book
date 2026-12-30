@@ -59,6 +59,10 @@ var ITEM_INFO = {
   'greatclub': { cost: 140, weight: 4, text: '' },
   'heavy-flail': { cost: 180, weight: 4, text: '' },
   'heavy-crossbow': { cost: 230, weight: 4, text: '' },
+  /* Tools of a trade, added with the lifestyle gear in 0.51.0 (assumed prices) */
+  'crafting-hammer': { cost: 15, weight: 1, text: 'A well-worn workshop hammer, as good on a helmet as on an anvil.' },
+  'wrench': { cost: 15, weight: 1, text: 'A heavy steel wrench. It loosens bolts and jaws.' },
+  'pitchfork': { cost: 40, weight: 2, text: 'A farmer\u2019s fork with sharp iron tines.' },
   /* Armour */
   'basic-light-armour': { cost: 100, weight: 1, text: '' },
   'basic-medium-armour': { cost: 300, weight: 2, text: '' },
@@ -113,6 +117,11 @@ var ITEM_INFO = {
   'fine-attire': { cost: 120, weight: 1, text: '' },
   'animal-care-supplies': { cost: 20, weight: 1, text: '' },
   'soul-crafter-s-apprentice-tools': { cost: 150, weight: 1, text: '' },
+  'rope': { cost: 10, weight: 1, text: 'A long coil of strong rope.' },
+  'blueprints': { cost: 30, weight: 0, text: 'Plans for making an item. Your GM decides which.' },
+  'prototype-gadget': { cost: 50, weight: 1, text: 'One simple device of your own design. Decide what it does with your GM.' },
+  'animal-whistle': { cost: 10, weight: 0, text: 'A whistle your companion is trained to answer.' },
+  'blank-core': { cost: 60, weight: 1, text: 'An empty core, ready to be imbued through Soul Crafting.' },
   /* Regional: Kybari */
   'waterproof-ration': { cost: 6, weight: 1, text: 'For river crossings and food gathering.' },
   'grip-shoes': { cost: 25, weight: 1, text: '+1 Acrobatics or Athletics on wet cliffs, rope bridges, river stones and steep slopes.' },

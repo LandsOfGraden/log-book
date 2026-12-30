@@ -204,7 +204,7 @@ function loadTray(w, btn, dice, prefix, msg) {
   pinTray();
   document.getElementById('tray').style.setProperty('--tone', w.cls.tone);
   titleEl.textContent = w.name;
-  subEl.textContent = prefix + dice.n + 'd' + dice.s + ' \u00B7 Class ' + w.cls.id;
+  subEl.textContent = prefix + dice.n + 'd' + dice.s + (w.cls.id ? ' \u00B7 Class ' + w.cls.id : '');
   calcEl.textContent = msg;
   clearResult();
   chipEl.hidden = true;

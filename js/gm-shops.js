@@ -1,10 +1,10 @@
 /* The GM's shops. One can be open at a time: its stock goes out with the fight, players buy on their own device (js/orders.js), and what they bought comes off the stock here.
-   A shop: { uid, name, note, rate: percent of the usual price, stock: [{ id, price: in Marks or null for the usual one, left: how many or null for no limit }] }. */
+   A shop: { uid, name, note, own: whether players can sell it personal goods, rate: percent of the usual price, stock: [{ id, price: in Marks or null for the usual one, left: how many or null for no limit }] }. */
 
 var STOCK_MAX = 60;
 
 function normShop(d) {
-  return { uid: libUid(d), name: gmText(d.name, 40), note: gmText(d.note, 400), rate: gmInt(d.rate, 0, 1000, 100), stock: normList(d.stock, STOCK_MAX, function (s) {
+  return { uid: libUid(d), name: gmText(d.name, 40), note: gmText(d.note, 400), own: d.own === true, rate: gmInt(d.rate, 0, 1000, 100), stock: normList(d.stock, STOCK_MAX, function (s) {
     if (typeof s.id !== 'string' || itemOf(s.id).id !== s.id || s.id === UNKNOWN.id) return null;
     var p = Number(s.price);
     return { id: s.id, price: s.price === null || s.price === undefined || s.price === '' || !(p >= 0) ? null : Math.min(1000000, Math.round(p * MARK_UNITS) / MARK_UNITS), left: gmInt(s.left, 0, 999, null) };
@@ -16,7 +16,7 @@ function stockUnits(shop, s) { return s.price !== null ? Math.round(s.price * MA
 function shopOut() {
   var x = GM.shop && libFind('shops', GM.shop.id);
   if (!x) return null;
-  return { at: GM.shop.at, to: GM.shop.to, id: x.uid, name: x.name || 'Shop', note: x.note, rows: x.stock.filter(function (s) { return stockUnits(x, s) > 0; }).map(function (s) { return [s.id, stockUnits(x, s), s.left === null ? -1 : s.left]; }) };
+  return { at: GM.shop.at, to: GM.shop.to, id: x.uid, name: x.name || 'Shop', note: x.note, own: x.own, rows: x.stock.filter(function (s) { return stockUnits(x, s) > 0; }).map(function (s) { return [s.id, stockUnits(x, s), s.left === null ? -1 : s.left]; }) };
 }
 function openShopFor(x, to) { GM.shop = { id: x.uid, to: to, at: newUid() }; gmChanged(); renderShops(); }
 function closeGmShop() { GM.shop = null; gmChanged(); renderShops(); }
@@ -34,7 +34,7 @@ function shopSold(p, buy) {
 
 function shopCard(x) {
   function isOpen() { return !!GM.shop && GM.shop.id === x.uid; }
-  function sub() { return (isOpen() ? 'Open now \u00B7 ' : '') + x.stock.length + (x.stock.length === 1 ? ' item' : ' items') + (x.rate !== 100 ? ' \u00B7 ' + x.rate + '% prices' : ''); }
+  function sub() { return (isOpen() ? 'Open now \u00B7 ' : '') + x.stock.length + (x.stock.length === 1 ? ' item' : ' items') + (x.rate !== 100 ? ' \u00B7 ' + x.rate + '% prices' : '') + (x.own ? ' \u00B7 Buys personal goods' : ''); }
   return libCard(x, function () { return x.name || 'Unnamed shop'; }, sub, function () { return isOpen() ? 'a' : 'gold'; }, function (body, redraw, retitle) {
     var note = libNote(), to = GM.shop && isOpen() ? GM.shop.to : 'all';
     if (isOpen()) body.appendChild(libRow(gmBtn('Close the shop', 'btn', closeGmShop)));
@@ -43,13 +43,14 @@ function shopCard(x) {
       if (ids.length > 1) body.appendChild(libSelect('Who can visit', [['all', 'Everyone']].concat(ids.map(function (k) { return [k, SES.players[k].name]; })), to, function (v) { to = v; }));
       body.appendChild(libRow(gmBtn('Open for players', 'btn', function () {
         if (SES.role !== 'gm') { note.say('Start a session on the Main page first.'); return; }
-        if (!x.stock.some(function (s) { return stockUnits(x, s) > 0; })) { note.say('Add something with a price to its stock first.'); return; }
+        if (!x.own && !x.stock.some(function (s) { return stockUnits(x, s) > 0; })) { note.say('Add something with a price to its stock first, or let it buy personal goods.'); return; }
         openShopFor(x, to);
       })));
     }
     body.appendChild(note);
     body.appendChild(libField('Name', x.name, 40, 0, function (v) { x.name = v; retitle(); }));
     body.appendChild(libField('Welcome (players see this)', x.note, 400, 2, function (v) { x.note = v; }));
+    body.appendChild(libSelect('Personal goods (what characters started with)', [['', 'Does not buy them'], ['own', 'Players can sell them for ' + Math.round(SELL_RATE * 100) + '%']], x.own ? 'own' : '', function (v) { x.own = v === 'own'; libSave(); retitle(); }));
     var rateLab = el('label', 'gm-aware', 'Prices, as % of usual'), rate = gmNumber(x.rate, 'Prices, as percent of usual');
     rate.addEventListener('change', function () { x.rate = gmInt(rate.value, 0, 1000, x.rate); libSave(); redraw(); });
     rateLab.appendChild(rate);

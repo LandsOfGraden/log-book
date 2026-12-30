@@ -23,11 +23,11 @@ var CLASSES = [
     ['Dagger', 'P', 5, 4], ['Dirk', 'P', 5, 4], ['Stiletto', 'P', 5, 4], ['Throwing knife', 'P', 5, 4],
     ['Rapier', 'P', 5, 4], ['Sai', 'P', 5, 4], ['Javelin', 'P', 5, 4],
     ['Kukri', 'S', 5, 4], ['Sickle', 'S', 5, 4], ['Hatchet', 'S', 5, 4], ['Throwing axe', 'S', 5, 4], ['Claws', 'S', 5, 4], ['Whip', 'S', 5, 4],
-    ['Club', 'B', 5, 4], ['Blackjack', 'B', 5, 4], ['Knuckledusters', 'B', 5, 4], ['Nunchaku', 'B', 5, 4],
+    ['Club', 'B', 5, 4], ['Blackjack', 'B', 5, 4], ['Knuckledusters', 'B', 5, 4], ['Nunchaku', 'B', 5, 4], ['Crafting hammer', 'B', 5, 4], ['Wrench', 'B', 5, 4],
     ['Shortbow', 'P', 5, 4, { ranged: true }], ['Repeater crossbow', 'P', 5, 4, { ranged: true, onehanded: true, nocrit: true }], ['Sling', 'B', 5, 4, { ranged: true }] ] },
   { id: 'B', tone: 'var(--b)', name: 'Class B', blurb: 'Versatile weapons. A balanced handful.', weapons: [
     ['Shortsword', 'P', 4, 6], ['Scimitar', 'S', 4, 6], ['Cutlass', 'S', 4, 6], ['Saber', 'S', 4, 6],
-    ['Spear', 'P', 4, 6], ['Trident', 'P', 4, 6], ['Mace', 'B', 4, 6],
+    ['Spear', 'P', 4, 6], ['Trident', 'P', 4, 6], ['Pitchfork', 'P', 4, 6], ['Mace', 'B', 4, 6],
     ['Longsword', 'S', 3, 8], ['Katana', 'S', 3, 8], ['Broadsword', 'S', 3, 8], ['Battleaxe', 'S', 3, 8],
     ['War pick', 'P', 3, 8], ['Warhammer', 'B', 3, 8], ['Flail', 'B', 3, 8], ['Morningstar', 'B', 3, 8],
     ['Recurve bow', 'P', 4, 6, { ranged: true }], ['Longbow', 'P', 3, 8, { ranged: true }], ['Crossbow', 'P', 3, 8, { ranged: true }] ] },
@@ -90,6 +90,8 @@ IMPLEMENTS.forEach(function (m) {
   ITEMS.push(it);
   ITEM_BY_ID[it.id] = it;
 });
+/* Casting with no implement: one d20, while one hand is free. Not in ITEMS, because it cannot be owned, bought or equipped. */
+var BARE_HANDS = { id: 'bare-hands', name: 'Bare hands', kind: 'implement', category: 'implement', rarity: 'common', dice: { name: 'Bare hands', n: 1, s: 20, text: '' }, n: 0, s: 0, mult: {}, cls: { id: '', tone: CLASSES[1].tone } };
 /* Ammo comes in bundles of 10 and stacks in the bag. Each ranged shot uses one, and the ammo class has to match the weapon class.
    Each matching die on the attack makes the coated effect die one size bigger. */
 var AMMO_BUNDLE = 10;
@@ -105,7 +107,8 @@ CLASSES.forEach(function (c) {
 var TOOL_CLASS = { id: 'Tool', tone: 'var(--muted)', name: 'Tools' };
 var TOOLS = ['Writing tools', 'Spellbook', 'Preserved rations', 'Costume', 'Artisan\u2019s tools', 'Thieves\u2019 tools', 'Sailor\u2019s gear', 'Ritual components',
   'Ledger', 'Scales', 'Fine clothes', 'Tent', 'Travel rations', 'Disguise kit', 'Healer\u2019s kit', 'Pickaxe', 'Lantern', 'Farming tools', 'Map case', 'Compass', 'Tinkerer\u2019s kit',
-  'Seal of office', 'Fine attire', 'Animal care supplies', 'Soul Crafter\u2019s apprentice tools'];
+  'Seal of office', 'Fine attire', 'Animal care supplies', 'Soul Crafter\u2019s apprentice tools',
+  'Rope', 'Blueprints', 'Prototype gadget', 'Animal whistle', 'Blank core'];
 TOOLS.forEach(function (n) {
   var it = { id: slug(n), name: n, kind: 'tool', category: 'tool', n: 0, s: 0, mult: {}, cls: TOOL_CLASS };
   ITEMS.push(it);

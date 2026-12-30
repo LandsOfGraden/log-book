@@ -5,7 +5,7 @@ var STARTER_STOCK = [
   ['Armour', ['basic-light-armour', 'buckler']],
   ['Casting', ['wand', 'focus']],
   ['Ammo', ['basic-ammo-a', 'basic-ammo-b', 'basic-ammo-c']],
-  ['Supplies', ['preserved-rations', 'travel-rations', 'lantern', 'writing-tools', 'map-case', 'tent', 'healer-s-kit']]
+  ['Supplies', ['preserved-rations', 'travel-rations', 'lantern', 'rope', 'writing-tools', 'map-case', 'tent', 'healer-s-kit']]
 ];
 /* The most of one item a new character can buy. */
 var STARTER_MAX = 20;

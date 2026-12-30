@@ -22,14 +22,38 @@ function lifeMeta(p) {
   var c = p.d.cost;
   return [p.kind === 'Perk' ? '' : p.kind, !c && !p.d.uses ? 'Always on' : '', c ? c.ap + ' AP and ' + c.up + ' UP' : '', p.d.uses ? 'Once per ' + p.d.uses : ''].filter(Boolean).join(' \u00B7 ');
 }
-/* Starting gear as text. chosen is the item picked for a choice, if any. */
-function lifeGearText(l, chosen) {
-  return l.gear.map(function (g) { return typeof g === 'string' ? itemOf(g).name : chosen ? itemOf(chosen).name : (/^[aeiou]/.test(g.label) ? 'an ' : 'a ') + g.label + ' of your choice'; }).join(', ');
+/* The choices in a lifestyle's starting gear. picks holds the item id chosen for each, in the same order. */
+function lifeChoices(l) { return l.gear.filter(function (g) { return typeof g !== 'string'; }); }
+function choiceIds(g) { return g.groups.reduce(function (all, x) { return all.concat(x[1]); }, []); }
+/* What a choice gives: the item, and anything that comes with it. Nothing until it is made. */
+function choiceGear(g, id) {
+  var from = g.groups.find(function (x) { return x[1].indexOf(id) >= 0; });
+  return from ? [id].concat(from[2] || []) : [];
 }
-function lifeGearChoice(l) { return l.gear.find(function (g) { return typeof g !== 'string'; }) || null; }
-/* Puts the starting gear in a character's bag, and adds the starting wealth to their coins. */
-function giveLifeGear(c, l, chosen) {
-  l.gear.forEach(function (g) { c.bag.push({ uid: newUid(), itemId: typeof g === 'string' ? g : chosen }); });
+/* Every item id a lifestyle gives with these picks. */
+function lifeGearIds(l, picks) {
+  var all = lifeChoices(l);
+  return l.gear.reduce(function (out, g) { return out.concat(typeof g === 'string' ? g : choiceGear(g, picks[all.indexOf(g)])); }, []);
+}
+function lifeGearText(l, picks) {
+  var all = lifeChoices(l);
+  return l.gear.map(function (g) {
+    var ids = typeof g === 'string' ? [g] : choiceGear(g, picks[all.indexOf(g)]);
+    if (!ids.length) return 'your choice of ' + g.label;
+    return ids.map(function (id) { var it = itemOf(id); return tradeName(it, it.kind === 'ammo' ? AMMO_BUNDLE : 0); }).join(', ');
+  }).join(', ');
+}
+function isImplement(id) { return itemOf(id).kind === 'implement'; }
+/* True if a lifestyle can start with something to cast with. */
+function lifeCasts(l) { return lifeChoices(l).some(function (g) { return choiceIds(g).some(isImplement); }); }
+/* Puts the starting gear in a character's bag as personal goods, and adds the starting wealth to their coins. */
+function giveLifeGear(c, l, picks) {
+  lifeGearIds(l, picks).forEach(function (id) {
+    var ammo = itemOf(id).kind === 'ammo', ent = ammo && c.bag.find(function (e) { return e.itemId === id; });
+    if (!ent) { ent = { uid: newUid(), itemId: id }; if (ammo) ent.qty = 0; c.bag.push(ent); }
+    if (ammo) ent.qty += AMMO_BUNDLE;
+    makePersonal(ent, ammo ? AMMO_BUNDLE : 0);
+  });
   marksToCoins(l.wealth).forEach(function (x) { c.coins[x.coin.id] = Math.min(COIN_MAX, c.coins[x.coin.id] + x.n); });
 }
 

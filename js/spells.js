@@ -5,7 +5,18 @@
    An exact total refunds 1 Energy. Spirit points lower a total by 1 each and come back when a turn starts. */
 var casting = null;   /* the spell in the tray, or null */
 function implementsOf(c) { return c.equipped.filter(function (e) { return itemOf(e.itemId).kind === 'implement'; }); }
-function castItem() { return itemOf(C.equipped.find(function (e) { return e.uid === casting.uid; }).itemId); }
+/* Anyone with a spell can cast it bare-handed with one hand that is empty and uninjured, if they hold no implement. The uid is then BARE_HANDS.id. */
+function canBareCast(c) {
+  var hands = woundMods(c).hands;
+  return !implementsOf(c).length && !slotEntry(c, 'twohand') && ['mainhand', 'offhand'].some(function (sl) { return !slotEntry(c, sl) && !hands[sl]; }) && techniquesOf(c).some(function (t) { return t.spell; });
+}
+/* What a uid casts with, or null if it is no longer held. */
+function castGear(uid) {
+  if (uid === BARE_HANDS.id) return canBareCast(C) ? BARE_HANDS : null;
+  var e = C.equipped.find(function (x) { return x.uid === uid; });
+  return e ? itemOf(e.itemId) : null;
+}
+function castItem() { return castGear(casting.uid); }
 function spiritPool() { return Math.max(0, statOf('spirit')) * (castItem().dice.pool || 1); }
 function spiritLeft() { return Math.max(0, spiritPool() - (C.spiritUsed || 0)); }
 function sumOf(dice) { return dice.reduce(function (a, d) { return a + d.v; }, 0); }
@@ -93,14 +104,14 @@ function openCast(t) {
   var list = implementsOf(C), held = current && (current.phase === 'implement' || current.phase === 'cast');
   techNote('');
   if (C.wounds.some(function (w) { return w.id === 'shattered-jaw'; })) { techNote('Your shattered jaw stops you from casting ' + t.name + '.'); return; }
-  if (!list.length) { techNote('Equip an implement, such as a Wand, on the Gear page to cast ' + t.name + '.'); return; }
-  loadSpell(t, held ? current.uid : list[0].uid);
+  if (!list.length && !canBareCast(C)) { techNote('To cast ' + t.name + ', equip an implement on the Gear page, or free one uninjured hand to cast with a d20.'); return; }
+  loadSpell(t, held ? current.uid : list.length ? list[0].uid : BARE_HANDS.id);
   showTray();
 }
 
 /* Gets a spell ready in the tray. Nothing is rolled or spent until its Roll button is tapped. */
 function loadSpell(t, uid) {
-  var btn = document.querySelector('.weapon[data-uid="' + uid + '"]'), it = itemOf(C.equipped.find(function (e) { return e.uid === uid; }).itemId);
+  var btn = document.querySelector('.weapon[data-uid="' + uid + '"]'), it = castGear(uid);
   loadTray(it, btn, it.dice, '', '');
   current.phase = 'cast';
   current.tech = t;
@@ -213,7 +224,7 @@ function rollHeal(t, excess, power) {
 }
 
 function renderCast() {
-  if (!C.equipped.some(function (e) { return e.uid === casting.uid; })) return;
+  if (!castGear(casting.uid)) return;
   renderAim();
   if (!casting.t.tn) { $('castDone').hidden = false; renderNoRoll(); return; }
   /* One damage spell's row would only repeat the big result. */

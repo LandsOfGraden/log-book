@@ -349,7 +349,7 @@ function normFight(text) {
 /* A shop as a player receives it: rows are [item id, price in Shards, how many are left]. */
 function normVisit(d) {
   if (!d || typeof d !== 'object') return null;
-  return { at: gmText(d.at, 40), to: gmText(d.to, 80), id: gmText(d.id, 40), name: gmText(d.name, 40), note: gmText(d.note, 400), rows: (Array.isArray(d.rows) ? d.rows : []).slice(0, STOCK_MAX).filter(function (r) {
+  return { at: gmText(d.at, 40), to: gmText(d.to, 80), id: gmText(d.id, 40), name: gmText(d.name, 40), note: gmText(d.note, 400), own: d.own === true, rows: (Array.isArray(d.rows) ? d.rows : []).slice(0, STOCK_MAX).filter(function (r) {
     return Array.isArray(r) && typeof r[0] === 'string' && itemOf(r[0]).id === r[0] && r[0] !== UNKNOWN.id && r[1] > 0;
   }).map(function (r) { return [r[0], gmInt(r[1], 1, 10000000, 1), gmInt(r[2], -1, 999, 0)]; }) };
 }

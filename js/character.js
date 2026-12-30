@@ -12,7 +12,7 @@ function currentEnergy() { return Math.max(0, maxOf('energy') - ((C.lost && C.lo
 
 function giveAmmoBack(id) {
   var st = C.bag.find(function (e) { return e.itemId === id; });
-  if (st) st.qty = (st.qty || 0) + 1;
+  if (st) { if (st.own && st.own === st.qty) st.own++; st.qty = (st.qty || 0) + 1; }
   else C.bag.push({ uid: newUid(), itemId: id, qty: 1 });
   persist();
   renderBagList();
@@ -91,6 +91,7 @@ function normChar(d) {
           if (!(q > 0)) return;
           ent.qty = Math.min(q, 9999);
         }
+        if (normOwn(e.own, ent.qty)) ent.own = normOwn(e.own, ent.qty);
         if (k === 'equipped' && SLOT_IDS.indexOf(e.slot) >= 0 && itemSlots(itemOf(e.itemId)).indexOf(e.slot) >= 0 && !out.equipped.some(function (x) { return x.slot === e.slot; })) ent.slot = e.slot;
         out[k].push(ent);
       }
@@ -101,7 +102,7 @@ function normChar(d) {
     if (ent.slot) return true;
     var free = freeSlotsFor(out, itemOf(ent.itemId));
     if (free.length) { ent.slot = free[0]; return true; }
-    out.bag.push({ uid: ent.uid, itemId: ent.itemId });
+    out.bag.push(ent);
     return false;
   });
   return out;

@@ -100,14 +100,18 @@ function choiceChips(label, rows, value, onPick) {
 
 /* What a lifestyle gives, with its choices. */
 function lifeDetail(l) {
-  var box = el('div', 'race-detail'), gear = lifeGearChoice(l);
+  var box = el('div', 'race-detail');
   function line(k, v) { var p = el('p', null); p.appendChild(el('strong', null, k + ' ')); p.appendChild(document.createTextNode(v)); box.appendChild(p); }
   if (l.innate.length > 1) box.appendChild(choiceChips('Choose your innate skill.', l.innate.map(function (id) { return [id, skillName(id)]; }), draft.innate, function (v) { draft.innate = v; }));
   line('Innate skill:', l.innate.map(skillName).join(' or ') + ' +' + innateValue(draft.level));
   lifeParts(l).forEach(function (p) { line(p.kind + ':', (p.kind === 'Perk' ? '' : p.name + ' \u2014 ') + p.d.text); });
   line('Gear:', lifeGearText(l, draft.gear));
   line('Starting wealth:', marksText(l.wealth));
-  if (gear) box.appendChild(choiceChips('Choose your ' + gear.label + '.', gear.pick.map(function (id) { var it = itemOf(id); return [id, it.name, it.category === 'weapon' ? it.cls.name : '']; }), draft.gear, function (v) { draft.gear = v; }));
+  lifeChoices(l).forEach(function (g, i) {
+    var rows = [];
+    g.groups.forEach(function (x) { x[1].forEach(function (id) { rows.push([id, itemOf(id).name, x[0]]); }); });
+    box.appendChild(choiceChips('Choose your ' + g.label + '.', rows, draft.gear[i], function (v) { draft.gear[i] = v; }));
+  });
   return box;
 }
 
@@ -124,7 +128,8 @@ function lifeStep(body) {
   body.appendChild(lifeIntro());
   body.appendChild(el('h3', 'life-head', 'Lifestyles'));
   body.appendChild(el('p', 'hint', 'Tap one to see what it gives. Your innate skill gets +2, and 1 more every 3 levels. M1 means you add 1d4 to the roll. Gear goes in your bag and wealth in your coins' + (draft.only ? '.' : ', which you can spend in the starter shop on the last step.')));
-  var list = el('div', 'race-list');
+  var list = el('div', 'race-list'), caster = isCaster(draft.pclass);
+  if (caster) body.appendChild(el('p', 'hint', PCLASS_BY_ID[draft.pclass].name + 's cast best with an implement, and some lifestyles can start with one. Without one, you cast with bare hands, rolling a single d20.'));
   LIFESTYLES.forEach(function (l) {
     var b = el('button', 'race-opt');
     b.type = 'button';
@@ -132,8 +137,9 @@ function lifeStep(body) {
     b.setAttribute('aria-expanded', isOpen('lifestyle', l.id) ? 'true' : 'false');
     b.appendChild(el('span', 'race-name', l.name));
     b.appendChild(el('span', 'race-sum', l.innate.map(skillName).join(' or ') + ' \u00B7 ' + l.feature.name));
+    if (caster && lifeCasts(l)) b.appendChild(el('span', 'book-mine', 'Can start with an implement'));
     b.addEventListener('click', function () {
-      if (draft.lifestyle !== l.id) { draft.innate = l.innate.length > 1 ? '' : l.innate[0]; draft.gear = ''; }
+      if (draft.lifestyle !== l.id) { draft.innate = l.innate.length > 1 ? '' : l.innate[0]; draft.gear = []; }
       tapOption('lifestyle', l.id);
     });
     list.appendChild(b);
@@ -143,8 +149,8 @@ function lifeStep(body) {
 }
 /* What still has to be chosen on the lifestyle step, or ''. */
 function lifeMissing() {
-  var l = LIFE_BY_ID[draft.lifestyle], gear = l && lifeGearChoice(l);
-  return !l ? 'Choose a lifestyle to continue.' : !draft.innate ? 'Choose your innate skill.' : gear && !draft.gear ? 'Choose your ' + gear.label + '.' : '';
+  var l = LIFE_BY_ID[draft.lifestyle], gear = l && lifeChoices(l).find(function (g, i) { return !draft.gear[i]; });
+  return !l ? 'Choose a lifestyle to continue.' : !draft.innate ? 'Choose your innate skill.' : gear ? 'Choose your ' + gear.label + '.' : '';
 }
 
 /* Race, class and lifestyle cards. Tapping one selects and opens it. Tapping it again closes or reopens it, and it stays selected. */
@@ -171,15 +177,20 @@ function randomStat(cls, allowed) {
   });
   return pickOne(pool);
 }
+/* Spells are easier with an implement, so classes that have them are helped to start with one. */
+function isCaster(pclass) { var c = PCLASS_BY_ID[pclass]; return !!c && c.techniques.some(function (t) { return TECHNIQUES[t.id].spell; }); }
 /* Fills in every step by the same rules as choosing them, then opens the review. Nothing is saved until Create character. */
 function randomDraft() {
-  var r = pickOne(RACES), c = pickOne(PCLASSES), l = pickOne(LIFESTYLES), gear = lifeGearChoice(l), names = RACE_NAMES[r.id] || RACE_NAMES.human, die = rand(6);
+  var r = pickOne(RACES), c = pickOne(PCLASSES), caster = isCaster(c.id), l = pickOne(caster ? LIFESTYLES.filter(lifeCasts) : LIFESTYLES), names = RACE_NAMES[r.id] || RACE_NAMES.human, die = rand(6);
   draft = blankDraft();
   draft.random = true;
   draft.race = r.id; draft.pclass = c.id; draft.lifestyle = l.id;
   draft.name = pickOne(names[0]) + ' ' + pickOne(names[1]);
   draft.innate = pickOne(l.innate);
-  if (gear) draft.gear = pickOne(gear.pick);
+  draft.gear = lifeChoices(l).map(function (g) {
+    var ids = choiceIds(g), tools = ids.filter(isImplement);
+    return pickOne(caster && tools.length ? tools : tools.length ? ids.filter(function (id) { return !isImplement(id); }) : ids);
+  });
   while (r.any && draft.picks.length < 2) draft.picks.push(randomStat(c.id, function (id) { return draft.picks.indexOf(id) < 0; }));
   draft.pool = { die: die, total: die + 4 };
   for (var i = 0; i < draft.pool.total; i++) draft.points[randomStat(c.id, function (id) { return draft.points[id] < POINT_CAP; })]++;
@@ -386,7 +397,7 @@ function renderWizard() {
 }
 
 function blankDraft() {
-  var d = { level: 1, lifestyle: '', innate: '', gear: '', race: '', pclass: '', picks: [], name: '', points: {}, pool: null, rolling: false, cart: {}, about: normAbout(null) };
+  var d = { level: 1, lifestyle: '', innate: '', gear: [], race: '', pclass: '', picks: [], name: '', points: {}, pool: null, rolling: false, cart: {}, about: normAbout(null) };
   STATS.forEach(function (st) { d.points[st.id] = 0; });
   return d;
 }
@@ -398,7 +409,7 @@ function openWizard() {
 }
 /* For characters made before lifestyles: only the lifestyle step, applied to the open character. */
 function openLifestyle() {
-  draft = { only: 'lifestyle', level: C.level, lifestyle: '', innate: '', gear: '' };
+  draft = { only: 'lifestyle', level: C.level, lifestyle: '', innate: '', gear: [] };
   wizStep = LIFE_STEP; wizHint = '';
   wiz.hidden = false; wizBack.hidden = false;
   renderWizard();

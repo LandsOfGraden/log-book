@@ -78,6 +78,7 @@ function renderVisit() {
   $('shopTitle').textContent = s.name;
   $('shopNote').textContent = s.note;
   $('shopNote').hidden = !s.note;
+  $('shopOwn').hidden = !s.own;
   $('shopPurse').textContent = 'You have ' + unitsText(wealthOf(C)) + '.';
   host.innerHTML = '';
   s.rows.forEach(function (row) {
@@ -102,6 +103,8 @@ function openVisit() { showNote('shopMsg', ''); renderVisit(); $('shopSheet').hi
 function closeVisit() { $('shopSheet').hidden = $('shopBack').hidden = true; }
 ['shopDone', 'shopBack'].forEach(function (id) { $(id).addEventListener('click', closeVisit); });
 $('sesShop').addEventListener('click', openVisit);
+$('shopToBag').addEventListener('click', function () { closeVisit(); goTo('gear'); $('bagOwn').scrollIntoView({ block: 'center' }); });
+var ownShown = ''; /* the market the bag was last drawn for */
 
 /* Called with every update from the GM. New scenes and shops open by themselves, unless something else is open. */
 function gmSends() {
@@ -122,6 +125,8 @@ function gmSends() {
     if (SES.shopAt !== shop.at) { SES.shopAt = shop.at; buzz(60); if (!sheetOpen()) openVisit(); }
     if (!$('shopSheet').hidden) renderVisit();
   } else { SES.shopAt = ''; closeVisit(); }
+  var market = ownMarket() ? shop.id + shop.name : '';
+  if (market !== ownShown) { ownShown = market; renderBagList(); }
   $('sesShop').hidden = !shop;
   $('sesShop').textContent = shop ? 'Visit ' + shop.name : '';
 }
