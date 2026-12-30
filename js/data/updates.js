@@ -13,6 +13,9 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.53.0', title: 'Desktop layout', notes: [
+    'Computers now have their own layout: a side menu, the dice tray always in view, and pages in columns that use the whole screen.',
+    'Choose Desktop, Mobile or Automatic under Layout in Settings.' ] },
   { version: '0.52.0', title: 'Bare-handed casting', notes: [
     'Spells can be cast with bare hands. Keep one hand free and roll a d20 to reach the Target Number.',
     'Bare hands show as a card on the Roller for anyone who knows a spell.' ] },

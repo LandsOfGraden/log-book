@@ -1,0 +1,125 @@
+/* The desktop layout: a side menu, the Roller always beside the page being used, and pages laid out in columns.
+   Everything here needs the desk class, which js/navigation.js puts on the body (see deskNow). */
+
+body.desk { --bar: 0px; --side: 212px; --dock: clamp(380px, 31vw, 540px); }
+@media (max-width: 1279px) { body.desk { --side: 168px; --dock: 370px; } }
+@media (max-width: 1279px) { .desk .desk-brand { font-size: 20px; line-height: 26px; } }
+
+/* ---------- side menu ---------- */
+.desk-side {
+  position: fixed; z-index: 14; left: 0; top: var(--tb); bottom: 0; width: var(--side); box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 10px; padding: 18px 12px 14px;
+  background: var(--surface); border-right: 2px solid var(--line);
+}
+.desk-brand { padding: 0 8px; white-space: nowrap; font-family: var(--font-display); font-size: 25px; line-height: 1.05; }
+:root:not([data-look]) .desk .desk-brand { font-size: 18px; line-height: 26px; }
+@media (max-width: 1279px) { :root:not([data-look]) .desk .desk-brand { font-size: 13px; letter-spacing: -.02em; } }
+.desk-who {
+  display: flex; flex-direction: column; gap: 1px; height: 56px; padding: 7px 10px; text-align: left; font: inherit; color: var(--fg);
+  background: var(--bg); border: 2px solid var(--line); border-radius: calc(10px * var(--round)); cursor: pointer;
+}
+.desk-who:disabled { cursor: default; }
+.desk-who :is(b, span) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25; }
+.desk-who b { font-size: 15px; }
+.desk-who span { font-size: 13px; color: var(--muted); }
+.desk-foot { display: flex; flex-direction: column; gap: 2px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); }
+.desk-link {
+  padding: 8px 10px; text-align: left; font: inherit; font-size: 14px; font-weight: 700; color: var(--muted); text-decoration: none;
+  background: none; border: 0; border-radius: calc(8px * var(--round)); cursor: pointer;
+}
+/* The tab bar becomes the list of pages in the side menu. The Roller is always showing, so it has no link. */
+.desk .tabbar { left: 0; right: auto; bottom: auto; top: calc(var(--tb) + 128px); width: var(--side); box-sizing: border-box; padding: 0 12px; border: 0; background: none; }
+.desk .tabs { display: flex; flex-direction: column; gap: 4px; padding: 0; }
+.desk .tab { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 44px; padding: 6px 12px; font-size: 15px; letter-spacing: 0; border-radius: calc(8px * var(--round)); }
+.desk .tab:first-child { display: none; }
+.desk .tab svg { flex: none; width: 20px; height: 20px; }
+.desk .tab[aria-current] { box-shadow: inset 4px 0 0 var(--gold); }
+@media (max-height: 560px) {
+  .desk-side { padding-top: 10px; }
+  .desk-brand { display: none; }
+  .desk .tabbar { top: calc(var(--tb) + 74px); }
+  .desk .tab { min-height: 36px; }
+  .desk-link { padding-block: 5px; }
+}
+
+/* ---------- the two pages ---------- */
+body.desk:not(.on-menu) { padding-left: var(--side); padding-right: 0; }
+.desk.split .wrap { max-width: none; grid-template-columns: var(--dock) minmax(0, 1fr); gap: 0; }
+.desk.split .page { padding: 0 max(26px, (100% - 1500px) / 2) 28px; }
+.desk.split .page:is(#page-roller, #page-gm-roller) { display: flex; flex-direction: column; padding: 0 18px 24px; border-right: 2px solid var(--line); }
+.desk.split .page:is(#page-roller, #page-gm-roller)[hidden] { display: none; }
+.desk :is(#page-roller, #page-gm-roller) > * { flex: none; }
+/* The log sits above Performance, and scrolls by itself. */
+.desk #page-roller .log-head { order: 1; margin-top: 18px; }
+.desk #page-roller .log { order: 2; }
+.desk #perfSection { order: 3; }
+.desk .log { max-height: 300px; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+/* Already in the side menu or beside the page. */
+.desk .page .menu-link, .desk #rosterBtn, .desk #gmMainFight, .desk #turnBtn, .desk #page-gm .page-head p { display: none; }
+
+/* ---------- columns inside a page ---------- */
+.desk .col { container-type: inline-size; min-width: 0; }
+@container (min-width: 720px) {
+  .desk .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 30px; align-items: start; }
+  .desk .cols.narrow { grid-template-columns: 236px minmax(0, 1fr); gap: 0 26px; }
+  .desk .race-list, .desk .book-toc, .desk #shopList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .desk .race-detail:not(.panel > .race-detail) { grid-column: 1 / -1; }
+  .desk .race-list { grid-auto-flow: dense; } /* the cards after an open one stay beside it */
+  /* The filters stay in place while the items scroll. */
+  .desk .cols.narrow > .col:first-child { position: sticky; top: 0; max-height: calc(100vh - var(--tb)); overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding: 0 3px 12px; }
+  .desk .cols.narrow .filter-rows { gap: 14px; }
+  .desk .item-search { position: sticky; top: 0; z-index: 3; margin: 0; padding: 12px 0; background: var(--bg); }
+  .desk .item-search button { top: 14px; }
+  .desk #libSearchBox { position: relative; padding: 0 0 12px; }
+  .desk #libSearchBox button { top: 2px; }
+  .desk .book-rules .book-text, .desk .book-rules .book-nav { max-width: 760px; }
+}
+@container (min-width: 440px) {
+  .desk .col :is(#itemList, #bagList) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .desk .col .skill-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .desk .col .slot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 840px) {
+  .desk .col #itemList { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ---------- closer together, for a mouse ---------- */
+.desk .panel { margin-top: 16px; }
+.desk .page-head { margin-top: 18px; }
+.desk .btn, .desk .chip { min-height: 38px; padding-block: 7px; }
+.desk .chip { padding-inline: 12px; }
+.desk .res { padding-block: 7px; }
+.desk .res-val { font-size: 30px; }
+.desk .def-val { font-size: 28px; }
+.desk .skill-in { min-height: 38px; padding-block: 3px; }
+.desk .step.adj, .desk .adj-amt { height: 36px; }
+.desk .step.adj { width: 36px; }
+.desk .fold > summary { min-height: 46px; padding-block: 5px; }
+.desk .who { max-width: 560px; }
+.desk :is(.tab, .desk-link, .clear):hover { color: var(--fg); background: var(--bg); }
+.desk :is(.weapon, .tech, .skill-in, .race-opt, .toc-btn, .chip, .btn.ghost, .desk-who, button.slot, .def-btn, .shop):not(:disabled, .active, [aria-pressed="true"]):hover { border-color: var(--gold); }
+.desk .btn:not(.ghost, :disabled):hover, .desk .done:hover { filter: brightness(1.08); }
+.desk :is(.tab, .desk-link, .desk-who):focus-visible { outline: 3px solid var(--gold); outline-offset: -1px; }
+
+/* ---------- windows open in the middle ---------- */
+.desk .sheet {
+  top: 50%; bottom: auto; transform: translate(-50%, -50%); width: min(94%, 640px); height: auto; max-height: 88%;
+  padding-block: 6px 0; border-radius: calc(20px * var(--round)); box-shadow: 0 10px 40px rgba(0,0,0,.4); animation: deskIn .16s ease-out;
+}
+.desk #sheet { height: min(88%, 720px); }
+.desk .wiz { width: min(94%, 860px); height: min(92%, 900px); max-height: none; }
+.desk .sheet:is(#shopSheet) { width: min(94%, 860px); }
+@keyframes deskIn { from { opacity: 0; transform: translate(-50%, calc(-50% + 14px)); } }
+
+/* ---------- main menu: buttons on the left, news on the right ---------- */
+.desk.on-menu .wrap { max-width: 1320px; }
+.desk .menu-page { grid-template-columns: 330px minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: repeat(7, auto) 1fr; gap: 14px 34px; padding-block: clamp(20px, 7vh, 72px) 0; box-sizing: border-box; }
+.desk .menu-page > * { grid-column: 1; }
+.desk .menu-title { padding: 0 0 10px; font-size: 56px; }
+.desk .menu-page > .btn { width: 100%; justify-self: stretch; min-height: 46px; }
+.desk .menu-page > .menu-main { min-height: 60px; }
+.desk .menu-page .panel { grid-row: 1 / -1; grid-column: 3; }
+.desk .menu-page .panel ~ .panel { grid-column: 2; }
+.desk .menu-page .menu-version { grid-row: 7; }
+
+@media (prefers-reduced-motion: reduce) { .desk .sheet { animation: none; } }

@@ -11,9 +11,23 @@ var WIDE_4 = window.matchMedia('(orientation: landscape) and (min-width: 1600px)
 /* The same limits as in css/style.css: screens too short to pin the player's tray, and the GM's. */
 var TRAY_LOOSE = window.matchMedia('(orientation: landscape) and (max-height: 520px)'), GM_LOOSE = window.matchMedia('(max-height: 699px)');
 var pageCols = 0, firstPage = 0;
+/* The desktop layout (css/desktop.css): a side menu, the Roller always showing, and one other page filling the rest. It needs DESK_FITS.
+   Left on automatic, only computers get it: a big screen with a mouse or touchpad. */
+var DESK_FITS = window.matchMedia('(min-width: 1000px)'), DESK_AUTO = window.matchMedia('(min-width: 1000px) and (hover: hover) and (pointer: fine)');
+var deskOn = false;
+/* The page beside the Roller, for each set of pages. */
+var deskMain = { roller: 'character', 'gm-roller': 'gm' };
+function deskNow() { return S.ui === 'desktop' ? DESK_FITS.matches : S.ui === 'auto' && DESK_AUTO.matches; }
+/* The top of the side menu: who is being played, or the GM. */
+function renderSide() {
+  var gm = PAGES === GM_PAGES, cl = PCLASSES.filter(function (c) { return c.id === C.pclass; })[0];
+  $('deskName').textContent = gm ? 'Game Master' : C.name || 'Unnamed';
+  $('deskSub').textContent = gm ? 'GM Tools' : 'Level ' + C.level + (cl ? ' ' + cl.name : '');
+  $('deskWho').disabled = gm;
+}
 function colsNow() { return WIDE_4.matches ? 4 : WIDE_3.matches ? 3 : WIDE_2.matches ? 2 : 1; }
 /* True when the screen has been turned since the pages were last laid out. */
-function turned() { return colsNow() !== pageCols; }
+function turned() { return deskNow() !== deskOn || (!deskOn && colsNow() !== pageCols); }
 function route() {
   var h = (location.hash || '').replace('#', '');
   /* The app opens on the main menu, and the other pages need a character. */
@@ -22,7 +36,10 @@ function route() {
   /* The menu stands alone, with no tab bar or swiping. */
   var menu = h === 'menu', set = gm ? GM_PAGES : PLAYER_PAGES;
   if (!menu && set !== PAGES) { PAGES = set; pageCols = 0; }
-  var i = PAGES.indexOf(h), cols = colsNow();
+  var desk = deskNow(), home = PAGES[0];
+  if (desk !== deskOn) { deskOn = desk; pageCols = 0; }
+  if (!menu && h !== home) deskMain[home] = h;
+  var i = PAGES.indexOf(h), cols = desk ? 2 : colsNow();
   /* Turning the screen starts from the page before this one, so Character sits beside the Roller. */
   if (cols !== pageCols) { firstPage = i - cols + 1; pageCols = cols; }
   /* Pages already showing stay where they are; otherwise move just far enough to show the chosen one. */
@@ -30,7 +47,10 @@ function route() {
   $('page-menu').hidden = h !== 'menu';
   if (gm) renderGmPages();
   /* With every page showing there is nothing to switch between. */
-  var all = !menu && cols === PAGES.length;
+  var all = !menu && !desk && cols === PAGES.length;
+  document.body.classList.toggle('desk', desk);
+  $('deskSide').hidden = menu || !desk;
+  if (desk) renderSide();
   $('tabbar').hidden = menu || all || gm;
   $('gmTabbar').hidden = !gm || all;
   document.body.classList.toggle('all-pages', all);
@@ -38,10 +58,13 @@ function route() {
   document.body.classList.toggle('split', !menu && cols > 1);
   document.body.classList.toggle('divided', !menu && cols > 2);
   document.body.style.setProperty('--cols', cols);
-  PLAYER_PAGES.concat(GM_PAGES).forEach(function (p) { var n = PAGES.indexOf(p); $('page-' + p).hidden = menu || n < 0 || n < firstPage || n >= firstPage + cols; });
+  PLAYER_PAGES.concat(GM_PAGES).forEach(function (p) {
+    var n = PAGES.indexOf(p);
+    $('page-' + p).hidden = menu || n < 0 || (desk ? p !== home && p !== deskMain[home] : n < firstPage || n >= firstPage + cols);
+  });
   document.querySelectorAll('.tab').forEach(function (t) {
     var p = t.getAttribute('href').slice(1);
-    if (!$('page-' + p).hidden) t.setAttribute('aria-current', p === h ? 'page' : 'true');
+    if (!$('page-' + p).hidden) t.setAttribute('aria-current', p === (desk ? deskMain[home] : h) ? 'page' : 'true');
     else t.removeAttribute('aria-current');
   });
   renderTurnBar();
@@ -64,13 +87,17 @@ function showTray() {
 /* On short screens the tray scrolls away with the page instead of staying pinned. */
 function trayPinned() { return !TRAY_LOOSE.matches; }
 
+$('deskWho').addEventListener('click', openRoster);
+$('deskSettings').addEventListener('click', openSheet);
+$('deskMobile').addEventListener('click', function () { setSetting('ui', 'mobile'); });
+
 /* Slides to a page that is one step away, then calls done(true), or done(false) if something else changed the page on the way. Set up below, with swiping. */
 var slideTo;
 /* Swipe between pages. The pages follow your finger and the one you are heading to slides in beside them. */
 (function () {
   var st = null, busy = false, SPEED = 0.45, FRACTION = 0.33;
   function blocked(t) {
-    if (document.body.classList.contains('on-menu')) return true;
+    if (deskOn || document.body.classList.contains('on-menu')) return true;
     if (sheetOpen()) return true;
     return !!(t && t.closest && t.closest('input, textarea, select, [role="slider"], .sheet, .pop'));
   }
@@ -138,7 +165,7 @@ var slideTo;
     if (busy) return;
     var n = PAGES.indexOf(page), before = n === firstPage - 1;
     if (!$('page-' + page).hidden) { done(true); return; }
-    if (reduce || st || !(before || n === firstPage + pageCols)) { goTo(page); done(true); return; }
+    if (deskOn || reduce || st || !(before || n === firstPage + pageCols)) { goTo(page); done(true); return; }
     st = begin(0, 0);
     st.lock = 'h';
     st.dx = before ? 1 : -1;

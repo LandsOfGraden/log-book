@@ -2,7 +2,7 @@
 
 /* ---- settings menu: add new options here ---- */
 var STORE_KEY = 'weaponRoller.settings';
-var DEFAULTS = { look: 'fantasy', theme: 'auto', dice: 'ivory', sound: true, match1: '#B79CFF', match2: '#FF8FB8', high: null, low: null };
+var DEFAULTS = { look: 'fantasy', theme: 'auto', ui: 'auto', dice: 'ivory', sound: true, match1: '#B79CFF', match2: '#FF8FB8', high: null, low: null };
 var PALETTE = [
   ['#B79CFF', 'Violet'], ['#FF8FB8', 'Pink'], ['#6FD6FF', 'Sky'], ['#7BE3A8', 'Mint'],
   ['#F2B531', 'Gold'], ['#FF9F5A', 'Orange'], ['#F5F7F8', 'White'], ['#FF5D5D', 'Red'],
@@ -20,6 +20,8 @@ var DICE_COLORS = [
 var LOOKS = [['fantasy', 'Fantasy'], ['boxy', 'Boxy'], ['original', 'Original']];
 /* Light or dark. 'auto' follows the device. */
 var THEMES = [['auto', 'Match device'], ['light', 'Light'], ['dark', 'Dark']];
+/* Screen layout. 'auto' gives computers the desktop one (deskNow in js/navigation.js). */
+var UIS = [['auto', 'Automatic'], ['desktop', 'Desktop'], ['mobile', 'Mobile']];
 var S = {};
 
 function validColor(v) { return PALETTE.some(function (p) { return p[0] === v; }); }
@@ -32,6 +34,7 @@ function loadSettings() {
   S = {
     look: LOOKS.some(function (k) { return k[0] === saved.look; }) ? saved.look : DEFAULTS.look,
     theme: THEMES.some(function (t) { return t[0] === saved.theme; }) ? saved.theme : DEFAULTS.theme,
+    ui: UIS.some(function (u) { return u[0] === saved.ui; }) ? saved.ui : DEFAULTS.ui,
     dice: diceColor(saved.dice) ? saved.dice : DEFAULTS.dice,
     sound: saved.sound !== false,
     match1: validColor(saved.match1) ? saved.match1 : DEFAULTS.match1,
@@ -141,6 +144,8 @@ function applySettings() {
   $('soundSwitch').setAttribute('aria-checked', S.sound ? 'true' : 'false');
   buildPick('lookPick', 'look', LOOKS);
   buildPick('themePick', 'theme', THEMES);
+  buildPick('uiPick', 'ui', UIS);
+  renderUiNote();
   buildDiceSwatches();
   buildSwatches('match1', 'match1', false);
   buildSwatches('match2', 'match2', false);
@@ -149,18 +154,27 @@ function applySettings() {
   renderPreview();
 }
 
+function renderUiNote() {
+  var text = { auto: 'Desktop on a computer with a big enough window, and Mobile on phones and tablets.',
+    desktop: 'A side menu, with the dice tray always beside the page you are using.', mobile: 'Tabs at the bottom and swiping between pages.' }[S.ui];
+  if (S.ui === 'desktop' && !DESK_FITS.matches) text = 'This screen is too narrow for the Desktop layout, so it shows Mobile until there is more room.';
+  $('uiNote').textContent = text;
+}
+window.addEventListener('resize', renderUiNote);
+
 function setSetting(key, val) {
   /* The buttons are rebuilt, so put the keyboard focus back on the one that was used. */
   var a = document.activeElement, host = a && a.parentNode, at = host && host.id && sheetEl.contains(a) ? [].indexOf.call(host.children, a) : -1;
   S[key] = val;
   saveSettings();
   applySettings();
+  if (key === 'ui') route();
   if (at >= 0 && host.children[at]) host.children[at].focus();
 }
 
 var sheetEl = $('sheet'), backEl = $('sheetBack'), menuBtn = $('menuBtn'), sheetFrom = menuBtn;
 /* The pages inside settings. For a new one, add its tab and panel in index.html and a line here. */
-var SET_PAGES = [['setTabLook', 'setLook'], ['setTabSound', 'setSound']];
+var SET_PAGES = [['setTabLook', 'setLook'], ['setTabLayout', 'setLayout'], ['setTabSound', 'setSound']];
 function showSetPage(i) {
   SET_PAGES.forEach(function (p, n) {
     $(p[0]).setAttribute('aria-selected', String(n === i));
@@ -189,9 +203,10 @@ $('soundSwitch').addEventListener('click', function () {
   if (S.sound) { unlockAudio(); playClink(1); }
 });
 $('resetSettings').addEventListener('click', function () {
-  var sound = S.sound;
+  var sound = S.sound, ui = S.ui;
   S = JSON.parse(JSON.stringify(DEFAULTS));
   S.sound = sound;
+  S.ui = ui;
   saveSettings();
   applySettings();
 });

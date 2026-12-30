@@ -3,6 +3,7 @@
 function renderLevel() {
   var n = $('lvlNum');
   if (n) n.textContent = C.level || 1;
+  if (deskOn) renderSide();
 }
 
 /* Level up: pick a resource path (Health and Energy). Every even level also raises one stat by 1. */
