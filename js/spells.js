@@ -192,10 +192,10 @@ function castNoRoll() {
   buildTechniques();
   renderCast();
 }
-/* A damage spell's roll to hit: d20 + half of Intelligence, compared with the target's AT. Meeting the AT hits. */
+/* A damage spell's roll to hit: d20 + half of Intelligence + the innate bonus, compared with the target's AT. Meeting the AT hits. */
 function rollSpellHit() {
-  var d = rand(20), half = halfStat('intelligence'), acc = woundMods(C).acc, tired = tiredRoll(), n = d + half + acc + tired;
-  var adds = plus('half Int', half) + (acc ? plus('Wounds', acc) : '') + (tired ? plus('Fatigue', tired) : '');
+  var d = rand(20), half = halfStat('intelligence'), innate = hitInnate(), acc = woundMods(C).acc, tired = tiredRoll(), n = d + half + innate + acc + tired;
+  var adds = plus('half Int', half) + plus('Innate', innate) + (acc ? plus('Wounds', acc) : '') + (tired ? plus('Fatigue', tired) : '');
   return { d: d, n: n, adds: adds, text: 'd20 (' + d + ')' + adds + ' = ' + n };
 }
 /* What a damage spell deals, with every feature that adds to it. dice lists each die as [sides, result]. */
@@ -463,7 +463,7 @@ function renderStrike() {
   go.hidden = s.step === 'rolling';
   fin.hidden = s.step !== 'rolled';
   fin.textContent = 'Missed';
-  subEl.textContent = which + (s.damage ? 'Damage' : 'To hit \u00B7 d20' + (s.hit ? s.hit.adds : ' + half Int'));
+  subEl.textContent = which + (s.damage ? 'Damage' : 'To hit \u00B7 d20' + (s.hit ? s.hit.adds : ' + half Int + Innate'));
   if (s.step === 'ready') {
     var nobody = noTargets();
     go.textContent = nobody ? 'Finish' : 'Roll to hit';

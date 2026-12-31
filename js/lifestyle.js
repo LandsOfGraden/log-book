@@ -8,6 +8,8 @@ function innateSkill(c) {
 }
 /* Innate skills start at +2 and gain +1 every 3 levels: 3, 6, 9 and so on. */
 function innateValue(level) { return 2 + Math.floor((level || 1) / 3); }
+/* Every character adds the same bonus to hit rolls, with weapons, techniques and spells, whatever their innate skill is. */
+function hitInnate() { return innateValue(C.level); }
 /* A skill's total: half its stat, rounded down, plus the innate bonus if it is the character's innate skill. */
 /* What is added to that half: the innate bonus and the equipped pack. */
 function skillGift(sk) { return (innateSkill(C) === sk.id ? innateValue(C.level) : 0) + packBonus(sk.id); }

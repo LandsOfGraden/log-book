@@ -290,7 +290,7 @@ function roll(w, btn, tech, mode) {
     var m = analyze(finals, w), wb = weaponBonus(w);
     var acc = (mode && mode.accuracy ? mode.accuracy : 0) + flank;
     featuresOf(C).forEach(function (f) { acc += f.acc || 0; });
-    var h = { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name, n: w.n, s: w.s, tone: w.cls.tone, vals: finals, matches: m.max, mult: m.mult, nocrit: w.nocrit, bonus: wb.value, acc: acc, hurt: woundMods(C).acc, tired: tiredRoll(), stat: wb.id };
+    var h = { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name, n: w.n, s: w.s, tone: w.cls.tone, vals: finals, matches: m.max, mult: m.mult, nocrit: w.nocrit, bonus: wb.value, innate: hitInnate(), acc: acc, hurt: woundMods(C).acc, tired: tiredRoll(), stat: wb.id };
     h.total = hitTotal(h);
     current.hit = h;
     markMatches(els, finals, m);
@@ -303,7 +303,7 @@ function roll(w, btn, tech, mode) {
 }
 
 /* A finished hit roll is its log entry, kept in current.hit so that a die can still be rerolled. */
-function hitTotal(h) { return h.vals.reduce(function (a, b) { return a + b; }, 0) + h.bonus + h.acc + h.hurt + h.tired; }
+function hitTotal(h) { return h.vals.reduce(function (a, b) { return a + b; }, 0) + h.bonus + h.innate + h.acc + h.hurt + h.tired; }
 /* Colours each group of matching dice. */
 function markMatches(els, vals, m) {
   if (!m.all.length) return;
@@ -321,7 +321,7 @@ function showHit(w, h, m, wb) {
   chipEl.hidden = false;
   chipEl.className = 'mult-chip' + (m.mult > 1 ? '' : ' none');
   chipEl.textContent = m.max >= 2 ? m.max + ' matching (' + matched + ')' + (w.nocrit ? ' \u00B7 no crit' : ' · ×' + m.mult) : 'No match';
-  calcEl.textContent = h.vals.join(' + ') + (h.stat ? plus('half ' + STAT_SHORT[h.stat], h.bonus) : '') + (h.acc ? plus('Accuracy', h.acc) : '') + (h.hurt ? plus('Wound', h.hurt) : '') + (h.tired ? plus('Fatigue', h.tired) : '') + ' = ' + h.total;
+  calcEl.textContent = h.vals.join(' + ') + (h.stat ? plus('half ' + STAT_SHORT[h.stat], h.bonus) : '') + (h.innate ? plus('Innate', h.innate) : '') + (h.acc ? plus('Accuracy', h.acc) : '') + (h.hurt ? plus('Wound', h.hurt) : '') + (h.tired ? plus('Fatigue', h.tired) : '') + ' = ' + h.total;
   showAsk(w, m, wb);
 }
 
@@ -490,7 +490,7 @@ function renderLog() {
       li.querySelector('.l-name').appendChild(mt);
     }
     li.querySelector('.l-total').textContent = h.total;
-    li.querySelector('.l-vals').textContent = h.text || (h.vals.join(' + ') + (h.stat ? plus('half ' + STAT_SHORT[h.stat], h.bonus) : '') + (h.acc ? plus('Accuracy', h.acc) : '') + (h.hurt ? plus('Wound', h.hurt) : '') + (h.tired ? plus('Fatigue', h.tired) : '')) + (h.note ? ' \u00B7 ' + h.note : '') + (h.verdict ? ' \u00B7 ' + h.verdict : '');
+    li.querySelector('.l-vals').textContent = h.text || (h.vals.join(' + ') + (h.stat ? plus('half ' + STAT_SHORT[h.stat], h.bonus) : '') + (h.innate ? plus('Innate', h.innate) : '') + (h.acc ? plus('Accuracy', h.acc) : '') + (h.hurt ? plus('Wound', h.hurt) : '') + (h.tired ? plus('Fatigue', h.tired) : '')) + (h.note ? ' \u00B7 ' + h.note : '') + (h.verdict ? ' \u00B7 ' + h.verdict : '');
     logEl.appendChild(li);
   });
 }

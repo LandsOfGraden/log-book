@@ -13,6 +13,9 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.54.0', title: 'Innate bonus to hit', notes: [
+    'Everyone now adds their innate bonus to hit rolls with weapons, techniques and spells: +2 at level 1, +3 at level 3, and 1 more every 3 levels after that.',
+    'The number beside each weapon on the Roller includes it.' ] },
   { version: '0.53.0', title: 'Desktop layout', notes: [
     'Computers now have their own layout: a side menu, the dice tray always in view, and pages in columns that use the whole screen.',
     'Choose Desktop, Mobile or Automatic under Layout in Settings.' ] },

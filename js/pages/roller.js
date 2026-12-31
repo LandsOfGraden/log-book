@@ -1,7 +1,7 @@
 /* The Roller page. */
 
 function updateWeaponBonuses() {
-  bonusEls.forEach(function (o) { var v = weaponBonus(o.it).value; o.el.textContent = v < 0 ? ' ' + num(v) : ' +' + v; });
+  bonusEls.forEach(function (o) { var v = weaponBonus(o.it).value + hitInnate(); o.el.textContent = v < 0 ? ' ' + num(v) : ' +' + v; });
 }
 
 function techNote(msg) {

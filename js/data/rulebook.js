@@ -23,7 +23,7 @@ function rulebook() {
       ['Half the stat', [
         'Most bonuses add half of a stat, rounded down. This covers attack rolls, dodging, skills, Movement, Awareness, spell damage and healing spells.',
         'Weapon damage is the exception: it adds the full stat.',
-        { example: 'With 5 Agility, you add 2 to hit with a Dagger and 5 to its damage.' }
+        { example: 'With 5 Agility, half is 2 for your hit rolls with a Dagger, and you add all 5 to its damage.' }
       ] ],
       ['Skills and checks', [
         'Roll 1d20 and add your skill. A skill is half its stat, plus your innate bonus and any pack you wear. Skills with two stats let you choose which to use.',
@@ -43,7 +43,7 @@ function rulebook() {
         ] }
       ] ],
       ['The starter shop', [ 'On the last step of character creation, you can spend your starting wealth on basic gear. Anything you do not spend stays with you.' ] ],
-      ['Innate skill', [ 'Your innate skill gets +2 at level 1, and 1 more at levels 3, 6, 9 and so on.' ] ],
+      ['Innate bonus', [ 'Your innate bonus is +2 at level 1, and 1 more at levels 3, 6, 9 and so on. It is added to your innate skill, and to every roll to hit with a weapon, technique or spell.' ] ],
       ['Health, Energy and more', [
         { table: ['Value', 'How it is worked out'], rows: [
           ['Health', 'Race base + Might + Agility + level bonuses'],
@@ -87,7 +87,7 @@ function rulebook() {
       ['Making an attack', [
         { steps: [
           'Choose a target.',
-          'Roll to hit: roll your weapon\u2019s dice and add half its stat.',
+          'Roll to hit: roll your weapon\u2019s dice, then add half its stat and your innate bonus.',
           'Check the hit: meet or beat the target\u2019s Armour Threshold (AT).',
           'Roll damage: the weapon\u2019s damage dice plus its full stat.'
         ] }
@@ -155,7 +155,7 @@ function rulebook() {
         'A damage spell also has to hit, after it is cast.',
         { steps: [
           'Choose a target. A spell that hits several enemies chooses all of them now.',
-          'Roll 1d20 + half Intelligence.',
+          'Roll 1d20 + half Intelligence + your innate bonus.',
           'Meet or beat the AT of each target. A target with a DT can try to dodge.',
           'Roll damage once for everyone hit.'
         ] },
