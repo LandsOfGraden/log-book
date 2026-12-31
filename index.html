@@ -23,9 +23,9 @@ try {
 } catch (e) {}
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;0,800;1,500&family=Barlow:wght@500;700;800&family=Barlow+Condensed:wght@700&family=Bowlby+One&family=Grenze+Gotisch:wght@700&family=Nunito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=0.54.0">
-<link rel="stylesheet" href="css/looks.css?v=0.54.0">
-<link rel="stylesheet" href="css/desktop.css?v=0.54.0">
+<link rel="stylesheet" href="css/style.css?v=0.61.0">
+<link rel="stylesheet" href="css/looks.css?v=0.61.0">
+<link rel="stylesheet" href="css/desktop.css?v=0.61.0">
 </head>
 <body>
 <!-- Who is acting and who is next, on every page during a fight (js/turn-bar.js). -->
@@ -101,7 +101,7 @@ try {
   <section class="panel">
     <h2>Active encounters <span class="count" id="gmSceneCount"></span></h2>
     <ul class="item-list lib-list" id="gmScenes"></ul>
-    <p class="empty" id="gmSceneEmpty">None running. Start one from the <a href="#gm-lib">Compendium</a>.</p>
+    <p class="empty" id="gmSceneEmpty">None running. Start one from the <a href="#gm-lib">Compendium</a> or your <a href="#gm-plans">Plans</a>.</p>
   </section>
 
   <section class="panel">
@@ -208,6 +208,11 @@ try {
   </section>
 
   </div><div class="col">
+  <section class="panel" id="playPanel" hidden>
+    <h2>Being played</h2>
+    <div id="playList"></div>
+  </section>
+
   <section class="panel">
     <h2>Players <span class="count" id="partyCount"></span></h2>
     <p class="hint" id="partyHint"></p>
@@ -251,17 +256,40 @@ try {
     <p>Your world and the stories in it. Only you can see this page.</p>
   </div>
   <div class="cols"><div class="col">
+  <section class="panel" id="mapPanel">
+    <h2>Map</h2>
+    <div class="map-in" id="mapIn">
+    <nav class="map-trail" id="mapTrail" aria-label="Maps"></nav>
+    <p class="hint" id="mapHint"></p>
+    <div class="map-box" id="mapBox"><div class="hex-map" id="worldMap"></div></div>
+    <button class="btn" id="mapOpen" type="button">Open the map</button>
+    <div class="map-bar">
+      <label>Each hexagon <input class="adj-amt" id="mapKm" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></label><select id="mapUnit" aria-label="Measured in"></select>
+      <span class="map-zoom"><button class="step" id="mapLess" type="button" aria-label="Zoom out">&minus;</button><button class="step" id="mapMore" type="button" aria-label="Zoom in">+</button></span>
+    </div>
+    <details class="plan-fold"><summary><span class="plan-name">Paint the land</span></summary><div class="plan-in"><div class="filters map-paint" id="mapPaint" role="group" aria-label="Paint the land"></div></div></details>
+    <div id="mapShare"></div>
+    </div>
+  </section>
   <section class="panel">
     <h2>World <span class="count" id="worldCount"></span></h2>
-    <p class="hint">Places, people and history that your adventures can use.</p>
+    <p class="hint">Places, factions and people that act and react. Tap one to add it.</p>
+    <div class="filters" id="worldNew" role="group" aria-label="Add to your world"></div>
+    <div class="item-search" id="worldSearchBox" hidden><input id="worldSearch" type="search" placeholder="Search your world" aria-label="Search your world" autocomplete="off" maxlength="40"></div>
     <div class="filters" id="worldKinds" role="group" aria-label="Show"></div>
-    <button class="btn" id="worldNew" type="button">New world entry</button>
     <ul class="item-list lib-list" id="worldList"></ul>
+    <p class="empty" id="worldEmpty" hidden>Nothing here matches.</p>
   </section>
   </div><div class="col">
+  <section class="panel" id="clockPanel" hidden>
+    <h2>The world in motion</h2>
+    <p class="hint">Clocks from your factions, and from stories ready or being played.</p>
+    <div id="clockList"></div>
+    <div class="gm-row" id="clockAll"></div>
+  </section>
   <section class="panel">
     <h2>Adventures <span class="count" id="taleCount"></span></h2>
-    <p class="hint">Stories set in your world, planned scene by scene.</p>
+    <p class="hint">Stories set in your world. Choose a shape, and the planner can start the outline for you.</p>
     <button class="btn" id="taleNew" type="button">New adventure</button>
     <ul class="item-list lib-list" id="taleList"></ul>
   </section>
@@ -270,6 +298,13 @@ try {
     <p class="hint">Short adventures that stand on their own, for a single night.</p>
     <button class="btn" id="oneNew" type="button">New one-off</button>
     <ul class="item-list lib-list" id="oneList"></ul>
+  </section>
+  <section class="panel">
+    <h2>Combats <span class="count" id="combatCount"></span></h2>
+    <p class="hint">Build fights ahead of time, then slot them into your stories and rooms.</p>
+    <button class="btn" id="combatNew" type="button">New combat</button>
+    <ul class="item-list lib-list" id="combatList"></ul>
+    <p class="empty" id="combatEmpty">No combats yet. Build one here, or from inside an adventure.</p>
   </section>
   <section class="panel">
     <h2>Backup</h2>
@@ -364,6 +399,7 @@ try {
     <div class="gm-row">
       <button class="btn" id="sesShop" type="button" hidden></button>
       <button class="btn ghost" id="sesScene" type="button" hidden></button>
+      <button class="btn ghost" id="sesMap" type="button" hidden>Map</button>
     </div>
     <button class="btn ghost ses-leave" id="sesLeaveBtn" type="button">Leave session</button>
   </section>
@@ -724,6 +760,35 @@ try {
   </div>
   <div class="sheet-body"><p class="scene-text" id="sceneText"></p></div>
 </div>
+<div class="sheet map-full" id="mapFull" role="dialog" aria-modal="true" aria-labelledby="mapFullTitle" hidden>
+  <div class="sheet-head">
+    <h2 id="mapFullTitle">Map</h2>
+    <button class="done" id="mapFullDone" type="button">Done</button>
+  </div>
+  <div class="map-full-body" id="mapFullBody"></div>
+</div>
+<div class="sheet-back" id="mapBack" hidden></div>
+<div class="sheet peek map-view" id="mapSheet" role="dialog" aria-modal="true" aria-labelledby="mapTitle" hidden>
+  <div class="sheet-head">
+    <h2 id="mapTitle">Map</h2>
+    <button class="done" id="mapDone" type="button">Done</button>
+  </div>
+  <div class="sheet-body">
+    <div class="hex-map" id="viewMap"></div>
+    <div class="map-bar"><p id="viewSay" role="status"></p><span class="map-zoom"><button class="step" id="viewLess" type="button" aria-label="Zoom out">&minus;</button><button class="step" id="viewMore" type="button" aria-label="Zoom in">+</button></span></div>
+    <details class="plan-fold"><summary><span class="plan-name">Distances by road</span></summary><div class="plan-in" id="viewRoads"></div></details>
+  </div>
+</div>
+<div class="sheet-back" id="peekBack" hidden></div>
+<div class="sheet peek" id="peekSheet" role="dialog" aria-modal="true" aria-labelledby="peekTitle" hidden>
+  <div class="peek-nav">
+    <button class="peek-up" id="peekUp" type="button" hidden></button>
+    <button class="btn ghost" id="peekEdit" type="button">Edit</button>
+    <button class="done" id="peekDone" type="button">Done</button>
+  </div>
+  <div class="sheet-head"><div><h2 id="peekTitle"></h2><p class="hint" id="peekSub"></p></div></div>
+  <div class="sheet-body plan-body" id="peekBody"></div>
+</div>
 <div class="sheet-back" id="shopBack" hidden></div>
 <div class="sheet drop" id="shopSheet" role="dialog" aria-modal="true" aria-labelledby="shopTitle" hidden>
   <div class="sheet-head">
@@ -876,67 +941,78 @@ try {
 </div>
 
 <!-- The code. Data loads first and main.js last. The ?v= number makes browsers fetch new files after an update, so change every one with each version. -->
-<script src="js/util.js?v=0.54.0"></script>
-<script src="js/data/updates.js?v=0.54.0"></script>
-<script src="js/data/stats.js?v=0.54.0"></script>
-<script src="js/data/items.js?v=0.54.0"></script>
-<script src="js/data/performance.js?v=0.54.0"></script>
-<script src="js/data/item-info.js?v=0.54.0"></script>
-<script src="js/data/lifestyles.js?v=0.54.0"></script>
-<script src="js/data/coins.js?v=0.54.0"></script>
-<script src="js/data/races.js?v=0.54.0"></script>
-<script src="js/data/names.js?v=0.54.0"></script>
-<script src="js/data/classes.js?v=0.54.0"></script>
-<script src="js/data/wounds.js?v=0.54.0"></script>
-<script src="js/data/fatigue.js?v=0.54.0"></script>
-<script src="js/data/enemies.js?v=0.54.0"></script>
-<script src="js/data/starter.js?v=0.54.0"></script>
-<script src="js/data/rulebook.js?v=0.54.0"></script>
-<script src="js/data/online.js?v=0.54.0"></script>
-<script src="js/rules.js?v=0.54.0"></script>
-<script src="js/character.js?v=0.54.0"></script>
-<script src="js/equipment.js?v=0.54.0"></script>
-<script src="js/ammo.js?v=0.54.0"></script>
-<script src="js/wealth.js?v=0.54.0"></script>
-<script src="js/shop.js?v=0.54.0"></script>
-<script src="js/sound.js?v=0.54.0"></script>
-<script src="js/settings.js?v=0.54.0"></script>
-<script src="js/dice.js?v=0.54.0"></script>
-<script src="js/spells.js?v=0.54.0"></script>
-<script src="js/perform.js?v=0.54.0"></script>
-<script src="js/turn.js?v=0.54.0"></script>
-<script src="js/lifestyle.js?v=0.54.0"></script>
-<script src="js/skills.js?v=0.54.0"></script>
-<script src="js/about.js?v=0.54.0"></script>
-<script src="js/wounds.js?v=0.54.0"></script>
-<script src="js/fatigue.js?v=0.54.0"></script>
-<script src="js/defence.js?v=0.54.0"></script>
-<script src="js/transfer.js?v=0.54.0"></script>
-<script src="js/search.js?v=0.54.0"></script>
-<script src="js/pages/menu.js?v=0.54.0"></script>
-<script src="js/pages/roster.js?v=0.54.0"></script>
-<script src="js/starter.js?v=0.54.0"></script>
-<script src="js/pages/wizard.js?v=0.54.0"></script>
-<script src="js/pages/level-up.js?v=0.54.0"></script>
-<script src="js/pages/character.js?v=0.54.0"></script>
-<script src="js/pages/roller.js?v=0.54.0"></script>
-<script src="js/pages/items.js?v=0.54.0"></script>
-<script src="js/pages/compendium.js?v=0.54.0"></script>
-<script src="js/turn-alert.js?v=0.54.0"></script>
-<script src="js/turn-bar.js?v=0.54.0"></script>
-<script src="js/gm.js?v=0.54.0"></script>
-<script src="js/gm-tray.js?v=0.54.0"></script>
-<script src="js/gm-lib.js?v=0.54.0"></script>
-<script src="js/gm-party.js?v=0.54.0"></script>
-<script src="js/gm-shops.js?v=0.54.0"></script>
-<script src="js/gm-plans.js?v=0.54.0"></script>
-<script src="js/hits.js?v=0.54.0"></script>
-<script src="js/aim.js?v=0.54.0"></script>
-<script src="js/orders.js?v=0.54.0"></script>
-<script src="js/session.js?v=0.54.0"></script>
-<script src="js/navigation.js?v=0.54.0"></script>
-<script src="js/tray-mini.js?v=0.54.0"></script>
-<script src="js/main.js?v=0.54.0"></script>
+<script src="js/util.js?v=0.61.0"></script>
+<script src="js/data/updates.js?v=0.61.0"></script>
+<script src="js/data/stats.js?v=0.61.0"></script>
+<script src="js/data/items.js?v=0.61.0"></script>
+<script src="js/data/performance.js?v=0.61.0"></script>
+<script src="js/data/item-info.js?v=0.61.0"></script>
+<script src="js/data/lifestyles.js?v=0.61.0"></script>
+<script src="js/data/coins.js?v=0.61.0"></script>
+<script src="js/data/races.js?v=0.61.0"></script>
+<script src="js/data/names.js?v=0.61.0"></script>
+<script src="js/data/classes.js?v=0.61.0"></script>
+<script src="js/data/wounds.js?v=0.61.0"></script>
+<script src="js/data/fatigue.js?v=0.61.0"></script>
+<script src="js/data/enemies.js?v=0.61.0"></script>
+<script src="js/data/planner.js?v=0.61.0"></script>
+<script src="js/data/biomes.js?v=0.61.0"></script>
+<script src="js/data/tile-art.js?v=0.61.0"></script>
+<script src="js/hex.js?v=0.61.0"></script>
+<script src="js/data/starter.js?v=0.61.0"></script>
+<script src="js/data/rulebook.js?v=0.61.0"></script>
+<script src="js/data/online.js?v=0.61.0"></script>
+<script src="js/rules.js?v=0.61.0"></script>
+<script src="js/character.js?v=0.61.0"></script>
+<script src="js/equipment.js?v=0.61.0"></script>
+<script src="js/ammo.js?v=0.61.0"></script>
+<script src="js/wealth.js?v=0.61.0"></script>
+<script src="js/shop.js?v=0.61.0"></script>
+<script src="js/sound.js?v=0.61.0"></script>
+<script src="js/settings.js?v=0.61.0"></script>
+<script src="js/dice.js?v=0.61.0"></script>
+<script src="js/spells.js?v=0.61.0"></script>
+<script src="js/perform.js?v=0.61.0"></script>
+<script src="js/turn.js?v=0.61.0"></script>
+<script src="js/lifestyle.js?v=0.61.0"></script>
+<script src="js/skills.js?v=0.61.0"></script>
+<script src="js/about.js?v=0.61.0"></script>
+<script src="js/wounds.js?v=0.61.0"></script>
+<script src="js/fatigue.js?v=0.61.0"></script>
+<script src="js/defence.js?v=0.61.0"></script>
+<script src="js/transfer.js?v=0.61.0"></script>
+<script src="js/search.js?v=0.61.0"></script>
+<script src="js/pages/menu.js?v=0.61.0"></script>
+<script src="js/pages/roster.js?v=0.61.0"></script>
+<script src="js/starter.js?v=0.61.0"></script>
+<script src="js/pages/wizard.js?v=0.61.0"></script>
+<script src="js/pages/level-up.js?v=0.61.0"></script>
+<script src="js/pages/character.js?v=0.61.0"></script>
+<script src="js/pages/roller.js?v=0.61.0"></script>
+<script src="js/pages/items.js?v=0.61.0"></script>
+<script src="js/pages/compendium.js?v=0.61.0"></script>
+<script src="js/turn-alert.js?v=0.61.0"></script>
+<script src="js/turn-bar.js?v=0.61.0"></script>
+<script src="js/gm.js?v=0.61.0"></script>
+<script src="js/gm-tray.js?v=0.61.0"></script>
+<script src="js/gm-lib.js?v=0.61.0"></script>
+<script src="js/gm-party.js?v=0.61.0"></script>
+<script src="js/gm-shops.js?v=0.61.0"></script>
+<script src="js/gm-maps.js?v=0.61.0"></script>
+<script src="js/gm-map.js?v=0.61.0"></script>
+<script src="js/map-view.js?v=0.61.0"></script>
+<script src="js/gm-flow.js?v=0.61.0"></script>
+<script src="js/gm-play.js?v=0.61.0"></script>
+<script src="js/gm-peek.js?v=0.61.0"></script>
+<script src="js/gm-combat.js?v=0.61.0"></script>
+<script src="js/gm-plans.js?v=0.61.0"></script>
+<script src="js/hits.js?v=0.61.0"></script>
+<script src="js/aim.js?v=0.61.0"></script>
+<script src="js/orders.js?v=0.61.0"></script>
+<script src="js/session.js?v=0.61.0"></script>
+<script src="js/navigation.js?v=0.61.0"></script>
+<script src="js/tray-mini.js?v=0.61.0"></script>
+<script src="js/main.js?v=0.61.0"></script>
 
 </body>
 </html>

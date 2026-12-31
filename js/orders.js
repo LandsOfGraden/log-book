@@ -129,4 +129,5 @@ function gmSends() {
   if (market !== ownShown) { ownShown = market; renderBagList(); }
   $('sesShop').hidden = !shop;
   $('sesShop').textContent = shop ? 'Visit ' + shop.name : '';
+  mapArrives();
 }

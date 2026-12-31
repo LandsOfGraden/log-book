@@ -13,6 +13,43 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.61.0', title: 'Maps inside maps', notes: [
+    'GMs can build as many maps as they like and keep them inside each other: a world, a valley in it, a cave in the valley.',
+    'A location can lead to its own map. Each map has its own scale, in km, miles, metres or feet.',
+    'Eight kinds of underground land, from tunnels to lava. Paths go around solid rock.',
+    'Map tiles are now plain colors with their names, ready for hand-drawn art.'
+  ] },
+  { version: '0.60.0', title: 'A full-screen map', notes: [
+    'On phones the map now fills the whole screen, for the GM and for players.',
+    'Zoom with the + and \u2212 buttons, or pinch with two fingers. Two fingers also move the map.' ] },
+  { version: '0.59.0', title: 'Party pin and locked locations', notes: [
+    'Drag the party\u2019s flag across the map to move them to a location, or anywhere on the way. It tells you how far they are going.',
+    'Open a location and lock its position, so it cannot be dragged by accident.' ] },
+  { version: '0.58.0', title: 'A hexagon map', notes: [
+    'The GM\u2019s map is now made of hexagons. Drag a location and it snaps into place, with a path of hexagons to the places it is linked to.',
+    'Each hexagon is a distance, about 10 km unless the GM changes it, so every route shows how far it is.',
+    'Tap any hexagon to give it a biome, notes, events and an encounter, or paint biomes across the land.',
+    'GMs can show the map to players, who see the land, the distances and where the party is. Locations can be kept hidden.' ] },
+  { version: '0.57.0', title: 'A flowchart for your adventures', notes: [
+    'Each scene can lead to one or more others. Your adventure draws them as a flowchart, with endings.',
+    'Being played now shows the scene happening now and what comes next. Tap Go to move on, or Undo to step back.',
+    'You can still jump to any scene. Scenes with no links are listed as things that could happen any time.',
+    'Tap a scene to open it in a pop-up.' ] },
+  { version: '0.56.2', title: 'Ticked scenes stay put', notes: [
+    'In Being played, ticking a scene or clue now leaves it in the list with a checkmark. Tap it again to undo.' ] },
+  { version: '0.56.1', title: 'Plans open in a pop-up', notes: [
+    'Places, people, factions and combats now open in a pop-up over what you were looking at, so the page stays put.',
+    'Open one from inside another, then use Back to return. Tap Edit to change it.',
+    'Your world list is now short rows, grouped by kind.' ] },
+  { version: '0.56.0', title: 'Build combats for your adventures', notes: [
+    'GM Plans has a Combats section. Choose the enemies and reinforcements, and write what to read aloud and how the fight goes.',
+    'Each combat shows whether it looks easy, fair, hard or deadly for your party.',
+    'Slot combats into scenes and rooms, then put one on the Roller with a single tap.' ] },
+  { version: '0.55.0', title: 'A planner for whole worlds', notes: [
+    'GM Plans: choose a shape for your adventure, such as a quest hub, journey or dungeon, and get a starter outline.',
+    'Places now have a map, routes, rooms to read aloud and events to roll. Factions have goals and clocks.',
+    'Secrets track their clues, and a checklist shows what a story still needs.',
+    'Set a story to Being played to run it from the GM Main page.' ] },
   { version: '0.54.0', title: 'Innate bonus to hit', notes: [
     'Everyone now adds their innate bonus to hit rolls with weapons, techniques and spells: +2 at level 1, +3 at level 3, and 1 more every 3 levels after that.',
     'The number beside each weapon on the Roller includes it.' ] },

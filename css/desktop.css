@@ -106,7 +106,7 @@ body.desk:not(.on-menu) { padding-left: var(--side); padding-right: 0; }
   top: 50%; bottom: auto; transform: translate(-50%, -50%); width: min(94%, 640px); height: auto; max-height: 88%;
   padding-block: 6px 0; border-radius: calc(20px * var(--round)); box-shadow: 0 10px 40px rgba(0,0,0,.4); animation: deskIn .16s ease-out;
 }
-.desk #sheet { height: min(88%, 720px); }
+.desk #sheet, .desk .peek { height: min(88%, 720px); }
 .desk .wiz { width: min(94%, 860px); height: min(92%, 900px); max-height: none; }
 .desk .sheet:is(#shopSheet) { width: min(94%, 860px); }
 @keyframes deskIn { from { opacity: 0; transform: translate(-50%, calc(-50% + 14px)); } }
@@ -123,3 +123,4 @@ body.desk:not(.on-menu) { padding-left: var(--side); padding-right: 0; }
 .desk .menu-page .menu-version { grid-row: 7; }
 
 @media (prefers-reduced-motion: reduce) { .desk .sheet { animation: none; } }
+.desk #worldMap { height: 480px; }

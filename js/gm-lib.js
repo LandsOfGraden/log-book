@@ -1,11 +1,11 @@
 /* The GM's saved work: the compendium here, shops in js/gm-shops.js and plans in js/gm-plans.js.
    It is kept in LIB, saved on this device apart from the fight (GM), and never sent to players except an open shop's stock. */
 
-var LIB_KEY = 'weaponRoller.world', LIB_APP = 'graden-gm', LIB_FORMAT = 1, SCENES_ON = 12;
+var LIB_KEY = 'weaponRoller.world', LIB_APP = 'graden-gm', LIB_FORMAT = 3, SCENES_ON = 12;
 var ITEM_CATS = [['weapon', 'Weapons'], ['implement', 'Implements'], ['instrument', 'Instruments'], ['armour', 'Armour'], ['shield', 'Shields'], ['ammo', 'Ammo'], ['tool', 'Tools'], ['regional', 'Regional items'], ['pack', 'Packs']];
-var LIB_MAX = { foes: 300, scenes: 300, shops: 60, world: 500, tales: 200 };
-/* foes: enemies and NPCs. scenes: narrative encounters. tales: adventures, and one-offs when one is true. */
-var LIB = { foes: [], scenes: [], shops: [], world: [], tales: [] };
+var LIB_MAX = { foes: 300, scenes: 300, shops: 60, world: 500, tales: 200, hexes: 8000, maps: 100 };
+/* foes: enemies and NPCs. scenes: narrative encounters. tales: adventures, and one-offs when one is true. maps, hexes and map: js/gm-maps.js and js/gm-map.js. */
+var LIB = { foes: [], scenes: [], shops: [], world: [], tales: [], hexes: [], maps: [], map: null };
 var libOpen = {}; /* the uids of the cards that are open */
 var libTimer = 0;
 
@@ -20,15 +20,19 @@ function normCreature(d) {
   return x;
 }
 function normScene(d) {
-  return { uid: libUid(d), name: gmText(d.name, 60), read: gmText(d.read, 1500), notes: gmText(d.notes, 4000),
-           foes: normList(d.foes, 20, function (f) { return { id: gmText(f.id, 40), n: gmInt(f.n, 1, 20, 1) }; }) };
+  return { uid: libUid(d), name: gmText(d.name, 60), read: gmText(d.read, 1500), notes: gmText(d.notes, 4000), foes: normFoes(d.foes),
+           fight: d.fight === true, level: ENEMY_BASE[d.level] ? Number(d.level) : 1, players: gmInt(d.players, 1, 8, 4),
+           ground: gmText(d.ground, 1000), tactics: gmText(d.tactics, 1000), ending: gmText(d.ending, 1000), reward: gmText(d.reward, 500) };
 }
+/* Who is in an encounter. late: they are reinforcements, held back until the GM brings them in. */
+function normFoes(list) { return normList(list, 20, function (f) { return { id: gmText(f.id, 40), n: gmInt(f.n, 1, 20, 1), late: f.late === true }; }); }
 /* An encounter running now. from: the one in the compendium it came from. */
-function normRunning(d) { return { uid: libUid(d), from: gmText(d.from, 40), name: gmText(d.name, 60), read: gmText(d.read, 1500), notes: gmText(d.notes, 4000), shown: d.shown === true }; }
+function normRunning(d) { return { uid: libUid(d), from: gmText(d.from, 40), name: gmText(d.name, 60), read: gmText(d.read, 1500), notes: gmText(d.notes, 9000), shown: d.shown === true, late: normFoes(d.late) }; }
 function normLib(d) {
   d = d && typeof d === 'object' ? d : {};
-  return { foes: normList(d.foes, LIB_MAX.foes, normCreature), scenes: normList(d.scenes, LIB_MAX.scenes, normScene), shops: normList(d.shops, LIB_MAX.shops, normShop),
-           world: normList(d.world, LIB_MAX.world, normPlace), tales: normList(d.tales, LIB_MAX.tales, normTale) };
+  return mapsCheck({ foes: normList(d.foes, LIB_MAX.foes, normCreature), scenes: normList(d.scenes, LIB_MAX.scenes, normScene), shops: normList(d.shops, LIB_MAX.shops, normShop),
+           world: normList(d.world, LIB_MAX.world, normPlace), tales: normList(d.tales, LIB_MAX.tales, normTale),
+           hexes: normList(d.hexes, LIB_MAX.hexes, normHex).filter(hexUsed), maps: normList(d.maps, LIB_MAX.maps, normOneMap), map: normMap(d.map) }, d.map);
 }
 function loadLib() {
   var d = null;
@@ -181,14 +185,22 @@ function sceneCard(x) {
     var left = LIB.foes.filter(function (c) { return !x.foes.some(function (f) { return f.id === c.uid; }); });
     if (left.length && x.foes.length < 20) body.appendChild(libSelect('Add creatures', [['', 'Choose from your compendium']].concat(left.map(function (c) { return [c.uid, c.name || 'Unnamed']; })), '', function (v) { x.foes.push({ id: v, n: 1 }); libSave(); redraw(); }));
     else if (!LIB.foes.length) body.appendChild(el('p', 'hint', 'Save enemies or NPCs to your compendium to put them in this encounter.'));
-    body.appendChild(libRow(gmSureBtn('Delete', 'Delete ' + x.name, function () { libRemove('scenes', x.uid); })));
+    body.appendChild(libRow(x.foes.length ? gmBtn('Make it a combat', 'btn ghost', function () { x.fight = true; libSave(); renderLib(); openCombat(x.uid); }) : null, gmSureBtn('Delete', 'Delete ' + x.name, function () { libRemove('scenes', x.uid); })));
   });
 }
-/* Puts an encounter on the Roller page, with its creatures added to the fight. Players see nothing until the GM shows it. */
+/* Adds an encounter's creatures to the fight, and says so if they do not all fit. */
+function sceneFoes(list) {
+  var missed = 0;
+  list.forEach(function (f) { var c = libFind('foes', f.id); if (c) missed += f.n - gmAddFoes(Object.assign({}, c, { name: c.name || 'Unnamed' }), f.n); });
+  if (missed) showNote('gmTurnMsg', 'The fight is full at ' + GM_LIMIT + ', so ' + missed + ' could not be added.');
+}
+/* Puts an encounter on the Roller page, with its creatures added to the fight and any reinforcements waiting. Players see nothing until the GM shows it. */
 function startScene(x) {
+  closePeek();
   if (GM.scenes.length >= SCENES_ON) GM.scenes.pop();
-  GM.scenes.unshift(normRunning({ uid: newUid(), from: x.uid, name: x.name || 'Untitled encounter', read: x.read, notes: x.notes }));
-  x.foes.forEach(function (f) { var c = libFind('foes', f.id); if (c) gmAddFoes(Object.assign({}, c, { name: c.name || 'Unnamed' }), f.n); });
+  GM.scenes.unshift(normRunning({ uid: newUid(), from: x.uid, name: sceneName(x), read: x.read, notes: sceneNotes(x), late: x.foes.filter(function (f) { return f.late && libFind('foes', f.id); }) }));
+  showNote('gmTurnMsg', '');
+  sceneFoes(x.foes.filter(function (f) { return !f.late; }));
   gmChanged();
   goTo('gm-roller');
   $('gmScenes').scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
@@ -201,6 +213,7 @@ function renderScenes() {
     li.appendChild(el('span', 'i-name', s.name));
     if (s.read) li.appendChild(el('p', 'scene-text', s.read));
     if (s.notes) { li.appendChild(el('div', 'res-label', 'Your notes')); li.appendChild(el('p', 'scene-text quiet', s.notes)); }
+    if (s.late.length) li.appendChild(libRow(gmBtn('Bring in reinforcements: ' + combatFoes({ foes: s.late.map(function (f) { return { id: f.id, n: f.n }; }) }), 'btn ghost', function () { sceneFoes(s.late); s.late = []; gmChanged(); })));
     li.appendChild(libRow(SES.role === 'gm' ? gmBtn(s.shown ? 'Hide from players' : 'Show players', s.shown ? 'btn ghost' : 'btn', function () {
       var on = !s.shown;
       GM.scenes.forEach(function (o) { o.shown = false; });
@@ -215,9 +228,10 @@ function renderScenes() {
 /* ---- drawing ---- */
 function renderLib() {
   renderFoes();
-  libList('libScenes', 'libSceneCount', LIB.scenes, sceneCard);
+  libList('libScenes', 'libSceneCount', LIB.scenes.filter(function (s) { return !s.fight; }), sceneCard);
   renderShops();
   renderPlans();
+  peekCheck();
 }
 /* Called when a GM page is opened. */
 function renderGmPages() { renderGM(); renderLib(); }
@@ -250,12 +264,15 @@ function libRead(text) {
   if (!d || d.app !== LIB_APP || !d.library) return 'That is not a GM backup file.';
   if (!(d.format <= LIB_FORMAT)) return 'That was made by a newer version of the app. Update this one first.';
   var got = normLib(d.library);
-  Object.keys(LIB).forEach(function (kind) {
+  if (!LIB.world.length) LIB.map = got.map; else if (!d.library.maps) got.maps = []; /* from before there were several, so keep how the first map is set up here */
+  Object.keys(LIB_MAX).forEach(function (kind) {
     got[kind].forEach(function (x) {
       var i = LIB[kind].findIndex(function (y) { return y.uid === x.uid; });
       if (i >= 0) { LIB[kind][i] = x; same++; } else if (LIB[kind].length < LIB_MAX[kind]) { LIB[kind].push(x); fresh++; }
     });
   });
+  mapsCheck(LIB);
+  mapNow = null;
   libSave();
   renderLib();
   return 'Loaded: ' + fresh + ' added and ' + same + ' replaced.';

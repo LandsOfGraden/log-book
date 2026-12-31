@@ -1095,3 +1095,168 @@ body.in-fight { --tb: 68px; }
 .book-nav .next { margin-left: auto; }
 .starter-left { margin: 0 0 8px; font-weight: 800; color: var(--gold-text); }
 .starter .hint { margin-top: 10px; }
+
+/* ---------- the GM's planner ---------- */
+.plan-body { display: flex; flex-direction: column; gap: 10px; }
+.plan-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.plan-two > * { min-width: 0; }
+.plan-fold { border: 2px solid var(--line); border-radius: calc(12px * var(--round)); }
+.plan-fold > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px; font-weight: 800; cursor: pointer; list-style: none; }
+.plan-fold > summary::-webkit-details-marker { display: none; }
+.plan-fold > summary::after { content: '\25BE'; color: var(--muted); }
+.plan-fold[open] > summary::after { content: '\25B4'; }
+.plan-fold > summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.plan-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.plan-fold .count { font-size: 13px; }
+.plan-in { display: flex; flex-direction: column; gap: 10px; padding: 2px 10px 12px; }
+.plan-in:empty { display: none; }
+.plan-in .step-row { min-width: 0; }
+.plan-line { display: flex; align-items: flex-end; gap: 8px; }
+.plan-line .field { flex: 1; min-width: 0; }
+.plan-line .btn { margin-bottom: 4px; }
+.plan-chips { margin: 4px 0 0; }
+.clue { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.plan-check { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
+.plan-check li { padding-left: 22px; text-indent: -22px; }
+.plan-check b { display: inline-block; width: 22px; text-indent: 0; }
+.plan-check .ok { color: var(--muted); }
+.plan-check .ok b { color: var(--a); }
+.clock { padding: 8px 0; }
+.clock-top, .play-line { display: flex; align-items: center; gap: 8px; }
+.clock-words { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.clock-words .hint { margin: 0; }
+.clock-pips { display: flex; gap: 4px; margin-top: 6px; }
+.clock-pips span { flex: 1; height: 14px; border: 2px solid var(--line); border-radius: calc(4px * var(--round)); }
+.clock-pips .on { background: var(--gold); border-color: var(--gold); }
+.clock.full .clock-pips .on { background: var(--c); border-color: var(--c); }
+.clock-end { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.clock.full .clock-end { color: var(--fg); font-weight: 800; }
+.play + .play { margin-top: 10px; }
+.play { display: flex; flex-direction: column; gap: 8px; }
+.play h3 { margin: 0; font-size: 18px; }
+.play .gm-row, .play .hint { margin: 0; }
+.play .res-label { margin-top: 8px; }
+.play-line { min-height: 44px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.play-line .btn { flex: 0 0 auto; padding-inline: 14px; }
+.play .field select { width: 100%; }
+/* The pop-up for places, people, factions and combats. */
+.peek { height: 88%; }
+.peek-nav { display: flex; align-items: center; gap: 8px; padding: 12px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
+.peek-nav .btn { width: auto; margin-left: auto; padding-inline: 16px; }
+.peek-up { min-width: 0; min-height: 44px; padding: 0 8px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; font-weight: 800; color: var(--gold); background: none; border: 0; cursor: pointer; }
+.peek-up:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.peek-nav > :not(.peek-up) { flex: 0 0 auto; }
+.peek .sheet-head h2 { font-size: 22px; overflow-wrap: anywhere; }
+.peek .sheet-head .hint { margin: 2px 0 0; }
+.peek .sheet-body { flex: 1; gap: 16px; }
+.peek .sheet-body > * { flex-shrink: 0; }
+.peek .scene-text { margin: 4px 0 0; }
+.peek-links { display: flex; flex-direction: column; gap: 8px; }
+.world-kind { list-style: none; margin-top: 8px; }
+.peek-row .i-head::after { content: '\203A'; }
+/* Being played: a ticked scene or clue stays in the list, dimmed. */
+.play-line.ticked .clock-words { opacity: .6; }
+.play-line.ticked .clock-words > span:first-child { text-decoration: line-through; }
+/* The flowchart of an adventure's scenes. */
+.flow { overflow-x: auto; padding: 4px 0; }
+.flow-chart { position: relative; }
+.flow-chart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.flow-chart line { stroke: var(--muted); stroke-width: 2; }
+.flow-chart marker path { fill: var(--muted); }
+.flow-box { position: absolute; transform: translateX(-50%); height: 62px; max-width: 230px; padding: 4px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; font: inherit; line-height: 1.2; text-align: center; color: var(--fg); background: var(--bg); border: 2px solid var(--tone); border-radius: calc(10px * var(--round)); cursor: pointer; }
+.flow-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 13px; font-weight: 800; overflow-wrap: anywhere; }
+.flow-kind { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }
+.flow-box.end { border-style: double; border-width: 5px; padding-inline: 5px; }
+.flow-box.done { color: var(--muted); border-color: var(--line); }
+.flow-box.next { border-color: var(--gold); border-style: dashed; }
+.flow-box.now { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold); }
+.flow-box:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+.flow-tag { position: absolute; transform: translate(-50%, -50%); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; width: max-content; padding: 0 4px; font-size: 12px; line-height: 1.2; text-align: center; color: var(--muted); background: var(--surface); }
+.flow-all { display: flex; flex-direction: column; gap: 12px; }
+.flow-now { display: flex; flex-direction: column; gap: 4px; padding: 10px; border: 2px solid var(--gold); border-radius: calc(12px * var(--round)); }
+.flow-now:focus { outline: none; }
+.flow-now .res-label, .flow-now p { margin: 0; }
+/* The hexagon map, for the GM and for players. */
+.hex-map { height: min(60vh, 400px); overflow: auto; touch-action: pan-x pan-y; overscroll-behavior: contain; border: 2px solid var(--line); border-radius: calc(14px * var(--round)); background: var(--bg); }
+.hex-map svg { display: block; will-change: transform; user-select: none; -webkit-user-select: none; }
+.hex-map.painting { touch-action: none; cursor: crosshair; }
+.hx polygon { fill: var(--surface); stroke: var(--line); stroke-width: 1; }
+.hx { cursor: pointer; outline: none; }
+.hx-name { font-family: var(--font-body); font-weight: 700; opacity: .9; pointer-events: none; }
+.hx-art { pointer-events: none; }
+.hx-dot { fill: var(--gold); stroke: #14212B; stroke-width: 1.5; }
+.hx-dot.fight { fill: var(--c); }
+.hx-roads { pointer-events: none; }
+.hx-way { fill: var(--gold); fill-opacity: .22; stroke: var(--gold); stroke-width: 2; }
+.hx-road { fill: none; stroke: #FFF6DC; stroke-width: 3.5; stroke-dasharray: 1 8; stroke-linecap: round; }
+.hx-road.edge { stroke: #14212B; stroke-width: 6.5; }
+.hx-pick { fill: none; stroke: var(--fg); stroke-width: 4; }
+.hx-spot { cursor: grab; touch-action: none; outline: none; }
+#viewMap .hx-spot { cursor: pointer; touch-action: auto; }
+.hx-spot polygon { fill: var(--surface); stroke: var(--tone, var(--gold)); stroke-width: 4; }
+.hx-spot.hub polygon { stroke-width: 6; }
+.hx-spot.secret polygon { stroke-dasharray: 6 4; }
+.hx-spot.moving { cursor: grabbing; opacity: .85; }
+.hx-pin { fill: #14212B; stroke: #FFFFFF; stroke-width: 1.6; }
+.hx-spot text { font: 800 13px var(--font-body); fill: var(--fg); stroke: var(--bg); stroke-width: 4px; paint-order: stroke; stroke-linejoin: round; }
+.hx-party { cursor: grab; touch-action: none; outline: none; }
+.hx-party path { fill: var(--c); stroke: #14212B; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.hx-hold { fill: transparent; }
+.hx-party.moving { cursor: grabbing; }
+.hx-party:focus-visible .hx-hold { stroke: var(--fg); stroke-width: 3; }
+#viewMap .hx-party, .painting .hx-party { pointer-events: none; }
+.hx-lock { fill: #FFFFFF; stroke: #14212B; stroke-width: 1.6; }
+.hx-spot.locked { cursor: pointer; touch-action: auto; }
+.hx:focus-visible polygon, .hx-spot:focus-visible polygon { stroke: var(--fg); stroke-width: 5; }
+.map-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0; font-weight: 700; }
+.map-bar p { margin: 0; }
+.map-bar label { flex: 0 0 auto; }
+.map-bar select { flex: 0 1 auto; width: auto; min-width: 0; min-height: 40px; margin-right: auto; padding: 0 8px; font: inherit; color: var(--fg); background: var(--surface); border: 2px solid var(--line); border-radius: calc(8px * var(--round)); }
+.map-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 10px; }
+.crumb { padding: 6px 0; border: 0; background: none; color: var(--gold-text); font: inherit; font-weight: 700; text-align: left; overflow-wrap: anywhere; }
+button.crumb { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+b.crumb { color: var(--fg); }
+.crumb.all { margin-left: auto; }
+.crumb-gap { opacity: .6; }
+.paint-head { align-self: center; flex: 0 0 auto; font-weight: 700; font-size: 14px; }
+.map-paint .paint-head { flex-basis: 100%; }
+.map-full .map-paint .paint-head { flex-basis: auto; padding-left: 8px; }
+.map-tree { display: flex; flex-direction: column; gap: 8px; }
+.map-tree .play-line { margin-left: calc(var(--deep, 0) * 16px); }
+.map-tree .inner { padding-left: 10px; border-left: 3px solid var(--line); }
+.map-zoom { display: flex; flex: 0 0 auto; gap: 8px; }
+.map-paint { margin: 0; }
+.chip.biome::before { content: ''; display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; background: var(--land); border: 1px solid #14212B; border-radius: calc(4px * var(--round)); }
+.map-bar .adj-amt { width: 64px; margin: 0 4px; }
+/* The mobile layout: a small picture on the page, and the map itself filling the screen. */
+#mapPanel:not(.small) #mapOpen, .map-full #mapOpen { display: none; }
+#mapPanel.small :is(#mapHint, .map-bar, .plan-fold) { display: none; }
+#mapPanel.small .hex-map { height: 220px; overflow: hidden; }
+#mapPanel.small .map-box { cursor: pointer; }
+#mapPanel.small #mapOpen { margin: 12px 0; }
+.map-full, body:not(.desk) .map-view { inset: 0; width: auto; height: auto; max-height: none; transform: none; border-radius: 0; animation: none; padding-top: env(safe-area-inset-top, 0px); background: var(--bg); }
+.map-full { z-index: 18; }
+.map-full-body, .map-full .map-in { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.map-full .map-in { padding: 0 max(12px, env(safe-area-inset-right, 0px)) 12px max(12px, env(safe-area-inset-left, 0px)); }
+.map-full .hint { margin: 0 0 8px; font-size: 14px; }
+.map-full #mapShare .hint { display: none; }
+.map-full #mapShare:not(:empty) .btn { margin-top: 10px; }
+.map-full .map-box { flex: 1; min-height: 0; }
+.map-full .hex-map { height: 100%; box-sizing: border-box; }
+.map-full .map-paint { flex-wrap: nowrap; overflow-x: auto; padding: 4px; }
+.map-full .map-paint .chip { flex: 0 0 auto; }
+body:not(.desk) .map-view .sheet-body { gap: 0; padding-bottom: 12px; }
+body:not(.desk) .map-view .hex-map { flex: 1 1 0; min-height: 160px; height: auto; }
+body:not(.desk) .map-view .plan-in { max-height: 30vh; overflow: auto; }
+/* A phone on its side: the controls go beside the map. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .map-full .sheet-head, body:not(.desk) .map-view .sheet-head { padding-block: 6px; }
+  .map-full .map-in { display: grid; grid-template: auto auto auto 1fr / minmax(0, 1fr) 230px; column-gap: 12px; overflow: hidden; }
+  .map-full .map-in > * { grid-column: 2; }
+  .map-full #mapHint { display: none; }
+  .map-full .map-box { grid-column: 1; grid-row: 1 / 5; }
+  .map-full .map-trail { margin-bottom: 4px; font-size: 14px; }
+  .map-full .map-bar { flex-wrap: wrap; margin-top: 0; font-size: 14px; }
+  .map-full .map-bar .adj-amt { width: 44px; }
+  .map-full .plan-fold { min-height: 0; overflow: auto; }
+}

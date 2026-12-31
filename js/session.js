@@ -9,7 +9,7 @@ var SES = { code: '', role: '', cid: '', turnKey: '', okKey: '', myTurn: false, 
   /* js/hits.js: attacks on this player, the ids of those already shown, their answers, and damage they dealt. */
   foes: [], seen: [], ans: [], hits: [],
   /* js/orders.js: purchases to tell the GM about, and the scene and shop already shown. */
-  buys: [], sceneId: '', shopAt: '',
+  buys: [], sceneId: '', shopAt: '', mapAt: '',
   /* js/aim.js: this player's last roll to hit. */
   shot: null };
 var sesNet = null, sesOffs = [], sesRun = 0, sesSent = '', sesTimer = 0;
@@ -102,7 +102,7 @@ function sesError(e) {
 function sesSave() {
   if (sesAway) return;
   try {
-    if (SES.role) localStorage.setItem(SES_KEY, JSON.stringify({ code: SES.code, role: SES.role, cid: SES.cid, turnKey: SES.turnKey, okKey: SES.okKey, myTurn: SES.myTurn, foes: SES.foes, seen: SES.seen, ans: SES.ans, hits: SES.hits, buys: SES.buys, sceneId: SES.sceneId, shopAt: SES.shopAt }));
+    if (SES.role) localStorage.setItem(SES_KEY, JSON.stringify({ code: SES.code, role: SES.role, cid: SES.cid, turnKey: SES.turnKey, okKey: SES.okKey, myTurn: SES.myTurn, foes: SES.foes, seen: SES.seen, ans: SES.ans, hits: SES.hits, buys: SES.buys, sceneId: SES.sceneId, shopAt: SES.shopAt, mapAt: SES.mapAt }));
     else localStorage.removeItem(SES_KEY);
   } catch (e) {}
 }
@@ -146,9 +146,12 @@ function sesFollowConnection(onBack) {
 function newCode() { return CODE_WORDS[rand(CODE_WORDS.length) - 1] + '-' + String(999 + rand(9000)); }
 /* Players only see the fight once it starts, and never the enemies' numbers. */
 function fightText() {
-  return JSON.stringify({ active: GM.active, id: GM.begun, round: GM.round, now: GM.now, morale: GM.morale, spent: GM.spent,
+  var out = { active: GM.active, id: GM.begun, round: GM.round, now: GM.now, morale: GM.morale, spent: GM.spent,
     list: GM.active ? GM.list.map(function (f) { return { uid: f.uid, name: f.name, side: f.side, down: gmDown(f), pid: f.pid || '' }; }) : [], attacks: GM.active ? gmAttacksOut() : [], shots: gmShotsOut(),
-    orders: gmOrdersOut(), got: gmGotOut(), scene: gmSceneOut(), shop: shopOut() });
+    orders: gmOrdersOut(), got: gmGotOut(), scene: gmSceneOut(), shop: shopOut() }, text = JSON.stringify(out), map = mapOut();
+  /* The service refuses 20000 characters, so the map is left out before the fight is. */
+  if (map) { out.map = map; map = JSON.stringify(out); if (map.length < 19500) return map; }
+  return text;
 }
 /* The hits and purchases recorded here that players' devices are still sending. */
 function gmGotOut() {
@@ -247,6 +250,7 @@ function sesEnd() {
   sesReset();
   GM.orders = [];
   GM.shop = null;
+  GM.mapOn = GM.mapUid = '';
   GM.scenes.forEach(function (s) { s.shown = false; });
   renderSession();
   gmChanged();
@@ -344,7 +348,7 @@ function normFight(text) {
     }), attacks: (Array.isArray(d.attacks) ? d.attacks : []).slice(0, GM_LIMIT).map(normAttack).filter(Boolean),
     shots: (Array.isArray(d.shots) ? d.shots : []).slice(0, GM_LIMIT).filter(Array.isArray).map(function (s) { return [gmText(s[0], 30), gmText(s[1], AIM_MAX).replace(/[^hmx]/g, 'm')]; }),
     orders: normList(d.orders, 200, normOrder), got: (Array.isArray(d.got) ? d.got : []).slice(0, 40).map(function (i) { return gmText(i, 30); }),
-    scene: d.scene && typeof d.scene === 'object' ? { uid: gmText(d.scene.uid, 40), name: gmText(d.scene.name, 60), read: gmText(d.scene.read, 1500) } : null, shop: normVisit(d.shop) };
+    scene: d.scene && typeof d.scene === 'object' ? { uid: gmText(d.scene.uid, 40), name: gmText(d.scene.name, 60), read: gmText(d.scene.read, 1500) } : null, shop: normVisit(d.shop), map: normMapView(d.map) };
 }
 /* A shop as a player receives it: rows are [item id, price in Shards, how many are left]. */
 function normVisit(d) {
@@ -516,6 +520,7 @@ function sesGoBack(d) {
     SES.hits = normTriples(d.hits).slice(-SES_KEEP);
     SES.buys = normTriples(d.buys).slice(-BUYS_MAX);
     SES.sceneId = gmText(d.sceneId, 40);
+    SES.mapAt = gmText(d.mapAt, 40);
     SES.shopAt = gmText(d.shopAt, 40);
     sesJoin(SES.code, SES.cid);
   } else if (d.role === 'gm') {

@@ -6,6 +6,8 @@ var GM = { list: [], active: false, begun: 0, round: 0, now: '', morale: 0, spen
   got: [], /* the ids of hits from players already taken off an enemy, so none counts twice */
   shots: [], /* attacks players rolled, newest first, and whether they hit (js/aim.js) */
   tray: '', ready: false, /* js/gm-tray.js */
+  mapOn: '', /* the map is shown to players: an id for this showing (js/map-view.js) */
+  mapUid: '', /* which map that is */
   scenes: [], /* narrative encounters running now: { uid, name, read, notes, shown } (js/gm-lib.js) */
   orders: [], /* what the GM has done to players that their devices have not confirmed yet (js/gm-party.js) */
   shop: null }; /* the open shop: { id, to, at } (js/gm-shops.js) */
@@ -58,6 +60,8 @@ function loadGM() {
   GM.ready = d.ready === true;
   GM.scenes = normList(d.scenes, SCENES_ON, normRunning);
   GM.orders = normList(d.orders, 200, normOrder);
+  GM.mapOn = gmText(d.mapOn, 40);
+  GM.mapUid = gmText(d.mapUid, 40) || (GM.mapOn ? 'main' : '');
   GM.shop = d.shop && typeof d.shop === 'object' ? { id: gmText(d.shop.id, 40), to: gmText(d.shop.to, 80), at: gmText(d.shop.at, 40) } : null;
   GM.log = (Array.isArray(d.log) ? d.log : []).filter(function (x) { return x && typeof x === 'object'; }).slice(0, GM_LOG).map(function (x) {
     return { name: gmText(x.name, 60), text: gmText(x.text, 200), total: gmText(x.total, 12), tone: ['a', 'b', 'c'].indexOf(x.tone) >= 0 ? x.tone : 'b' };

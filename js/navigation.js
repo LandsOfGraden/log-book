@@ -69,6 +69,7 @@ function route() {
   });
   renderTurnBar();
   window.scrollTo(0, 0);
+  mapRoute();
   updateMinis();
   /* Energy, stats or Spirit may have changed on another page. */
   if (casting) renderCast();
@@ -99,7 +100,7 @@ var slideTo;
   function blocked(t) {
     if (deskOn || document.body.classList.contains('on-menu')) return true;
     if (sheetOpen()) return true;
-    return !!(t && t.closest && t.closest('input, textarea, select, [role="slider"], .sheet, .pop'));
+    return !!(t && t.closest && t.closest('input, textarea, select, [role="slider"], .sheet, .pop, .hex-map, .flow.wide'));
   }
   function move(p, x) { p.style.transform = 'translateX(' + x + 'px)'; }
   function dropPeek() {
