@@ -13,6 +13,48 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.71.0', title: 'Curses', notes: [
+    'New condition: Cursed. It has the effect of another condition, such as Cursed: Bleeding (1), and never ends by itself.',
+    'Pass a Medicine check once a day to hold a curse, or it gets a level worse at your next full rest. Only removing the curse ends it.',
+    'Severity now comes from what causes a condition. GMs choose what an enemy\u2019s hit gives when they make it, and damaged players get it by themselves during a session.',
+    'Poison coated ammo gives Poisoned (1). In a session, the GM is asked whether the target made its save.',
+    'A full rest no longer ends a disease, which has to be cured. Aethereal Wave can cure your own poison or disease.' ] },
+  { version: '0.70.0', title: 'Worse conditions', notes: [
+    'Conditions now have a severity. Bleeding (2) deals 2d4 damage each turn, Bleeding (3) deals 3d4, and so on up to 5.',
+    'Poisoned, Diseased, Burning and Frightened go up to 5, Blinded, Stunned and Held to 3, and Slowed to 2. Prone and Silenced have no levels.',
+    'Pick the severity when adding a condition. Choosing one that is already there changes it.' ] },
+  { version: '0.69.0', title: 'Play without a connection', notes: [
+    'Once you have opened the app online, it opens without a connection too, with your characters and dice. Live sessions still need one.',
+    'Online, you always get the newest version as before.'
+  ] },
+  { version: '0.68.0', title: 'Favorites and a simpler Roller', notes: [
+    'Keep up to 8 attacks, spells and skills at the top of the Roller. Tap Choose under Favorites to pick them.',
+    'Performance is folded away until you tap it, and the roll log shows your last 4 rolls with the rest a tap away.',
+    'Attacks and techniques fade once you have no Action Points left this turn.'
+  ] },
+  { version: '0.67.0', title: 'Session journal', notes: [
+    'Each character has a Journal on the Character page, with an entry for each session. It is included when you export them.',
+    'GMs have one on the Main page, with a part to read out or show to players, and private notes.',
+    'Players can add the words of a handout to their journal to keep them.'
+  ] },
+  { version: '0.66.0', title: 'Handouts', notes: [
+    'GMs can write letters and clues in their Compendium, add a picture, and show them to everyone in a session.',
+    'A handout opens on each player\u2019s screen, and they can read it again from the Roller until they leave the session.'
+  ] },
+  { version: '0.65.0', title: 'See your party', notes: [
+    'During a session, players see the rest of the party on the Roller: Health, wounds and conditions, kept up to date as they change.',
+    'It shows outside fights too. Energy, AT and DT are still only for that player and the GM.'
+  ] },
+  { version: '0.64.0', title: 'Tap a word', notes: [
+    'Game words such as AT, Energy, Fatigue and Crescendo have a dotted line under them. Tap one for a short explanation without leaving the page.',
+    'It works in labels, features, wounds, class levels and the rules guide.'
+  ] },
+  { version: '0.63.0', title: 'Conditions', notes: [
+    'Poisoned, Prone, Stunned and eight more. Each one changes your rolls, AT, Movement or points by itself, and counts down as your turns end.',
+    'Add one under Condition on your Character page. Badges on the Roller show what you have, and tapping one removes it.',
+    'GMs can add conditions to enemies, NPCs and players. Everyone sees them in the turn order and the banner at the top.',
+    'Bleeding and burning deal their damage at the start of a turn. A rest ends everything except a disease.'
+  ] },
   { version: '0.62.0', title: 'Build it, then run it', notes: [
     'The GM Plans page now has two sides. Build is for writing your world and adventures. Run is for playing them.',
     'Run shows one adventure at a time, in four parts: Now, Place, Clues and Scenes. It starts with your hook and the first scene.',

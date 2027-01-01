@@ -213,15 +213,16 @@ function updateResources() {
   var lb = C.levelBonus || {}, lh = lb.health || 0, le = lb.energy || 0;
   put('health', now.health, 'Racial ' + (rc.health || 0) + plus('Might', statOf('might')) + plus('Agi', a) + (lh ? ' + Levels ' + lh : ''));
   put('energy', now.energy, 'Racial ' + (rc.energy || 0) + plus('Agi', a) + plus('Spirit', statOf('spirit')) + (le ? ' + Levels ' + le : ''));
-  put('awareness', num(now.awareness), 'Half Agi ' + num(halfStat('agility')) + plus('half Wis', halfStat('wisdom')) + (tired.all ? plus('Fatigue', -tired.all) : ''));
-  resRefs.awareness.val.classList.toggle('hurt', tired.all > 0);
-  var slowed = [hurt.move || hurt.half || hurt.moveMax < 999 ? 'wounds' : '', tired.move ? 'fatigue' : ''].filter(Boolean).join(' and ');
+  put('awareness', num(now.awareness), 'Half Agi ' + num(halfStat('agility')) + plus('half Wis', halfStat('wisdom')) + (tiredRoll() ? plus(tiredBy(), tiredRoll()) : ''));
+  resRefs.awareness.val.classList.toggle('hurt', tiredRoll() < 0);
+  var slowed = [hurt.move || hurt.half || hurt.moveMax < 999 ? 'wounds' : '', tired.move ? 'fatigue' : '', condMods(C.conds).slow || condMods(C.conds).stuck ? 'conditions' : ''].filter(Boolean).join(' and ');
   if (C.turn.stance) put('movement', 0, 'Fortified Stance');
   else put('movement', now.movement, '4' + plus('half Agi', halfStat('agility')) + (slowed ? ', slowed by ' + slowed : ''));
   resRefs.movement.val.classList.toggle('hurt', !!slowed);
   halfBtn.hidden = !C.turn.stance;
   renderWounds();
   renderFatigue();
+  renderConds();
   if (hasFeature('absolute-conduit')) renderFeatures();
 }
 
@@ -383,6 +384,7 @@ function renderChar() {
   nameIn.tabIndex = C.nameLocked ? -1 : 0;
   renderRaceLine();
   renderAbout();
+  renderJournal();
   renderLevel();
   var rb = $('rosterBtn'); if (rb) rb.textContent = (C.name || 'Unnamed') + ' \u25BE';
   renderSlots();

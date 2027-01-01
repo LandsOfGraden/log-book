@@ -14,6 +14,22 @@ function renderWounds() {
   C.wounds.forEach(function (w) { list.appendChild(woundCard(w)); });
 }
 
+/* A box for the Medicine score, yours or an ally's, and the buttons that roll it. A Healer's perk adds M1. go(score, withM1). */
+function medicineRow(box, acts, fn) {
+  var lab = el('label', null, 'Medicine score (yours or an ally\u2019s)'), inp = el('input');
+  inp.type = 'text'; inp.inputMode = 'numeric'; inp.maxLength = 3; inp.autocomplete = 'off';
+  inp.value = skillScore(SKILLS.find(function (s) { return s.id === 'medicine'; }));
+  lab.appendChild(inp);
+  box.appendChild(lab);
+  function add(text, m1) {
+    var b = el('button', 'btn', text); b.type = 'button';
+    b.addEventListener('click', function () { fn(parseInt(inp.value, 10) || 0, m1); });
+    acts.appendChild(b);
+  }
+  add('Roll Medicine', false);
+  if (C.lifestyle === 'healer') add('Roll with M1 (+1d' + M1_DIE + ')', true);
+}
+
 function woundCard(w) {
   var table = WOUNDS[w.tier - 1], x = woundInfo(w), box = el('div', 'wound');
   box.appendChild(el('span', 'tech-meta', table.name + ' \u00B7 ' + (table.dc ? 'Medicine ' + table.dc : 'Grievous')));
@@ -25,22 +41,8 @@ function woundCard(w) {
   if (x) box.appendChild(el('p', 'wound-text', x.text));
   if (x && x.options) box.appendChild(picker(x.optLabel, x.options, w.pick, function (v) { w.pick = v; woundsChanged(dropHeld()); }));
   var acts = el('div', 'feat-acts');
-  if (w.ready) {
-    var lab = el('label', null, 'Medicine score (yours or an ally\u2019s)'), inp = el('input');
-    inp.type = 'text'; inp.inputMode = 'numeric'; inp.maxLength = 3; inp.autocomplete = 'off';
-    inp.value = skillScore(SKILLS.find(function (s) { return s.id === 'medicine'; }));
-    lab.appendChild(inp);
-    box.appendChild(lab);
-    var go = el('button', 'btn', 'Roll Medicine'); go.type = 'button';
-    go.addEventListener('click', function () { treatWound(w, parseInt(inp.value, 10) || 0, false); });
-    acts.appendChild(go);
-    /* A Healer's perk adds M1 when they treat the wound themselves. */
-    if (C.lifestyle === 'healer') {
-      var m1 = el('button', 'btn', 'Roll with M1 (+1d' + M1_DIE + ')'); m1.type = 'button';
-      m1.addEventListener('click', function () { treatWound(w, parseInt(inp.value, 10) || 0, true); });
-      acts.appendChild(m1);
-    }
-  } else box.appendChild(el('p', 'wound-text', table.dc ? 'Can be treated during a rest.' : 'Cannot be treated during a rest. It needs major healing, ritual magic or specialized medical care.'));
+  if (w.ready) medicineRow(box, acts, function (score, m1) { treatWound(w, score, m1); });
+  else box.appendChild(el('p', 'wound-text', table.dc ? 'Can be treated during a rest.' : 'Cannot be treated during a rest. It needs major healing, ritual magic or specialized medical care.'));
   var rm = el('button', 'btn ghost', 'Remove'); rm.type = 'button';
   rm.setAttribute('aria-label', 'Remove ' + (x ? x.name : table.name));
   rm.addEventListener('click', function () { C.wounds.splice(C.wounds.indexOf(w), 1); woundsChanged(''); });

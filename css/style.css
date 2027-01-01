@@ -1273,3 +1273,61 @@ body:not(.desk) .map-view .plan-in { max-height: 30vh; overflow: auto; }
 .desk .run-back { display: none; }
 .run-mode :is(#mapPanel, .map-full) :is(.plan-fold, .map-bar > label, #mapUnit) { display: none; }
 body:not(.run-mode) .clock .step { display: none; }
+
+/* ---------- conditions ---------- */
+.conds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.cond { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; box-sizing: border-box; padding: 3px 10px; font: inherit; font-size: 13.5px; font-weight: 800; color: var(--fg); background: var(--surface); border: 2px solid var(--c); border-radius: calc(8px * var(--round)); }
+.cond.curse { border-style: double; border-width: 4px; }
+.gives { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.gives .hint { margin: 0; }
+.cond-hand { margin: 4px 0 0; }
+.save-row { align-items: center; margin-top: 8px; }
+.save-row .hint { flex: 1 1 140px; margin: 0; }
+button.cond { min-height: 40px; cursor: pointer; }
+button.cond:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.cond small { font-size: 12px; font-weight: 700; color: var(--muted); }
+.cond i { font-style: normal; color: var(--muted); }
+.cond.add { border-color: var(--line); border-style: dashed; color: var(--muted); }
+.cond-opt > span:first-child { display: flex; flex-direction: column; gap: 2px; }
+.cond-opt small { font-size: 13px; font-weight: 500; color: var(--muted); }
+.cond-opt .hint { flex: none; margin: 0; }
+.ses-order li { flex-wrap: wrap; }
+.ses-order .conds { flex-basis: 100%; margin: 2px 0 0 26px; }
+.ses-order li .cond { margin: 0; color: var(--fg); min-height: 26px; }
+
+/* ---------- words that explain themselves ---------- */
+.word { display: inline; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 0; padding: 2px 0; margin: 0; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.word:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.word-back { z-index: 29; }
+.word-pop { z-index: 30; }
+.word-pop p { font-size: 15.5px; color: var(--fg); }
+
+/* ---------- the rest of the party, on a player's Roller ---------- */
+#sesMatesBox { margin-top: 12px; }
+#sesMatesBox h3 { margin: 0 0 6px; }
+.mates { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.mate { padding: 9px 12px; background: var(--surface); border: 2px solid var(--line); border-radius: calc(10px * var(--round)); }
+.mate-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-bottom: 6px; }
+.mate-top b { overflow-wrap: anywhere; }
+.mate-top span { font-size: 13px; color: var(--muted); }
+.mate-top strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+.mate .party-bar { display: block; }
+
+/* ---------- handouts ---------- */
+.hand-now { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; padding: 8px 12px; border: 2px solid var(--gold); border-radius: calc(10px * var(--round)); font-weight: 700; }
+.hand-pic img { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: calc(8px * var(--round)); }
+.lib-card .hand-pic img { max-height: 260px; }
+#handText { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#journalList, #noteList { margin-top: 10px; }
+
+/* ---------- favorites ---------- */
+#favPanel h2 { margin: 0; }
+.favs { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-top: 8px; }
+.favs .btn { border-left: 5px solid var(--c); overflow-wrap: anywhere; }
+.favs .fav-t { border-left-color: var(--a); }
+.favs .fav-s { border-left-color: var(--b); }
+#favRows h3 { margin: 14px 0 6px; }
+#log:not(.all) > li:nth-child(n+5) { display: none; }
+#logMore { width: 100%; margin-top: 8px; }
+#page-roller.no-ap :is(.weapon, .tech) { opacity: .6; }

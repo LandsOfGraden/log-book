@@ -31,10 +31,12 @@ function updateDefence() {
   if (C.turn.evade) { at += EVADE; parts += plus('Evasive Step', EVADE); }
   if (C.turn.grace) { at += GRACE; parts += plus('Protective Grace', GRACE); }
   if (perfGuard()) { at += perfGuard(); parts += plus('Horn', perfGuard()); }
+  var cond = condMods(C.conds);
+  if (cond.at) { at -= cond.at; parts += plus('Conditions', -cond.at); }
   if (hurt.at) { at += hurt.at; parts += plus('Wounds', hurt.at); }
   defNow = { at: Math.max(0, at), dt: dodgeMods().dt };
   defRefs.at.textContent = defNow.at;
-  defRefs.at.classList.toggle('hurt', hurt.at < 0);
+  defRefs.at.classList.toggle('hurt', hurt.at < 0 || cond.at > 0);
   defRefs.atSub.textContent = 'Armour' + (parts ? ' ' + base + parts : '');
   defRefs.dt.textContent = num(defNow.dt);
   defRefs.dt.classList.toggle('hurt', hurt.dt < 0);
@@ -55,7 +57,7 @@ function renderDodge() {
   var m = dodgeMods(), fails = C.dodgeFails || 0, locked = fails >= 2;
   $('dodgeInfo').textContent = locked
     ? 'Dodge locked after 2 failed dodges in a row. Use AT against the next attack, or let a full round pass out of range of an enemy.'
-    : 'Rolls d20' + plus('DT', m.dt) + plus('half Agi', m.agi) + (m.tired ? plus('Fatigue', m.tired) : '') + '. Beat the attack roll to dodge. Failed dodges in a row: ' + fails + ' of 2.';
+    : 'Rolls d20' + plus('DT', m.dt) + plus('half Agi', m.agi) + (m.tired ? plus(tiredBy(), m.tired) : '') + '. Beat the attack roll to dodge. Failed dodges in a row: ' + fails + ' of 2.';
   $('dodgeRoll').disabled = locked || dodging || foeDodge === 'done';
   $('dodgeIncoming').disabled = locked || !!foeDodge;
   $('dodgeReset').hidden = fails === 0;
@@ -111,7 +113,7 @@ $('dodgeRoll').addEventListener('click', function () {
     C.dodgeFails = ok ? 0 : Math.min(2, (C.dodgeFails || 0) + 1);
     persist();
     updateDefence();
-    var mathText = r + plus('DT', m.dt) + plus('half Agi', m.agi) + (m.tired ? plus('Fatigue', m.tired) : '') + ' = ' + total + ' vs ' + incoming;
+    var mathText = r + plus('DT', m.dt) + plus('half Agi', m.agi) + (m.tired ? plus(tiredBy(), m.tired) : '') + ' = ' + total + ' vs ' + incoming;
     out.textContent = (ok ? 'Dodged! ' : 'Failed. ') + mathText;
     out.classList.add(ok ? 'ok' : 'bad');
     rollHistory.unshift({ name: 'Dodge \u00B7 ' + (ok ? 'Success' : 'Fail'), n: 1, s: 20, tone: 'var(--b)', vals: [r], matches: 0, mult: 1, total: total, bonus: 0, stat: null, text: mathText });

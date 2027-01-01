@@ -53,7 +53,7 @@ function combatChanged(x) {
   document.querySelectorAll('[data-fight="' + x.uid + '"]').forEach(function (n) { n.draw(); });
   document.querySelectorAll('option[value="' + x.uid + '"]').forEach(function (o) { o.textContent = sceneOption(x); });
 }
-function foeLine(c) { return 'AT ' + c.at + ' \u00B7 ' + c.max + ' Health \u00B7 d20' + plus('', c.hit) + ' \u00B7 ' + gmDice(c) + plus('', c.dmg) + (c.side === 'enemy' ? '' : c.side === 'ally' ? ' \u00B7 On the party\u2019s side' : ' \u00B7 Neutral'); }
+function foeLine(c) { return 'AT ' + c.at + ' \u00B7 ' + c.max + ' Health \u00B7 d20' + plus('', c.hit) + ' \u00B7 ' + gmDice(c) + plus('', c.dmg) + (c.gives ? ' \u00B7 gives ' + givesText(c.gives) : '') + (c.side === 'enemy' ? '' : c.side === 'ally' ? ' \u00B7 On the party\u2019s side' : ' \u00B7 Neutral'); }
 function combatFoeRow(x, f, redraw, changed) {
   var c = libFind('foes', f.id), box = el('div', 'step-row'), row = el('div', 'gm-row lib-line'), n = gmNumber(f.n, 'How many');
   row.appendChild(el('span', 'i-name', c ? c.name || 'Unnamed' : 'Deleted from the compendium'));

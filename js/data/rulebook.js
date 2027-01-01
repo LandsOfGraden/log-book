@@ -106,7 +106,7 @@ function rulebook() {
       ] ],
       ['Ammo and poison', [
         'Each ranged shot uses one ammo of the weapon\u2019s class. Ammo comes in bundles of ' + AMMO_BUNDLE + '.',
-        'Poison coated ammo adds a poison die, starting at d4. It grows one size for each die in your largest matching group: d4, d6, d8, d10, d12, then d20.'
+        'Poison coated ammo adds a poison die, starting at d4. It grows one size for each die in your largest matching group: d4, d6, d8, d10, d12, then d20. The target also makes a Might save 12, or is Poisoned (1) for 1 turn.'
       ] ],
       ['Techniques', [
         'Techniques are special attacks from your class. They cost Energy as well as 1 AP, and follow the same steps as any attack.',
@@ -185,6 +185,31 @@ function rulebook() {
           ['Full rest', '8 hours', 'Restores all Health and Energy, and brings back everything']
         ] },
         'Neither heals Wounds by itself. During a rest, you can try to treat each 1st or 2nd Wound once: roll 1d20 + Medicine. An ally can do it for you.'
+      ] ]
+    ] },
+    { id: 'conditions', title: 'Conditions', sections: [
+      ['How conditions work', [
+        'A condition is something wrong with you for a while. It changes your rolls and numbers until it ends.',
+        'Most have a severity, shown as a number: Bleeding (2) is worse than Bleeding. Severity changes what it does, not how long it lasts. If you get a condition you already have, they do not add up: the more severe one counts.',
+        'The severity belongs to whatever causes the condition: the enemy, item, technique or spell.',
+        { list: [
+          'A condition that lasts a number of turns loses one at the end of each of your turns.',
+          'Damage from a condition is taken at the start of your turn.',
+          'A rest ends them all, except diseases and curses. No rest ends those: a disease has to be cured, and a curse removed.'
+        ] }
+      ] ],
+      ['Curses', [
+        'A curse has the effect of another condition, and never ends by itself. Cursed: Bleeding (1) deals 1d4 damage at the start of every turn until the curse is removed.',
+        { list: [
+          'Once a day, you or an ally can roll 1d20 + Medicine to hold a curse at bay.',
+          'If the check fails, or nobody tries, the curse gets one level worse at your next full rest.',
+          'A curse at its highest level stays there.'
+        ] },
+        { table: ['Curse level', 'Medicine check'], rows: [1, 2, 3, 4].map(function (n) { return [String(n), String(condNum(CURSE_DC, n))]; }) },
+        'It can be any condition except Prone and Stunned.'
+      ] ],
+      ['All conditions', [
+        { table: ['Condition', 'Effect', 'Each level above 1', 'Usually lasts'], rows: CONDITIONS.map(function (c) { return [c.name, condText(c, 1), c.more ? c.more + ', up to (' + c.max + ')' : 'No levels', condLeft(c) || (c.lasting ? 'Until cured' : 'Until removed')]; }) }
       ] ]
     ] },
     { id: 'fatigue', title: 'Fatigue and weight', sections: [

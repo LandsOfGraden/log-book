@@ -125,3 +125,6 @@ body.desk:not(.on-menu) { padding-left: var(--side); padding-right: 0; }
 @media (prefers-reduced-motion: reduce) { .desk .sheet { animation: none; } }
 .desk #worldMap { height: 480px; }
 .desk .cols.one { grid-template-columns: minmax(0, 1fr); }
+/* The log scrolls by itself here, so it shows every roll. */
+.desk #log > li:nth-child(n+5) { display: grid; }
+.desk #logMore { display: none; }

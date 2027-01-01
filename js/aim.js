@@ -98,7 +98,7 @@ function gmShotIn(pid, p) {
   if (!s || !GM.active || GM.shots.some(function (x) { return x.id === s.id; })) return false;
   var row = { id: s.id, pid: pid, who: p.name, name: s.name, n: s.n, key: gmKey(), to: s.to.map(function (uid) {
     var f = gmFind(uid), gone = !f || gmPlayer(f) || gmDown(f);
-    return { uid: uid, name: f ? f.name : 'Someone', at: gone ? 0 : f.at, v: gone ? 'x' : s.n >= f.at ? 'h' : 'm', paid: null };
+    return { uid: uid, name: f ? f.name : 'Someone', at: gone ? 0 : gmAT(f), v: gone ? 'x' : s.n >= gmAT(f) ? 'h' : 'm', paid: null };
   }) };
   GM.shots = [row].concat(GM.shots).slice(0, 60);
   gmNote(p.name, s.name + ': ' + row.to.map(function (t) { return t.name + (t.v === 'x' ? ' is already defeated' : t.v === 'h' ? ' is hit' : ' is missed'); }).join(', '), s.n, 'a');

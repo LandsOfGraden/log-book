@@ -57,6 +57,9 @@ function normChar(d) {
   out.perf = normPerf(d && d.perf);
   out.about = normAbout(d && d.about);
   out.fatigue = clampFatigue(d && d.fatigue);
+  out.conds = normConds(d && d.conds);
+  out.journal = normJournal(d && d.journal);
+  out.favs = normFavs(d && d.favs);
   /* Spirit pool points spent this round, and the die a Tome is carrying over. */
   out.spiritUsed = clampInt(d && d.spiritUsed);
   out.tomeDie = Math.min(8, clampInt(d && d.tomeDie));

@@ -10,6 +10,8 @@ var SES = { code: '', role: '', cid: '', turnKey: '', okKey: '', myTurn: false, 
   foes: [], seen: [], ans: [], hits: [],
   /* js/orders.js: purchases to tell the GM about, and the scene and shop already shown. */
   buys: [], sceneId: '', shopAt: '', mapAt: '',
+  /* js/handouts.js: handouts shown to this player, newest first, and the last one opened. */
+  hands: [], handAt: '',
   /* js/aim.js: this player's last roll to hit. */
   shot: null };
 var sesNet = null, sesOffs = [], sesRun = 0, sesSent = '', sesTimer = 0;
@@ -102,7 +104,7 @@ function sesError(e) {
 function sesSave() {
   if (sesAway) return;
   try {
-    if (SES.role) localStorage.setItem(SES_KEY, JSON.stringify({ code: SES.code, role: SES.role, cid: SES.cid, turnKey: SES.turnKey, okKey: SES.okKey, myTurn: SES.myTurn, foes: SES.foes, seen: SES.seen, ans: SES.ans, hits: SES.hits, buys: SES.buys, sceneId: SES.sceneId, shopAt: SES.shopAt, mapAt: SES.mapAt }));
+    if (SES.role) localStorage.setItem(SES_KEY, JSON.stringify({ code: SES.code, role: SES.role, cid: SES.cid, turnKey: SES.turnKey, okKey: SES.okKey, myTurn: SES.myTurn, foes: SES.foes, seen: SES.seen, ans: SES.ans, hits: SES.hits, buys: SES.buys, sceneId: SES.sceneId, shopAt: SES.shopAt, mapAt: SES.mapAt, hands: SES.hands, handAt: SES.handAt }));
     else localStorage.removeItem(SES_KEY);
   } catch (e) {}
 }
@@ -120,6 +122,9 @@ function sesReset() {
   SES.code = SES.role = SES.cid = SES.turnKey = SES.okKey = '';
   SES.myTurn = false; SES.state = 'off'; SES.players = {}; SES.fight = null;
   SES.foes = []; SES.seen = []; SES.ans = []; SES.hits = []; SES.buys = [];
+  SES.hands = []; SES.handAt = ''; handPics = {};
+  closeHand();
+  handArrives();
   gmSends(); /* closes a scene or shop left open */
   SES.shot = null;
   sesDeal = null;
@@ -147,11 +152,44 @@ function newCode() { return CODE_WORDS[rand(CODE_WORDS.length) - 1] + '-' + Stri
 /* Players only see the fight once it starts, and never the enemies' numbers. */
 function fightText() {
   var out = { active: GM.active, id: GM.begun, round: GM.round, now: GM.now, morale: GM.morale, spent: GM.spent,
-    list: GM.active ? GM.list.map(function (f) { return { uid: f.uid, name: f.name, side: f.side, down: gmDown(f), pid: f.pid || '' }; }) : [], attacks: GM.active ? gmAttacksOut() : [], shots: gmShotsOut(),
-    orders: gmOrdersOut(), got: gmGotOut(), scene: gmSceneOut(), shop: shopOut() }, text = JSON.stringify(out), map = mapOut();
+    list: GM.active ? GM.list.map(function (f) { return { uid: f.uid, name: f.name, side: f.side, down: gmDown(f), pid: f.pid || '', c: condPack(gmConds(f)) || undefined }; }) : [], attacks: GM.active ? gmAttacksOut() : [], shots: gmShotsOut(),
+    orders: gmOrdersOut(), got: gmGotOut(), party: partyOut(), hand: handOut(), scene: gmSceneOut(), shop: shopOut() }, text = JSON.stringify(out), map = mapOut();
   /* The service refuses 20000 characters, so the map is left out before the fight is. */
   if (map) { out.map = map; map = JSON.stringify(out); if (map.length < 19500) return map; }
   return text;
+}
+/* How every player is doing, for the others to see. Energy, AT and DT stay between that player and the GM. */
+function partyOut() {
+  return Object.keys(SES.players).filter(function (k) { return SES.players[k].on; }).slice(0, 12).map(function (k) {
+    var p = SES.players[k];
+    return { pid: k, name: p.name, cls: p.cls + ' ' + p.level, hp: p.hp, max: p.max, w: p.wounds || undefined, c: condPack(p.conds) || undefined };
+  });
+}
+function normParty(d) {
+  return normList(d, 12, function (p) { return { pid: gmText(p.pid, 80), name: gmText(p.name, 40), cls: gmText(p.cls, 40), hp: gmInt(p.hp, 0, 9999, 0), max: gmInt(p.max, 0, 9999, 0), wounds: gmInt(p.w, 0, 3, 0), conds: condUnpack(p.c) }; });
+}
+/* The rest of the party on the player's Roller, in a fight or not. */
+function renderMates() {
+  var list = $('sesMates'), rows = SES.fight ? SES.fight.party.filter(function (p) { return p.pid !== SES.uid; }) : [];
+  $('sesMatesBox').hidden = !rows.length;
+  list.innerHTML = '';
+  rows.forEach(function (p) {
+    var li = el('li', 'mate'), top = el('div', 'mate-top'), bar = el('span', 'party-bar'), fill = el('span'), low = p.max && p.hp * 4 <= p.max;
+    top.appendChild(el('b', null, p.name));
+    top.appendChild(el('span', null, p.cls));
+    top.appendChild(el('strong', low ? 'hurt' : null, p.hp + ' / ' + p.max));
+    fill.style.width = (p.max ? Math.min(100, p.hp / p.max * 100) : 0) + '%';
+    if (low) fill.style.background = 'var(--c)';
+    bar.appendChild(fill);
+    li.appendChild(top);
+    li.appendChild(bar);
+    if (p.wounds || p.conds.length) {
+      var row = condBadges(p.conds);
+      if (p.wounds) row.insertBefore(el('span', 'cond', p.wounds === 3 ? 'Grievous Wound' : p.wounds + (p.wounds === 1 ? ' wound' : ' wounds')), row.firstChild);
+      li.appendChild(row);
+    }
+    list.appendChild(li);
+  });
 }
 /* The hits and purchases recorded here that players' devices are still sending. */
 function gmGotOut() {
@@ -192,12 +230,17 @@ function sesHost() {
     sesRelink();
     gmNews(was);
     renderJoined();
+    sesPublish(); /* the others see how this player is doing */
+    /* A player's conditions show on their card in the fight, and to everyone else. */
+    if (Object.keys(SES.players).some(function (k) { return condPack(SES.players[k].conds) !== (was[k] ? condPack(was[k].conds) : ''); })) gmChanged();
   });
   sesFollowConnection();
   SES.state = 'on';
   showNote('sesGmMsg', '');
   sesPublish();
   renderSession();
+  renderHands();
+  renderNotes();
 }
 /* Sends the fight when anything players can see has changed. Called by gmChanged. */
 function sesPublish() {
@@ -227,7 +270,7 @@ function normJoined(d) {
   if (!x || typeof x !== 'object') return null;
   return { cid: gmText(x.cid, 60), name: gmText(x.name, 40) || 'Unnamed', cls: gmText(x.cls, 30), level: gmInt(x.level, 1, 99, 1), hp: gmInt(x.hp, 0, 9999, 0), max: gmInt(x.max, 0, 9999, 0),
            at: gmInt(x.at, -99, 99, 0), dt: gmInt(x.dt, -99, 99, 0), aware: gmInt(x.aware, -99, 99, 0), wounds: gmInt(x.wounds, 0, 3, 0), on: d.on === true, done: gmText(d.done, 80), ans: normTriples(x.ans), hits: normTriples(x.hits), shot: normShot(x.shot),
-           ap: gmInt(x.ap, 0, 9, 0), up: gmInt(x.up, 0, 9, 0), acting: x.act === true, en: gmInt(x.en, 0, 9999, 0), em: gmInt(x.em, 0, 9999, 0), fat: gmInt(x.fat, 0, FATIGUE.length, 0), buys: normTriples(x.buys), did: (Array.isArray(x.did) ? x.did : []).slice(0, 20).map(function (i) { return gmText(i, 30); }) };
+           ap: gmInt(x.ap, 0, 9, 0), up: gmInt(x.up, 0, 9, 0), acting: x.act === true, en: gmInt(x.en, 0, 9999, 0), em: gmInt(x.em, 0, 9999, 0), fat: gmInt(x.fat, 0, FATIGUE.length, 0), conds: condUnpack(x.c), buys: normTriples(x.buys), did: (Array.isArray(x.did) ? x.did : []).slice(0, 20).map(function (i) { return gmText(i, 30); }) };
 }
 function joinedText(p) {
   return !p ? 'Player' : p.cls + ' ' + p.level + ' \u00B7 Health ' + p.hp + '/' + p.max + ' \u00B7 AT ' + num(p.at) + ' \u00B7 DT ' + num(p.dt) + (p.wounds ? ' \u00B7 ' + p.wounds + (p.wounds === 1 ? ' wound' : ' wounds') : '') + (p.on ? '' : ' \u00B7 disconnected');
@@ -250,11 +293,14 @@ function sesEnd() {
   sesReset();
   GM.orders = [];
   GM.shop = null;
+  GM.hand = null;
   GM.mapOn = GM.mapUid = '';
   GM.scenes.forEach(function (s) { s.shown = false; });
   renderSession();
   gmChanged();
   renderShops();
+  renderHands();
+  renderNotes();
 }
 
 /* ---- player ---- */
@@ -267,7 +313,7 @@ function sesInfo() {
 function infoText(c, d, ans) {
   return JSON.stringify({ cid: c.id, name: (c.name || 'Unnamed').slice(0, 40), cls: PCLASS_BY_ID[c.pclass] ? PCLASS_BY_ID[c.pclass].name : 'Adventurer', level: c.level || 1, max: d.health,
     hp: Math.max(0, d.health - (c.lost.health || 0)), at: defNow.at, dt: defNow.dt, aware: d.awareness, wounds: c.wounds.length, ans: ans, hits: SES.hits, shot: SES.shot ? [SES.shot.id, SES.shot.n, SES.shot.aim.map(function (f) { return f.uid; }).join(' '), SES.shot.name.slice(0, 40)] : 0,
-    ap: c.turn.ap, up: c.turn.up, act: c.turn.active, en: Math.max(0, d.energy - (c.lost.energy || 0)), em: d.energy, fat: c.fatigue || 0, buys: SES.buys, did: ordersDid() });
+    ap: c.turn.ap, up: c.turn.up, act: c.turn.active, en: Math.max(0, d.energy - (c.lost.energy || 0)), em: d.energy, fat: c.fatigue || 0, c: condPack(c.conds) || undefined, buys: SES.buys, did: ordersDid() });
 }
 /* Called after every save, a moment later so a burst of changes sends once. Only the character who joined is sent, while it is open. */
 function sesTouched() {
@@ -311,6 +357,7 @@ function sesJoin(code, cid) {
     sesWatch(me + '/on', function (v) { if (v === false && SES.state === 'on') sesNet.set(sesPath(me + '/on'), true).catch(function () {}); });
     sesWatch('gm', function (v) { if (!v) { sesLeft('The GM ended the session.'); } });
     sesWatch('fight', sesFight);
+    sesWatch('picture', pictureArrives);
     SES.state = 'on';
     renderSession();
   }).catch(function (e) {
@@ -344,9 +391,9 @@ function normFight(text) {
   if (!d || typeof d !== 'object') return null;
   return { active: d.active === true, id: gmInt(d.id, 0, 1e15, 0), round: gmInt(d.round, 0, 9999, 0), now: gmText(d.now, 60), morale: gmInt(d.morale, -MORALE_MAX, MORALE_MAX, 0), spent: d.spent === true,
     list: (Array.isArray(d.list) ? d.list : []).filter(function (f) { return f && typeof f === 'object'; }).slice(0, GM_LIMIT).map(function (f) {
-      return { uid: gmText(f.uid, 60), name: gmText(f.name, 40), side: gmText(f.side, 10), down: f.down === true, pid: gmText(f.pid, 80) };
+      return { uid: gmText(f.uid, 60), name: gmText(f.name, 40), side: gmText(f.side, 10), down: f.down === true, pid: gmText(f.pid, 80), conds: condUnpack(f.c) };
     }), attacks: (Array.isArray(d.attacks) ? d.attacks : []).slice(0, GM_LIMIT).map(normAttack).filter(Boolean),
-    shots: (Array.isArray(d.shots) ? d.shots : []).slice(0, GM_LIMIT).filter(Array.isArray).map(function (s) { return [gmText(s[0], 30), gmText(s[1], AIM_MAX).replace(/[^hmx]/g, 'm')]; }),
+    party: normParty(d.party), hand: normShownHand(d.hand), shots: (Array.isArray(d.shots) ? d.shots : []).slice(0, GM_LIMIT).filter(Array.isArray).map(function (s) { return [gmText(s[0], 30), gmText(s[1], AIM_MAX).replace(/[^hmx]/g, 'm')]; }),
     orders: normList(d.orders, 200, normOrder), got: (Array.isArray(d.got) ? d.got : []).slice(0, 40).map(function (i) { return gmText(i, 30); }),
     scene: d.scene && typeof d.scene === 'object' ? { uid: gmText(d.scene.uid, 40), name: gmText(d.scene.name, 60), read: gmText(d.scene.read, 1500) } : null, shop: normVisit(d.shop), map: normMapView(d.map) };
 }
@@ -387,6 +434,7 @@ function sesFight(text) {
   shotsArrive();
   tellFallen(was);
   gmSends();
+  handArrives();
   ordersArrive();
   sesSave();
   renderTurn();
@@ -420,6 +468,7 @@ function renderSession() {
   if (gm) renderJoined();
   renderAlert();
   renderTurnBar();
+  renderConds();
   renderFoe();
   renderDeal();
   /* main menu and the join sheet */
@@ -448,8 +497,10 @@ function renderSession() {
     li.style.setProperty('--tone', 'var(--' + gmTone(x.side) + ')');
     if (x.uid === f.now) li.setAttribute('aria-current', 'true');
     if (x.down) li.appendChild(el('span', null, 'Defeated'));
+    else if (x.conds.length) li.appendChild(condBadges(x.conds));
     list.appendChild(li);
   });
+  renderMates();
   $('sesNoSeat').hidden = !(f && f.active && !me);
 }
 
@@ -521,6 +572,8 @@ function sesGoBack(d) {
     SES.buys = normTriples(d.buys).slice(-BUYS_MAX);
     SES.sceneId = gmText(d.sceneId, 40);
     SES.mapAt = gmText(d.mapAt, 40);
+    SES.hands = normList(d.hands, HANDS_KEPT, normShownHand);
+    SES.handAt = gmText(d.handAt, 40);
     SES.shopAt = gmText(d.shopAt, 40);
     sesJoin(SES.code, SES.cid);
   } else if (d.role === 'gm') {

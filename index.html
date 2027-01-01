@@ -23,9 +23,9 @@ try {
 } catch (e) {}
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;0,800;1,500&family=Barlow:wght@500;700;800&family=Barlow+Condensed:wght@700&family=Bowlby+One&family=Grenze+Gotisch:wght@700&family=Nunito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=0.62.0">
-<link rel="stylesheet" href="css/looks.css?v=0.62.0">
-<link rel="stylesheet" href="css/desktop.css?v=0.62.0">
+<link rel="stylesheet" href="css/style.css?v=0.71.0">
+<link rel="stylesheet" href="css/looks.css?v=0.71.0">
+<link rel="stylesheet" href="css/desktop.css?v=0.71.0">
 </head>
 <body>
 <!-- Who is acting and who is next, on every page during a fight (js/turn-bar.js). -->
@@ -131,6 +131,7 @@ try {
       <div class="theme-pick" id="gmLevel" role="group" aria-label="Player level"></div>
       <div class="theme-pick" id="gmTier" role="group" aria-label="Enemy strength"></div>
       <p class="hint" id="gmPreview" aria-live="polite"></p>
+      <div id="gmGives"></div>
       <div class="gm-fields">
         <label class="field" for="gmFoeName"><span>Name (optional)</span><input id="gmFoeName" type="text" maxlength="30" placeholder="Wolf" autocomplete="off"></label>
         <label class="field gm-small" for="gmFoeCount"><span>How many</span><input id="gmFoeCount" type="text" inputmode="numeric" maxlength="2" value="1" autocomplete="off"></label>
@@ -157,6 +158,15 @@ try {
     <p class="hint">A scene to read out, your own notes, and any creatures in it. Starting one puts it on your Roller page.</p>
     <button class="btn" id="libAddScene" type="button">New encounter</button>
     <ul class="item-list lib-list" id="libScenes"></ul>
+  </section>
+
+  <section class="panel">
+    <h2>Handouts <span class="count" id="libHandCount"></span></h2>
+    <p class="hint">A letter, clue or picture for your players. Showing one opens it on their screens, and they can read it again until they leave the session.</p>
+    <div class="hand-now" id="handNow" hidden><span id="handNowText"></span><button class="btn ghost" id="handStop" type="button">Stop showing</button></div>
+    <button class="btn" id="libAddHand" type="button">New handout</button>
+    <p class="note" id="handMsg" role="status" aria-live="polite" hidden></p>
+    <ul class="item-list lib-list" id="libHands"></ul>
   </section>
   </div></div>
  </div>
@@ -212,6 +222,14 @@ try {
   <section class="panel" id="playPanel">
     <h2>Adventure</h2>
     <div id="playList"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Session journal <span class="count" id="noteCount"></span></h2>
+    <p class="hint">What happened last time, to read out or show to your players, and your own private notes.</p>
+    <button class="btn ghost" id="noteAdd" type="button">New entry</button>
+    <p class="note" id="noteMsg" role="status" aria-live="polite" hidden></p>
+    <ul class="item-list lib-list" id="noteList"></ul>
   </section>
 
   <section class="panel">
@@ -405,6 +423,7 @@ try {
       <div><span class="res-label">UP</span> <b id="rollUP"></b></div>
       <button class="btn" id="rollTurnBtn" type="button">Start turn</button>
     </div>
+    <div id="rollConds" hidden></div>
     <div class="turn-acts">
       <button class="btn ghost" id="actMove" type="button">Move<small>1 AP</small></button>
       <button class="btn ghost" id="actSkill" type="button">Skill check<small>Choose one</small></button>
@@ -414,15 +433,29 @@ try {
     <p class="note" id="rollTurnMsg" role="status" aria-live="polite" hidden></p>
   </section>
 
+  <section class="panel" id="favPanel">
+    <div class="wound-row">
+      <h2>Favorites</h2>
+      <button class="btn ghost" id="favEdit" type="button" aria-haspopup="dialog">Choose</button>
+    </div>
+    <div class="favs" id="favList"></div>
+    <p class="hint" id="favHint">Choose the attacks, spells and skills you use most to keep them here.</p>
+  </section>
+
   <section class="panel" id="sesPanel" hidden>
     <h2>Session <span class="count ses-tag" id="sesCode"></span></h2>
     <p class="hint" id="sesNoSeat" hidden>The GM has not added you to this fight yet.</p>
     <ol class="ses-order" id="sesOrder"></ol>
+    <div id="sesMatesBox" hidden>
+      <h3 class="res-label">Your party</h3>
+      <ul class="mates" id="sesMates"></ul>
+    </div>
     <p class="note" id="sesMorale" aria-live="polite"></p>
     <div class="gm-row">
       <button class="btn" id="sesShop" type="button" hidden></button>
       <button class="btn ghost" id="sesScene" type="button" hidden></button>
       <button class="btn ghost" id="sesMap" type="button" hidden>Map</button>
+      <button class="btn ghost" id="sesHands" type="button" hidden></button>
     </div>
     <button class="btn ghost ses-leave" id="sesLeaveBtn" type="button">Leave session</button>
   </section>
@@ -445,10 +478,12 @@ try {
   </section>
 
   <section class="panel" id="perfSection">
-    <h2>Performance</h2>
+    <details class="fold" id="perfFold">
+    <summary><h2>Performance</h2></summary>
     <details class="guide"><summary>How performing works</summary>Any class can perform. Spend 1 UP to start with the d4, then climb to the d6, d8, d10 and d12. Each of those costs 1 UP if you have it, or 1 AP if not. Every roll must equal or beat the last one. A lower roll ends the performance unless you reroll it, and so does a turn without playing. Each success gives your instrument's Rhythm bonus, and reaching the end of the chain sets off its Crescendo. <span id="perfCha"></span></details>
     <div class="techs" id="perfList"></div>
     <p class="empty" id="perfEmpty">Nothing to play yet. Buy an instrument in the <a href="#compendium" data-book="items">Compendium</a>. You need Charisma 2 to play one, or Charisma 4 to use your voice.</p>
+    </details>
   </section>
 
   <div class="log-head">
@@ -456,6 +491,7 @@ try {
     <button class="clear" id="clear" type="button">Clear</button>
   </div>
   <ul class="log" id="log"></ul>
+  <button class="btn ghost" id="logMore" type="button" hidden>Show all rolls</button>
  </div>
 
  <div id="page-character" class="page" hidden>
@@ -486,6 +522,15 @@ try {
       <button class="btn ghost" id="aboutEdit" type="button">Edit details</button>
     </details>
     <p class="note" id="aboutMsg" role="status" aria-live="polite" hidden></p>
+  </section>
+  <section class="panel">
+    <details class="fold" id="journalFold">
+      <summary><h2>Journal <span class="count" id="journalCount"></span></h2></summary>
+      <p class="hint">What happened in each session, saved with this character. Only you can see it.</p>
+      <button class="btn ghost" id="journalAdd" type="button">New entry</button>
+      <ul class="item-list lib-list" id="journalList"></ul>
+      <p class="note" id="journalMsg" role="status" aria-live="polite" hidden></p>
+    </details>
   </section>
   <section class="panel">
     <h2>Resources</h2>
@@ -520,6 +565,15 @@ try {
       </div>
       <p class="wound-text" id="fatText" aria-live="polite"></p>
       <button class="btn ghost fat-clear" id="fatClear" type="button">Sheltered rest or healer: remove all</button>
+    </div>
+    <div class="res wounds" id="condTile">
+      <div class="wound-row">
+        <div class="res-label">Conditions</div>
+        <button class="btn ghost" id="condAdd" type="button">Add condition</button>
+      </div>
+      <p class="wound-text" id="condText">None. Poisoned, prone, stunned and others go here, and change your rolls by themselves.</p>
+      <div id="condList"></div>
+      <p class="note" id="condMsg" role="status" aria-live="polite" hidden></p>
     </div>
     <p class="note" id="resMsg" role="status" aria-live="polite" hidden></p>
     <div class="feat-rest">
@@ -761,6 +815,66 @@ try {
   </div>
 </nav>
 
+<div class="sheet-back word-back" id="wordBack" hidden></div>
+<div class="pop word-pop" id="wordPop" role="dialog" aria-modal="true" aria-labelledby="wordTitle" aria-describedby="wordText" hidden>
+  <h2 id="wordTitle"></h2>
+  <p id="wordText"></p>
+  <button class="btn" id="wordClose" type="button">Close</button>
+  <button class="btn ghost" id="wordMore" type="button">Read the full rules</button>
+</div>
+
+<div class="sheet-back" id="favBack" hidden></div>
+<div class="sheet" id="favSheet" role="dialog" aria-modal="true" aria-labelledby="favTitle" hidden>
+  <div class="sheet-head">
+    <h2 id="favTitle">Choose favorites</h2>
+    <button class="done" id="favDone" type="button">Done</button>
+  </div>
+  <div class="sheet-body">
+    <p class="hint" id="favNum" aria-live="polite"></p>
+    <div id="favRows"></div>
+  </div>
+</div>
+
+<div class="sheet-back" id="handBack" hidden></div>
+<div class="sheet" id="handSheet" role="dialog" aria-modal="true" aria-labelledby="handTitle" hidden>
+  <div class="sheet-head">
+    <h2 id="handTitle"></h2>
+    <button class="done" id="handDone" type="button">Done</button>
+  </div>
+  <div class="sheet-body">
+    <div class="filters" id="handTabs" role="group" aria-label="Your handouts"></div>
+    <div class="hand-pic" id="handPic"></div>
+    <p class="scene-text" id="handText"></p>
+    <button class="btn ghost" id="handKeep" type="button">Add to my journal</button>
+    <p class="note" id="handSaved" role="status" aria-live="polite" hidden></p>
+  </div>
+</div>
+
+<div class="sheet-back" id="condBack" hidden></div>
+<div class="sheet" id="condSheet" role="dialog" aria-modal="true" aria-labelledby="condTitle" hidden>
+  <div class="sheet-head">
+    <h2 id="condTitle">Add a condition</h2>
+    <button class="done" id="condDone" type="button">Done</button>
+  </div>
+  <div class="sheet-body">
+    <div id="condFromBox" hidden>
+      <p class="hint">From an enemy, item or ability. The severity is set for you.</p>
+      <div class="pop-options" id="condFrom"></div>
+    </div>
+    <h3 class="cond-hand" id="condHand" hidden>By hand, for traps and your own rulings</h3>
+    <div class="filters" id="condKinds" role="group" aria-label="Conditions or curses"></div>
+    <div>
+      <p class="hint" id="condLevelsLabel">Severity</p>
+      <div class="filters" id="condLevels" role="group" aria-labelledby="condLevelsLabel"></div>
+    </div>
+    <div id="condLastsBox">
+      <p class="hint" id="condLastsLabel">How long it lasts, counted in their own turns</p>
+      <div class="filters" id="condLasts" role="group" aria-labelledby="condLastsLabel"></div>
+    </div>
+    <div class="pop-options" id="condRows"></div>
+  </div>
+</div>
+
 <div class="sheet-back" id="orderBack" hidden></div>
 <div class="pop" id="orderPop" role="dialog" aria-modal="true" aria-labelledby="orderTitle" hidden>
   <h2 id="orderTitle">From the GM</h2>
@@ -964,78 +1078,85 @@ try {
 </div>
 
 <!-- The code. Data loads first and main.js last. The ?v= number makes browsers fetch new files after an update, so change every one with each version. -->
-<script src="js/util.js?v=0.62.0"></script>
-<script src="js/data/updates.js?v=0.62.0"></script>
-<script src="js/data/stats.js?v=0.62.0"></script>
-<script src="js/data/items.js?v=0.62.0"></script>
-<script src="js/data/performance.js?v=0.62.0"></script>
-<script src="js/data/item-info.js?v=0.62.0"></script>
-<script src="js/data/lifestyles.js?v=0.62.0"></script>
-<script src="js/data/coins.js?v=0.62.0"></script>
-<script src="js/data/races.js?v=0.62.0"></script>
-<script src="js/data/names.js?v=0.62.0"></script>
-<script src="js/data/classes.js?v=0.62.0"></script>
-<script src="js/data/wounds.js?v=0.62.0"></script>
-<script src="js/data/fatigue.js?v=0.62.0"></script>
-<script src="js/data/enemies.js?v=0.62.0"></script>
-<script src="js/data/planner.js?v=0.62.0"></script>
-<script src="js/data/biomes.js?v=0.62.0"></script>
-<script src="js/data/tile-art.js?v=0.62.0"></script>
-<script src="js/hex.js?v=0.62.0"></script>
-<script src="js/data/starter.js?v=0.62.0"></script>
-<script src="js/data/rulebook.js?v=0.62.0"></script>
-<script src="js/data/online.js?v=0.62.0"></script>
-<script src="js/rules.js?v=0.62.0"></script>
-<script src="js/character.js?v=0.62.0"></script>
-<script src="js/equipment.js?v=0.62.0"></script>
-<script src="js/ammo.js?v=0.62.0"></script>
-<script src="js/wealth.js?v=0.62.0"></script>
-<script src="js/shop.js?v=0.62.0"></script>
-<script src="js/sound.js?v=0.62.0"></script>
-<script src="js/settings.js?v=0.62.0"></script>
-<script src="js/dice.js?v=0.62.0"></script>
-<script src="js/spells.js?v=0.62.0"></script>
-<script src="js/perform.js?v=0.62.0"></script>
-<script src="js/turn.js?v=0.62.0"></script>
-<script src="js/lifestyle.js?v=0.62.0"></script>
-<script src="js/skills.js?v=0.62.0"></script>
-<script src="js/about.js?v=0.62.0"></script>
-<script src="js/wounds.js?v=0.62.0"></script>
-<script src="js/fatigue.js?v=0.62.0"></script>
-<script src="js/defence.js?v=0.62.0"></script>
-<script src="js/transfer.js?v=0.62.0"></script>
-<script src="js/search.js?v=0.62.0"></script>
-<script src="js/pages/menu.js?v=0.62.0"></script>
-<script src="js/pages/roster.js?v=0.62.0"></script>
-<script src="js/starter.js?v=0.62.0"></script>
-<script src="js/pages/wizard.js?v=0.62.0"></script>
-<script src="js/pages/level-up.js?v=0.62.0"></script>
-<script src="js/pages/character.js?v=0.62.0"></script>
-<script src="js/pages/roller.js?v=0.62.0"></script>
-<script src="js/pages/items.js?v=0.62.0"></script>
-<script src="js/pages/compendium.js?v=0.62.0"></script>
-<script src="js/turn-alert.js?v=0.62.0"></script>
-<script src="js/turn-bar.js?v=0.62.0"></script>
-<script src="js/gm.js?v=0.62.0"></script>
-<script src="js/gm-tray.js?v=0.62.0"></script>
-<script src="js/gm-lib.js?v=0.62.0"></script>
-<script src="js/gm-party.js?v=0.62.0"></script>
-<script src="js/gm-shops.js?v=0.62.0"></script>
-<script src="js/gm-maps.js?v=0.62.0"></script>
-<script src="js/gm-map.js?v=0.62.0"></script>
-<script src="js/map-view.js?v=0.62.0"></script>
-<script src="js/gm-flow.js?v=0.62.0"></script>
-<script src="js/gm-play.js?v=0.62.0"></script>
-<script src="js/gm-peek.js?v=0.62.0"></script>
-<script src="js/gm-combat.js?v=0.62.0"></script>
-<script src="js/gm-plans.js?v=0.62.0"></script>
-<script src="js/hits.js?v=0.62.0"></script>
-<script src="js/aim.js?v=0.62.0"></script>
-<script src="js/orders.js?v=0.62.0"></script>
-<script src="js/session.js?v=0.62.0"></script>
-<script src="js/navigation.js?v=0.62.0"></script>
-<script src="js/tray-mini.js?v=0.62.0"></script>
-<script src="js/main.js?v=0.62.0"></script>
+<script src="js/util.js?v=0.71.0"></script>
+<script src="js/data/updates.js?v=0.71.0"></script>
+<script src="js/data/stats.js?v=0.71.0"></script>
+<script src="js/data/items.js?v=0.71.0"></script>
+<script src="js/data/performance.js?v=0.71.0"></script>
+<script src="js/data/item-info.js?v=0.71.0"></script>
+<script src="js/data/lifestyles.js?v=0.71.0"></script>
+<script src="js/data/coins.js?v=0.71.0"></script>
+<script src="js/data/races.js?v=0.71.0"></script>
+<script src="js/data/names.js?v=0.71.0"></script>
+<script src="js/data/classes.js?v=0.71.0"></script>
+<script src="js/data/wounds.js?v=0.71.0"></script>
+<script src="js/data/fatigue.js?v=0.71.0"></script>
+<script src="js/data/conditions.js?v=0.71.0"></script>
+<script src="js/data/glossary.js?v=0.71.0"></script>
+<script src="js/data/enemies.js?v=0.71.0"></script>
+<script src="js/data/planner.js?v=0.71.0"></script>
+<script src="js/data/biomes.js?v=0.71.0"></script>
+<script src="js/data/tile-art.js?v=0.71.0"></script>
+<script src="js/hex.js?v=0.71.0"></script>
+<script src="js/data/starter.js?v=0.71.0"></script>
+<script src="js/data/rulebook.js?v=0.71.0"></script>
+<script src="js/data/online.js?v=0.71.0"></script>
+<script src="js/rules.js?v=0.71.0"></script>
+<script src="js/conditions.js?v=0.71.0"></script>
+<script src="js/character.js?v=0.71.0"></script>
+<script src="js/equipment.js?v=0.71.0"></script>
+<script src="js/ammo.js?v=0.71.0"></script>
+<script src="js/wealth.js?v=0.71.0"></script>
+<script src="js/shop.js?v=0.71.0"></script>
+<script src="js/sound.js?v=0.71.0"></script>
+<script src="js/settings.js?v=0.71.0"></script>
+<script src="js/dice.js?v=0.71.0"></script>
+<script src="js/spells.js?v=0.71.0"></script>
+<script src="js/perform.js?v=0.71.0"></script>
+<script src="js/turn.js?v=0.71.0"></script>
+<script src="js/lifestyle.js?v=0.71.0"></script>
+<script src="js/skills.js?v=0.71.0"></script>
+<script src="js/about.js?v=0.71.0"></script>
+<script src="js/wounds.js?v=0.71.0"></script>
+<script src="js/fatigue.js?v=0.71.0"></script>
+<script src="js/defence.js?v=0.71.0"></script>
+<script src="js/transfer.js?v=0.71.0"></script>
+<script src="js/search.js?v=0.71.0"></script>
+<script src="js/pages/menu.js?v=0.71.0"></script>
+<script src="js/pages/roster.js?v=0.71.0"></script>
+<script src="js/starter.js?v=0.71.0"></script>
+<script src="js/pages/wizard.js?v=0.71.0"></script>
+<script src="js/pages/level-up.js?v=0.71.0"></script>
+<script src="js/pages/character.js?v=0.71.0"></script>
+<script src="js/pages/roller.js?v=0.71.0"></script>
+<script src="js/pages/items.js?v=0.71.0"></script>
+<script src="js/pages/compendium.js?v=0.71.0"></script>
+<script src="js/turn-alert.js?v=0.71.0"></script>
+<script src="js/turn-bar.js?v=0.71.0"></script>
+<script src="js/gm.js?v=0.71.0"></script>
+<script src="js/gm-tray.js?v=0.71.0"></script>
+<script src="js/gm-lib.js?v=0.71.0"></script>
+<script src="js/gm-party.js?v=0.71.0"></script>
+<script src="js/gm-shops.js?v=0.71.0"></script>
+<script src="js/gm-maps.js?v=0.71.0"></script>
+<script src="js/gm-map.js?v=0.71.0"></script>
+<script src="js/map-view.js?v=0.71.0"></script>
+<script src="js/gm-flow.js?v=0.71.0"></script>
+<script src="js/gm-play.js?v=0.71.0"></script>
+<script src="js/gm-peek.js?v=0.71.0"></script>
+<script src="js/gm-combat.js?v=0.71.0"></script>
+<script src="js/gm-plans.js?v=0.71.0"></script>
+<script src="js/hits.js?v=0.71.0"></script>
+<script src="js/aim.js?v=0.71.0"></script>
+<script src="js/orders.js?v=0.71.0"></script>
+<script src="js/handouts.js?v=0.71.0"></script>
+<script src="js/journal.js?v=0.71.0"></script>
+<script src="js/favorites.js?v=0.71.0"></script>
+<script src="js/session.js?v=0.71.0"></script>
+<script src="js/navigation.js?v=0.71.0"></script>
+<script src="js/tray-mini.js?v=0.71.0"></script>
+<script src="js/glossary.js?v=0.71.0"></script>
+<script src="js/main.js?v=0.71.0"></script>
 
 </body>
 </html>

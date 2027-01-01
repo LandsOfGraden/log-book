@@ -28,6 +28,7 @@ function buildTechniques() {
   techNote('');
   list.forEach(function (t) {
     var b = el('button', 'tech');
+    b.dataset.tech = t.id;
     b.type = 'button';
     b.appendChild(el('span', 'tech-name', t.name));
     b.appendChild(el('span', 'tech-meta', techCost(t) + ' Energy \u00B7 ' + (t.spell ? 'Spell' + spellTags(t, t.tn ? spellTN(t) : 0) : (t.strike ? 'Standard strike' : 'Technique')) + (t.save ? ' \u00B7 DC ' + techDC(t) : '')));
@@ -182,6 +183,7 @@ function buildRollerGear() {
   buildAmmoRow();
   $('rollerEmpty').hidden = shown > 0;
   renderPerform();
+  renderFavs();
   if (current && !current.skill && !current.perform) {
     if (activeBtn) { activeBtn.classList.add('active'); current.btn = activeBtn; }
     else {

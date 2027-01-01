@@ -15,6 +15,7 @@ var GM = { list: [], active: false, begun: 0, round: 0, now: '', morale: 0, spen
 /* The sides an enemy or NPC can be on: [side, name, colour]. Players and allies are green, enemies red, neutral ones blue. */
 var GM_SIDES = [['enemy', 'Hostile', 'c'], ['neutral', 'Neutral', 'b'], ['ally', 'Allied', 'a']];
 var gmAddSide = 'enemy';
+var gmNew = { gives: '' }; /* what the enemy being described gives with a hit */
 var gmEditing = ''; /* the uid of the enemy whose numbers are being changed */
 
 /* The numbers that can be changed on an enemy: [key, label, lowest, highest]. */
@@ -25,21 +26,24 @@ function gmInt(v, lo, hi, fallback) {
   if (v === null || v === '' || !isFinite(Number(v))) return fallback;
   return Math.max(lo, Math.min(hi, Math.floor(Number(v))));
 }
+function normGives(v) { v = gmText(v, 80); return givesOf(v).length ? v : ''; }
 function gmText(v, n) { return typeof v === 'string' ? v.slice(0, n) : ''; }
 
 /* ---- saving ---- */
 function normFighter(d) {
   if (!d || typeof d !== 'object' || !d.uid) return null;
   var side = d.foe || d.side === 'enemy' ? 'enemy' : d.side === 'neutral' || d.side === 'ally' ? d.side : 'player';
-  var f = { uid: String(d.uid), side: side, foe: side === 'enemy', name: gmText(d.name, 40) || 'Unnamed', aware: gmInt(d.aware, -20, 99, 0), roll: gmInt(d.roll, -20, 199, null) };
+  var f = { uid: String(d.uid), side: side, foe: side === 'enemy', name: gmText(d.name, 40) || 'Unnamed', aware: gmInt(d.aware, -20, 99, 0), roll: gmInt(d.roll, -20, 199, null), conds: normConds(d.conds) };
   if (side === 'player') { f.cid = gmText(d.cid, 60); f.pid = gmText(d.pid, 80); return f; }
   GM_FIELDS.forEach(function (x) { f[x[0]] = gmInt(d[x[0]], x[2], x[3], x[0] === 'crit' ? ENEMY_CRIT : x[0] === 'die' ? 6 : Math.max(x[2], 1)); });
   f.hp = gmInt(d.hp, 0, f.max, f.max);
   f.hits = gmInt(d.hits, 0, 99, 0);
   f.aim = gmText(d.aim, 60);
+  f.gives = normGives(d.gives);
+  f.saves = (Array.isArray(d.saves) ? d.saves : []).map(function (s) { return gmText(s, 80); }).filter(function (s) { return givesOf(s).length; }).slice(-4);
   f.note = gmText(d.note, 1000);
   f.last = d.last && typeof d.last === 'object' ? { id: gmText(d.last.id, 30), to: gmText(d.last.to, 60), d: gmInt(d.last.d, 0, 20, 0), total: gmInt(d.last.total, -99, 199, 0), crit: !!d.last.crit,
-    hit: typeof d.last.hit === 'boolean' ? d.last.hit : null, dice: (Array.isArray(d.last.dice) ? d.last.dice : []).slice(0, 20).map(function (n) { return gmInt(n, 1, 20, 1); }), dmg: gmInt(d.last.dmg, 0, 9999, null) } : null;
+    gives: normGives(d.last.gives), hit: typeof d.last.hit === 'boolean' ? d.last.hit : null, dice: (Array.isArray(d.last.dice) ? d.last.dice : []).slice(0, 20).map(function (n) { return gmInt(n, 1, 20, 1); }), dmg: gmInt(d.last.dmg, 0, 9999, null) } : null;
   return f;
 }
 function loadGM() {
@@ -61,6 +65,7 @@ function loadGM() {
   GM.ready = d.ready === true;
   GM.scenes = normList(d.scenes, SCENES_ON, normRunning);
   GM.orders = normList(d.orders, 200, normOrder);
+  GM.hand = normShownHand(d.hand);
   GM.planRun = d.planRun === true;
   GM.run = gmText(d.run, 40);
   GM.mapOn = gmText(d.mapOn, 40);
@@ -115,6 +120,7 @@ function gmRollAwareness(f) {
   gmNote(f.name, 'Awareness: d20 (' + d + ')' + plus('', f.aware), f.roll, 'a');
 }
 function gmAdd(f) {
+  if (!f.conds) f.conds = [];
   if (GM.list.length >= GM_LIMIT) return false;
   /* Someone joining a fight that has started rolls and takes their place in the order. */
   if (GM.active && f.roll === null) gmRollAwareness(f);
@@ -125,7 +131,7 @@ function gmAdd(f) {
 /* The enemy or NPC being described in the form at the top of the Compendium. */
 function gmFormFoe(name) {
   var tier = ENEMY_TIERS.find(function (t) { return t.id === GM.tier; }), b = ENEMY_BASE[GM.level][GM.tier];
-  return { name: name || tier.name + (gmAddSide === 'enemy' ? ' enemy' : gmAddSide === 'ally' ? ' ally' : ' NPC'), side: gmAddSide, note: '',
+  return { name: name || tier.name + (gmAddSide === 'enemy' ? ' enemy' : gmAddSide === 'ally' ? ' ally' : ' NPC'), side: gmAddSide, note: '', gives: gmNew.gives,
            at: b.at, max: b.hp, hit: b.hit, n: b.n, die: b.die, dmg: b.dmg, crit: ENEMY_CRIT, aware: tier.aware };
 }
 function gmSideCount(n, side) { return n + (side === 'enemy' ? (n === 1 ? ' enemy' : ' enemies') : (side === 'ally' ? ' allied' : ' neutral') + (n === 1 ? ' NPC' : ' NPCs')); }
@@ -140,6 +146,7 @@ function gmAddFoes(x, count) {
   for (var i = 1; i <= count; i++) {
     var f = { uid: newUid(), side: x.side, foe: x.side === 'enemy', name: count > 1 || top ? name + ' ' + (top + i) : name, roll: null, hp: x.max, hits: 0, last: null, note: x.note };
     GM_FIELDS.forEach(function (k) { f[k[0]] = x[k[0]]; });
+    f.gives = x.gives || '';
     if (gmAdd(f)) added++;
   }
   return added;
@@ -169,6 +176,7 @@ function gmStart() {
 /* Moves to the next one still standing. Passing the end of the list starts a new round. */
 function gmStep() {
   var i = GM.list.findIndex(function (f) { return f.uid === GM.now; });
+  gmCondEnd(GM.list[i]);
   for (var n = 0; n < GM.list.length; n++) {
     i++;
     if (i >= GM.list.length) { i = 0; GM.round++; GM.spent = false; }
@@ -176,6 +184,8 @@ function gmStep() {
   }
   var f = GM.list[i];
   GM.now = f.uid;
+  /* Bleeding or burning can defeat them before they act, and then the next one is up. */
+  if (gmCondStart(f) && GM.list.some(function (x) { return !gmDown(x); })) { gmStep(); return; }
   if (!gmPlayer(f)) { f.hits = 0; f.last = null; gmLoad(f, true); }
 }
 /* Ends the fight but keeps everyone in the list. The next one rolls awareness again. */
@@ -251,7 +261,7 @@ function gmSureBtn(text, label, fn) {
 }
 function gmRemoveBtn(f) { return gmSureBtn('Remove', 'Remove ' + f.name, function () { gmRemove(f.uid); }); }
 function gmSub(f) {
-  return (!gmPlayer(f) ? (f.foe ? '' : f.side === 'ally' ? 'Allied NPC \u00B7 ' : 'Neutral NPC \u00B7 ') + 'AT ' + f.at + ' \u00B7 d20' + plus('', f.hit) + ' \u00B7 ' + gmDice(f) + plus('', f.dmg) + (f.crit < 20 ? ' \u00B7 crits ' + f.crit + '\u201320' : '') : joinedText(SES.players[f.pid])) +
+  return (!gmPlayer(f) ? (f.foe ? '' : f.side === 'ally' ? 'Allied NPC \u00B7 ' : 'Neutral NPC \u00B7 ') + 'AT ' + gmAT(f) + ' \u00B7 d20' + plus('', gmToHit(f)) + ' \u00B7 ' + gmDice(f) + plus('', f.dmg) + (f.crit < 20 ? ' \u00B7 crits ' + f.crit + '\u201320' : '') + (f.gives ? ' \u00B7 gives ' + givesText(f.gives) : '') : joinedText(SES.players[f.pid])) +
     (GM.active ? ' \u00B7 awareness ' + num(f.roll) : '');
 }
 function gmHead(f, i) {
@@ -331,11 +341,14 @@ function gmEditor(li, f) {
     grid.appendChild(lab);
   });
   li.appendChild(grid);
+  var give = { gives: f.gives };
+  li.appendChild(givesPicker(give, function () {}));
   var row = el('div', 'gm-row');
   row.appendChild(gmBtn('Save', 'btn', function () {
     var full = f.hp === f.max;
     GM_FIELDS.forEach(function (x) { f[x[0]] = gmInt(inputs[x[0]].value, x[2], x[3], f[x[0]]); });
     f.hp = full ? f.max : Math.min(f.hp, f.max);
+    f.gives = give.gives;
     gmEditing = '';
     gmChanged();
   }));
@@ -421,6 +434,7 @@ function renderGM() {
     li.style.setProperty('--tone', 'var(--' + gmTone(f.side) + ')');
     if (f.uid === GM.now) li.setAttribute('aria-current', 'true');
     li.appendChild(gmHead(f, i));
+    if (!gmDown(f)) li.appendChild(gmCondRow(f));
     if (gmPlayer(f)) gmPlayerBody(li, f, i); else gmFoeBody(li, f);
     list.appendChild(li);
   });
@@ -467,6 +481,7 @@ $('gmAddFoe').addEventListener('click', function () {
   gmAddToFight('gmFoeMsg', gmFormFoe($('gmFoeName').value.trim()), gmInt($('gmFoeCount').value, 1, 20, 1));
   $('gmFoeName').value = '';
   $('gmFoeCount').value = '1';
+  gmNewClear();
 });
 $('gmAddPlayer').addEventListener('click', function () {
   var name = $('gmPlayerName').value.trim();

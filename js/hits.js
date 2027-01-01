@@ -3,7 +3,7 @@
    Their answer goes back in SES.ans. Player to enemy: the target is chosen and the hit checked in js/aim.js, and SES.hits carries the damage to the GM (sesDeal).
    Answers and hits travel inside the player's info, so the access rules did not need to change. */
 
-/* An answer is [attack id, code, number]: h it hits, b blocked by AT, d dodged, t damage taken. A hit is [id, enemy uid, damage]. */
+/* An answer is [attack id, code, number]: h it hits, b blocked by AT, d dodged, t damage taken. A hit is [id, enemy uid, damage], and what it gives if anything. */
 var SES_KEEP = 6, HITS_KEEP = 8, SES_SEEN = 80;
 var foeDodge = ''; /* the attack being dodged, or 'done' once its die has landed */
 var sesDeal = null; /* the damage just rolled: { n, many, left, sent[], entry } */
@@ -50,7 +50,7 @@ function gmSentText(last) {
 /* What the players' devices are told about attacks. */
 function gmAttacksOut() {
   return GM.list.filter(function (f) { return !gmPlayer(f) && f.last && f.last.to && gmFind(f.last.to); }).map(function (f) {
-    return { id: f.last.id, to: gmFind(f.last.to).pid, by: f.name, total: f.last.total, crit: f.last.crit, dmg: f.last.dmg };
+    return { id: f.last.id, to: gmFind(f.last.to).pid, by: f.name, total: f.last.total, crit: f.last.crit, dmg: f.last.dmg, gives: f.last.gives || undefined };
   });
 }
 /* Redraws after news from a player, keeping whatever the GM is typing on the cards. */
@@ -86,6 +86,7 @@ function gmNews(was) {
       f.hp = Math.max(0, f.hp - h[2]);
       gmShotPaid(pid, f.uid, h[2]);
       gmNote(f.name, p.name + ' hits for ' + h[2] + '. ' + (f.hp ? f.hp + ' of ' + f.max + ' Health left' : 'Defeated'), '\u2212' + h[2], gmTone(f.side));
+      if (h[3] && f.hp) gmGives(f, h[3]);
     });
     if (JSON.stringify(p.ans) !== JSON.stringify(was[pid] ? was[pid].ans : [])) changed = true;
   });
@@ -94,7 +95,7 @@ function gmNews(was) {
 /* Checks a list of answers or hits that came from outside. */
 function normTriples(list) {
   return (Array.isArray(list) ? list : []).filter(function (x) { return Array.isArray(x) && x[0] && typeof x[0] === 'string'; }).slice(-20).map(function (x) {
-    return [gmText(x[0], 30), gmText(x[1], 60), gmInt(x[2], 0, 9999, 0)];
+    return [gmText(x[0], 30), gmText(x[1], 60), gmInt(x[2], 0, 9999, 0)].concat(normGives(x[3]) || []);
   });
 }
 
@@ -102,7 +103,7 @@ function normTriples(list) {
 function normAttack(a) {
   if (!a || typeof a !== 'object' || !a.id) return null;
   return { id: gmText(a.id, 30), to: gmText(a.to, 80), by: gmText(a.by, 40) || 'An enemy', total: gmInt(a.total, -99, 199, 0), crit: a.crit === true, dmg: gmInt(a.dmg, 0, 9999, null),
-           said: gmText(a.said, 1), hide: a.hide === true, note: gmText(a.note, 400) };
+           said: gmText(a.said, 1), gives: normGives(a.gives), hide: a.hide === true, note: gmText(a.note, 400) };
 }
 function foeFind(id) { return SES.foes.find(function (x) { return x.id === id; }); }
 /* Adds new attacks, fills in damage, and drops those the GM took back. Called with every fight update. */
@@ -141,6 +142,8 @@ function foeTake(x, n) {
   hurtHealth(n);
   var max = maxOf('health'), msg = $('resMsg').hidden ? '' : $('resMsg').textContent;
   x.note = 'You take ' + n + ' damage. ' + (msg ? msg : 'Health ' + Math.max(0, max - (C.lost.health || 0)) + ' / ' + max + '.');
+  /* A hit that did no damage gives nothing. */
+  if (n > 0 && x.gives) x.note += ' ' + takeGives(x.gives);
   foeSay(x, 't', n);
   renderFoe();
 }
@@ -164,7 +167,7 @@ function renderFoe() {
   $('foeBig').textContent = num(hurt || x.said === 't' ? x.dmg : x.total);
   $('foeUnit').textContent = hurt || x.said === 't' ? 'damage' : 'to hit';
   $('foeText').textContent = (x.crit ? 'Critical! ' : '') + (!x.said ? 'It hits your AT of ' + num(defNow.at) + '. ' + (locked ? 'Your dodge is locked after two fails.' : 'A dodge must beat ' + num(x.total) + '.')
-    : x.said === 'h' ? (hurt ? 'It hits you.' : (x.note || 'It hits.') + ' Waiting for the GM to roll damage.') : x.note);
+    : x.said === 'h' ? (hurt ? 'It hits you.' + (x.gives ? ' It gives ' + givesText(x.gives) + '.' : '') : (x.note || 'It hits.') + ' Waiting for the GM to roll damage.') : x.note);
   acts.innerHTML = '';
   function act(text, cls, fn) { acts.appendChild(gmBtn(text, cls, fn)); }
   if (!x.said) {
@@ -207,8 +210,8 @@ $('fallen').addEventListener('click', hideFallen);
 
 /* ---- damage the player deals ---- */
 /* Sends the damage just rolled to the targets it hit (to), or asks who takes it when that is not known. many: it can hit more than one. spell: it has no undo. */
-function offerHit(n, many, spell, to) {
-  sesDeal = { n: n, many: many, left: 1, sent: [], entry: spell ? null : undoStack[undoStack.length - 1] };
+function offerHit(n, many, spell, to, gives) {
+  sesDeal = { n: n, gives: gives || '', many: many, left: 1, sent: [], entry: spell ? null : undoStack[undoStack.length - 1] };
   if (!sesHoldsTurn() || n < 1) sesDeal = null;
   else if (to) {
     var up = sesTargets(), d = sesDeal;
@@ -222,15 +225,15 @@ function dealTo(d, f) {
   d.left--;
   d.sent.push({ uid: f.uid, name: f.name });
   if (d.entry) d.entry.sent = true;
-  SES.hits = SES.hits.concat([[newUid(), f.uid, d.n]]).slice(-HITS_KEEP);
+  SES.hits = SES.hits.concat([[newUid(), f.uid, d.n].concat(d.gives || [])]).slice(-HITS_KEEP);
   sesSave();
   sesTouched();
 }
 function dropDeal() { sesDeal = null; renderDeal(); }
 /* Twin Cast deals the same damage a second time. */
-function dealAgain(n, many, to) {
-  if (to) { offerHit(n, many, true, to); return; }
-  if (sesDeal && sesDeal.n === n) { sesDeal.left++; sesDeal.sent = []; renderDeal(); } else offerHit(n, many, true);
+function dealAgain(n, many, to, gives) {
+  if (to) { offerHit(n, many, true, to, gives); return; }
+  if (sesDeal && sesDeal.n === n) { sesDeal.left++; sesDeal.sent = []; renderDeal(); } else offerHit(n, many, true, null, gives);
 }
 function renderDeal() {
   var box = $('sesDeal'), d = sesDeal;

@@ -93,7 +93,7 @@ function skillSum(sk) { return 'd20' + plus('half ' + STAT_NAME[skillStatId(sk)]
 /* Everything added besides the stat, such as " + Innate 2 + Pack 1 - Fatigue 1". */
 function skillExtras(sk) {
   var innate = innateSkill(C) === sk.id ? innateValue(C.level) : 0, pack = packBonus(sk.id), tired = tiredSkill(sk);
-  return (innate ? plus('Innate', innate) : '') + (pack ? plus('Pack', pack) : '') + (tired ? plus('Fatigue', tired) : '');
+  return (innate ? plus('Innate', innate) : '') + (pack ? plus('Pack', pack) : '') + (tired ? plus(condMods(C.conds).roll ? (fatigueMods(C).all || fatigueMods(C).physical && PHYSICAL_SKILLS.indexOf(sk.id) >= 0 ? 'Fatigue and Conditions' : 'Conditions') : 'Fatigue', tired) : '');
 }
 
 /* The Roll button, and one to change stat for skills that can use either of two. */

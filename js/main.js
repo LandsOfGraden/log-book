@@ -12,3 +12,6 @@ loadGM();
 if (location.hash) location.replace('#menu');
 route();
 sesResume();
+
+/* Keeps a copy of the live site for playing with no connection (sw.js). Not on this computer's own test server, where files change all the time. */
+if (location.protocol === 'https:' && navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(function () {});

@@ -151,6 +151,7 @@ function castBusy() {
 }
 /* Why the dice cannot be rolled right now, or nothing. */
 function castBlock() {
+  if (condMods(C.conds).mute) return 'You are silenced and cannot cast spells.';
   var hands = woundMods(C).hands;
   if (castItem().dice.bothHands && (hands.mainhand || hands.offhand || (slotEntry(C, 'mainhand') && slotEntry(C, 'offhand')))) return 'The ' + castItem().name + ' needs both hands to cast. Your other hand has to be empty and uninjured.';
   if (casting.t.uses && C.used[casting.t.id]) return casting.casts ? '' : casting.t.name + ' is used. ' + regainText(casting.t.uses);
@@ -187,6 +188,14 @@ function castNoRoll() {
   var row = el('div', 'cast-row');
   row.appendChild(el('span', null, 'Cast: ' + t.effect));
   $('castDone').appendChild(row);
+  /* One on you can go straight away. The GM removes those of the others. */
+  if (t.cures) C.conds.filter(function (x) { return t.cures.indexOf(condById(x.id).kind) >= 0; }).forEach(function (x) {
+    row.appendChild(gmBtn('Cure my ' + condName(x), 'btn ghost cure', function () {
+      C.conds = condDrop(C.conds, x.id);
+      row.querySelectorAll('.cure').forEach(function (b) { b.remove(); });
+      condsChanged(condById(x.id).name + ' is cured.');
+    }));
+  });
   playLand(); buzz(20);
   turnNote('Spell: 1 AP spent.');
   buildTechniques();
@@ -194,8 +203,8 @@ function castNoRoll() {
 }
 /* A damage spell's roll to hit: d20 + half of Intelligence + the innate bonus, compared with the target's AT. Meeting the AT hits. */
 function rollSpellHit() {
-  var d = rand(20), half = halfStat('intelligence'), innate = hitInnate(), acc = woundMods(C).acc, tired = tiredRoll(), n = d + half + innate + acc + tired;
-  var adds = plus('half Int', half) + plus('Innate', innate) + (acc ? plus('Wounds', acc) : '') + (tired ? plus('Fatigue', tired) : '');
+  var d = rand(20), half = halfStat('intelligence'), innate = hitInnate(), acc = woundMods(C).acc, tired = tiredHit(), n = d + half + innate + acc + tired;
+  var adds = plus('half Int', half) + plus('Innate', innate) + (acc ? plus('Wounds', acc) : '') + (tired ? plus(tiredBy(true), tired) : '');
   return { d: d, n: n, adds: adds, text: 'd20 (' + d + ')' + adds + ' = ' + n };
 }
 /* What a damage spell deals, with every feature that adds to it. dice lists each die as [sides, result]. */
@@ -431,7 +440,7 @@ function addTwin(row, nth, does, makeRow, many, to) {
     row.parentNode.insertBefore(makeRow('Twin Cast of cast ' + nth + ': ' + does + ' again'), row.nextSibling);
     Array.prototype.forEach.call($('castDone').querySelectorAll('.twin'), function (b) { b.remove(); });
     logCast('Twin Cast', [], '', does + ' again');
-    if (/ damage$/.test(does)) dealAgain(parseInt(does, 10), many, to);
+    if (/ damage$/.test(does)) dealAgain(parseInt(does, 10), many, to, casting && casting.t.gives);
   });
   row.appendChild(twin);
 }
@@ -524,8 +533,8 @@ function strikeGo() {
       logSpell('Damage', casting.t.damage.n || 1, casting.t.damage.die, [], s.damage.n, s.damage.text + (s.burst ? ' in a ' + casting.t.burst.text : ''));
       s.row.firstChild.textContent = s.name + does;
       addTwin(s.row, s.nth, does, castRow, s.burst, to);
-      offerHit(s.damage.n, s.burst, true, to);
-      endStrike(s.burst && !to ? 'Every target hit in the ' + casting.t.burst.text + ' takes this.' : '');
+      offerHit(s.damage.n, s.burst, true, to, casting.t.gives);
+      endStrike(s.burst && !to ? 'Every target hit in the ' + casting.t.burst.text + ' takes this.' : casting.t.gives ? 'It gives ' + givesText(casting.t.gives) + '.' : '');
     });
   }
 }

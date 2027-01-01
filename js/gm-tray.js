@@ -57,9 +57,9 @@ function gmAttack(f) {
   gmThrow(20, [d], function () {
     if (!gmFind(f.uid) || gmDown(f)) { gmChanged(); return; }
     f.hits++;
-    f.last = { id: newUid(), to: GM.active && to && gmFind(to.uid) ? to.uid : '', d: d, total: d + f.hit, crit: d >= f.crit, hit: null, dice: [], dmg: null };
+    f.last = { id: newUid(), to: GM.active && to && gmFind(to.uid) ? to.uid : '', d: d, total: d + gmToHit(f), crit: d >= f.crit, gives: f.gives, hit: null, dice: [], dmg: null };
     gmLoad(f, false);
-    gmNote(f.name, 'Attack' + (f.last.to ? ' on ' + to.name : '') + ': d20 (' + d + ')' + plus('', f.hit) + (f.last.crit ? ', critical' : ''), f.last.total, gmTone(f.side));
+    gmNote(f.name, 'Attack' + (f.last.to ? ' on ' + to.name : '') + ': d20 (' + d + ')' + plus('', gmToHit(f)) + (f.last.crit ? ', critical' : ''), f.last.total, gmTone(f.side));
     gmChanged();
   });
 }
@@ -99,7 +99,7 @@ function renderGmTray() {
   $('gmCalc').textContent = '';
   $('gmTray').style.setProperty('--tone', f ? 'var(--' + gmTone(f.side) + ')' : 'var(--gold)');
   $('gmTrayTitle').textContent = f ? f.name : 'GM dice tray';
-  $('gmTraySub').textContent = f ? 'd20' + plus('', f.hit) + ' to hit \u00B7 ' + gmDice(f) + plus('', f.dmg) + ' damage' : 'Nobody is attacking';
+  $('gmTraySub').textContent = f ? 'd20' + plus('', gmToHit(f)) + ' to hit \u00B7 ' + gmDice(f) + plus('', f.dmg) + ' damage' : 'Nobody is attacking';
   function die(sides, text, cls) { var d = dieEl(sides, cls); d.querySelector('.face').textContent = text; host.appendChild(d); return d; }
   function act(text, cls, fn) { acts.appendChild(gmBtn(text, cls, fn)); }
   function result(n, unit) { res.appendChild(el('b', null, num(n))); res.appendChild(el('span', null, unit)); }
@@ -114,12 +114,12 @@ function renderGmTray() {
   if (!f) { die(20, '?', 'waiting'); $('gmTrayText').textContent = 'Tap Attack on an enemy to get it ready.'; return; }
 
   var last = f.last, mine = GM.active && GM.now === f.uid;
-  if (mine) $('gmTraySub').textContent += ' \u00B7 attacks ' + f.hits + ' of ' + ENEMY_ATTACKS;
+  if (mine) $('gmTraySub').textContent += ' \u00B7 attacks ' + f.hits + ' of ' + gmAttacks(f);
   if (GM.ready || !last) {
     die(20, '?', 'waiting');
     /* On someone else's turn it can still attack, such as for an opportunity attack, but does not look like the next thing to do. */
     var turn = GM.active && !mine ? gmFind(GM.now) : null;
-    $('gmTrayText').textContent = turn ? 'It is ' + turn.name + '\u2019s turn now.' : 'Ready to roll.';
+    $('gmTrayText').textContent = turn ? 'It is ' + turn.name + '\u2019s turn now.' : mine && !gmAttacks(f) ? f.name + ' is stunned and loses this turn.' : 'Ready to roll.';
     if (f.side !== 'ally') gmAimPicker(aim, f);
     act('Roll to hit', turn ? 'btn ghost' : 'btn', function () { gmAttack(f); });
     if (gmOpenAttack(f)) act('Back', 'btn ghost', function () { gmShowTray(f, false); });
@@ -132,7 +132,7 @@ function renderGmTray() {
     last.dice.concat(last.crit ? last.dice : []).forEach(function (n) { die(f.die, n, last.crit ? 'match' : 'land'); });
     result(last.dmg, 'damage');
     if (last.dice.length) $('gmCalc').textContent = (last.crit ? '(' + last.dice.join(' + ') + ') \u00D7 2' : last.dice.join(' + ')) + plus('', last.dmg - last.dice.reduce(function (a, b) { return a + b; }, 0) * (last.crit ? 2 : 1)) + ' = ' + last.dmg;
-    $('gmTrayText').textContent = sent || 'Tell the player to take this much damage.';
+    $('gmTrayText').textContent = (sent || 'Tell the player to take this much damage.') + (last.gives && last.dmg ? ' It gives ' + givesText(last.gives) + '.' : '');
   } else {
     die(20, last.d || '?', 'land');
     if (v === 'miss' && !sent) res.appendChild(el('span', null, 'Missed')); else result(last.total, 'to hit');
@@ -148,7 +148,7 @@ function renderGmTray() {
     act(sent ? 'It hits' : 'Hit?', sent ? 'btn ghost' : 'btn', verdict(true));
     if (sent) act('Take back', 'btn ghost', takeBack); else act('Miss?', 'btn', verdict(false));
   } else {
-    var more = !mine || f.hits < ENEMY_ATTACKS;
+    var more = !mine || f.hits < gmAttacks(f);
     act('Attack again', more ? 'btn' : 'btn ghost', function () { gmShowTray(f, true); });
     if (mine) act('Next turn', more ? 'btn ghost' : 'btn', function () { $('gmNext').click(); });
     if (!done && !sent) act('Back', 'btn ghost', verdict(null));

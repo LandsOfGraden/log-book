@@ -290,7 +290,7 @@ function roll(w, btn, tech, mode) {
     var m = analyze(finals, w), wb = weaponBonus(w);
     var acc = (mode && mode.accuracy ? mode.accuracy : 0) + flank;
     featuresOf(C).forEach(function (f) { acc += f.acc || 0; });
-    var h = { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name, n: w.n, s: w.s, tone: w.cls.tone, vals: finals, matches: m.max, mult: m.mult, nocrit: w.nocrit, bonus: wb.value, innate: hitInnate(), acc: acc, hurt: woundMods(C).acc, tired: tiredRoll(), stat: wb.id };
+    var h = { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name, n: w.n, s: w.s, tone: w.cls.tone, vals: finals, matches: m.max, mult: m.mult, nocrit: w.nocrit, bonus: wb.value, innate: hitInnate(), acc: acc, hurt: woundMods(C).acc, tired: tiredHit(), by: tiredBy(true), stat: wb.id };
     h.total = hitTotal(h);
     current.hit = h;
     markMatches(els, finals, m);
@@ -321,7 +321,7 @@ function showHit(w, h, m, wb) {
   chipEl.hidden = false;
   chipEl.className = 'mult-chip' + (m.mult > 1 ? '' : ' none');
   chipEl.textContent = m.max >= 2 ? m.max + ' matching (' + matched + ')' + (w.nocrit ? ' \u00B7 no crit' : ' · ×' + m.mult) : 'No match';
-  calcEl.textContent = h.vals.join(' + ') + (h.stat ? plus('half ' + STAT_SHORT[h.stat], h.bonus) : '') + (h.innate ? plus('Innate', h.innate) : '') + (h.acc ? plus('Accuracy', h.acc) : '') + (h.hurt ? plus('Wound', h.hurt) : '') + (h.tired ? plus('Fatigue', h.tired) : '') + ' = ' + h.total;
+  calcEl.textContent = h.vals.join(' + ') + (h.stat ? plus('half ' + STAT_SHORT[h.stat], h.bonus) : '') + (h.innate ? plus('Innate', h.innate) : '') + (h.acc ? plus('Accuracy', h.acc) : '') + (h.hurt ? plus('Wound', h.hurt) : '') + (h.tired ? plus(h.by || 'Fatigue', h.tired) : '') + ' = ' + h.total;
   showAsk(w, m, wb);
 }
 
@@ -465,6 +465,7 @@ diceEl.addEventListener('click', pickDie);
 diceEl.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') pickDie(e); });
 
 function renderLog() {
+  $('logMore').hidden = rollHistory.length <= 4;
   logEl.innerHTML = '';
   if (!rollHistory.length) {
     var e = document.createElement('li');
@@ -490,7 +491,7 @@ function renderLog() {
       li.querySelector('.l-name').appendChild(mt);
     }
     li.querySelector('.l-total').textContent = h.total;
-    li.querySelector('.l-vals').textContent = h.text || (h.vals.join(' + ') + (h.stat ? plus('half ' + STAT_SHORT[h.stat], h.bonus) : '') + (h.innate ? plus('Innate', h.innate) : '') + (h.acc ? plus('Accuracy', h.acc) : '') + (h.hurt ? plus('Wound', h.hurt) : '') + (h.tired ? plus('Fatigue', h.tired) : '')) + (h.note ? ' \u00B7 ' + h.note : '') + (h.verdict ? ' \u00B7 ' + h.verdict : '');
+    li.querySelector('.l-vals').textContent = h.text || (h.vals.join(' + ') + (h.stat ? plus('half ' + STAT_SHORT[h.stat], h.bonus) : '') + (h.innate ? plus('Innate', h.innate) : '') + (h.acc ? plus('Accuracy', h.acc) : '') + (h.hurt ? plus('Wound', h.hurt) : '') + (h.tired ? plus(h.by || 'Fatigue', h.tired) : '')) + (h.note ? ' \u00B7 ' + h.note : '') + (h.verdict ? ' \u00B7 ' + h.verdict : '');
     logEl.appendChild(li);
   });
 }
@@ -571,8 +572,10 @@ function doDamage(w, btn, wb, mult, effect) {
       setResult(total, w.harm + ' damage');
       if (effect && w.effect) $('dmg').textContent = 'Effect: ' + w.effect;
       if (tech && techEffect(tech)) $('dmg').textContent = tech.name + ': ' + techEffect(tech);
+      var gives = [w.gives, tech && tech.gives].filter(Boolean).join(',');
+      if (gives) $('dmg').textContent += ($('dmg').textContent ? ' ' : '') + 'Target: ' + givesText(gives) + '.';
       logRoll(entry, { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name + ' · ' + kind, n: ds.length, s: w.dmg, tone: w.cls.tone, vals: hurt.vals, matches: 0, mult: mult, total: total, bonus: wb.value + extra, stat: wb.id, text: label });
-      offerHit(total, false, false, current.aim);
+      offerHit(total, false, false, current.aim, gives);
       if (rollHistory.length > 12) rollHistory.pop();
       renderLog();
       showAfterDamage(w, btn);
@@ -676,9 +679,10 @@ function doPoison(w, btn, wb, ammoIt, matchDice) {
     var dmgLabel = hurt.text + (wb.id ? plus(STAT_SHORT[wb.id], wb.damage) : '') + (extra ? plus(STAT_SHORT[tech.bonusDamage], extra) + ' (' + tech.name + ')' : '') + (ambush ? plus('Ambush', ambush) : '') + (xd ? ' + ' + rx + ' (d' + xd + ')' : '') + (wd ? plus('', -r3) + ' (d' + wd + ' wound)' : '');
     var effLabel = a.label + ' d' + size + ' \u2192 ' + re + (matchDice ? ' (d' + a.die + ', +' + matchDice + (matchDice === 1 ? ' size' : ' sizes') + ')' : '');
     setResult(total, w.harm + ' damage', '+ ' + re + ' ' + a.label.toLowerCase());
-    $('dmg').textContent = a.save + ' or poisoned for ' + a.turns + (a.turns === 1 ? ' turn' : ' turns') + '.';
+    var gives = [a.gives, w.gives, tech && tech.gives].filter(Boolean).join(',');
+    $('dmg').textContent = 'Target: ' + givesText(gives) + '.';
     logRoll(entry, { name: (tech ? techLabel(tech, mode) + ' · ' : '') + w.name + ' \u00B7 Damage + ' + a.label, n: hurt.vals.length, s: w.dmg, tone: w.cls.tone, vals: hurt.vals.concat(re), matches: 0, mult: 1, total: total, bonus: wb.value, stat: wb.id, text: 'Damage ' + dmgLabel + ' = ' + total + ' \u00B7 ' + effLabel });
-    offerHit(total, false, false, current.aim);
+    offerHit(total, false, false, current.aim, gives);
     if (rollHistory.length > 12) rollHistory.pop();
     renderLog();
     showAfterDamage(w, btn);

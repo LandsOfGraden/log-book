@@ -28,6 +28,7 @@ function renderTurn() {
   var t = C.turn;
   if (casting) renderCast();
   turnRefs.ap.max = turnAP(C);
+  $('page-roller').classList.toggle('no-ap', t.active && t.ap < 1);
   ['ap', 'up'].forEach(function (k) {
     var r = turnRefs[k];
     r.maxEl.textContent = '/ ' + r.max;
@@ -40,7 +41,7 @@ function renderTurn() {
   $('turnBtn').disabled = $('rollTurnBtn').disabled = !t.active && sesHoldsTurn();
   $('rollAP').textContent = t.ap + ' / ' + turnAP(C);
   $('rollUP').textContent = t.up + ' / ' + TURN_UP;
-  $('actMove').disabled = !!actionBlock('move') || !!t.stance;
+  $('actMove').disabled = !!actionBlock('move') || !!t.stance || condMods(C.conds).stuck;
   $('actUtility').disabled = t.up < 1;
   var check = $('skillGo');
   if (check) {
@@ -64,7 +65,7 @@ function renderTurn() {
 function actionBlock(kind) {
   var t = C.turn, nobody = kind === 'attack' || kind === 'technique' ? noTargets() : '';
   if (nobody) return nobody;
-  if (t.active) return t.ap < 1 ? 'No Action Points left. End your turn, then start your next one.' : '';
+  if (t.active) return t.ap < 1 && !turnAP(C) ? 'You are stunned and have no Action Points this turn.' : t.ap < 1 ? 'No Action Points left. End your turn, then start your next one.' : '';
   if (kind !== 'attack') return 'It is not your turn. Tap Start turn to get your Action Points.';
   return t.up < 1 ? 'No Utility Point left for an opportunity attack. Tap Start turn on your next turn.' : '';
 }
@@ -87,17 +88,21 @@ $('actUtility').addEventListener('click', function () { C.turn.up--; persist(); 
 
 /* Starting a turn refreshes AP and UP. Unspent AP is lost when it ends, while UP stays for a reaction. */
 function toggleTurn() {
-  var t = C.turn, ended = [];
+  var t = C.turn, ended = [], tick = null;
   if (t.active) {
     t.active = false;
     t.ap = 0;
     if (t.stance && --t.stance === 0) ended.push('Fortified Stance');
     if (t.grace && --t.grace === 0) ended.push('Protective Grace');
     if (t.overload) { t.overload = false; ended.push('Aether Overload'); }
+    var less = condEnd(C.conds);
+    C.conds = less.list;
+    ended = ended.concat(less.ended);
   } else {
     t.active = true;
     t.ap = turnAP(C);
-    t.up = TURN_UP;
+    t.up = condMods(C.conds).stun ? 0 : TURN_UP;
+    tick = condTick(C.conds);
     C.spiritUsed = 0;
     t.glass = false;
     C.wounds.forEach(function (w) { w.ready = false; });
@@ -110,10 +115,16 @@ function toggleTurn() {
   persist();
   refreshCombat();
   if (!t.active) sesTurnEnded();
+  /* Bleeding and burning take their damage now, wounds included. */
+  var hurtBy = '';
+  if (tick && tick.n) { hurtBy = tick.text + ': you take ' + tick.n + ' damage.' + withMessage(function () { hurtHealth(tick.n); }); playClink(1); }
+  else if (t.active && !turnAP(C)) hurtBy = 'You are stunned and have no points this turn. End your turn.';
   renderSession();
   var msg = ended.length ? ended.join(' and ') + ' ended.' : (t.active && t.rend ? 'Spell Rend: the enemy now has \u2212' + t.rend + ' AT and DT.' : '');
+  msg = [hurtBy, msg].filter(Boolean).join(' ');
   showNote('featMsg', msg);
   turnNote(msg);
+  showNote('condMsg', '');
   showNote('lifeMsg', '');
   techNote('');
 }
@@ -277,6 +288,8 @@ function takeRest(full) {
   var share = fatigueMods(C).rest, lostEnergy = Math.min(maxOf('energy'), C.lost.energy);
   if (full) C.lost = { health: 0, energy: lostEnergy - Math.floor(lostEnergy * share) };
   var tiredMsg = restFatigue(full);
+  C.conds = C.conds.filter(function (x) { return condById(x.id).lasting; });
+  var curseMsg = full ? curseNight() : '';
   C.turn = normTurn(null);
   C.perf = null;
   C.spiritUsed = 0;
@@ -292,7 +305,7 @@ function takeRest(full) {
   renderWealth();
   ['featMsg', 'lifeMsg', 'tradeMsg'].forEach(function (id) { showNote(id, ''); });
   clearShopNotes();
-  showNote('resMsg', (!full ? 'Rested: once per rest features are ready.' : share === 1 ? 'Full rest: Health, Energy and all limited features restored.' : 'Full rest: Health and all limited features restored, but fatigue ' + (share ? 'halved the Energy you got back.' : 'kept you from getting Energy back.')) + tiredMsg + (treatable.length ? ' You can try to treat your wounds.' : ''));
+  showNote('resMsg', (!full ? 'Rested: once per rest features are ready.' : share === 1 ? 'Full rest: Health, Energy and all limited features restored.' : 'Full rest: Health and all limited features restored, but fatigue ' + (share ? 'halved the Energy you got back.' : 'kept you from getting Energy back.')) + tiredMsg + curseMsg + (treatable.length ? ' You can try to treat your wounds.' : ''));
 }
 $('restBtn').addEventListener('click', function () { takeRest(false); });
 /* A full rest cannot be undone, so it asks for a second tap. */

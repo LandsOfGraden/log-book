@@ -39,6 +39,8 @@ function doOrder(o) {
   if (o.k === 'fat') { setFatigue(Math.max(0, C.fatigue + o.n)); return C.fatigue ? 'Your fatigue is now level ' + C.fatigue + ', ' + FATIGUE[C.fatigue - 1].name + '.' : 'You are no longer fatigued.'; }
   if (o.k === 'wound') { if (C.wounds.length >= WOUNDS.length) return 'You cannot take any more wounds.'; t = gainWound(); woundsChanged(t); return 'You are wounded. ' + t; }
   if (o.k === 'mend') { if (!C.wounds.length) return 'You have no wounds to heal.'; var w = woundInfo(C.wounds.pop()); woundsChanged(''); return (w ? w.name : 'A wound') + ' is healed.'; }
+  if (o.k === 'cond' && condUntag(o.x)) return giveCond(condUntag(o.x).id, Math.max(0, Math.min(COND_TURNS, o.n)), condUntag(o.x).lv);
+  if (o.k === 'uncond' && condById(o.x)) { C.conds = condDrop(C.conds, o.x); condsChanged(''); return 'You are no longer ' + condById(o.x).name.toLowerCase() + '.'; }
   if (o.k === 'rest' || o.k === 'full') return withMessage(function () { takeRest(o.k === 'full'); }).trim();
   if (o.k === 'item') { var it = itemOf(o.x); if (it.id !== o.x) return 'The GM gave you something this version of the app does not know. Refresh the page.'; addToBag(it); persist(); renderChar(); updateOwned(); return 'You receive ' + tradeName(it, it.kind === 'ammo' ? AMMO_BUNDLE : 0) + '. It is in your bag.'; }
   return '\u201C' + o.x + '\u201D';

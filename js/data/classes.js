@@ -28,7 +28,7 @@ var TECHNIQUES = {
      heal is the stat whose value is restored, damage is {n, die, stat} (n dice, 1 if left out), burst is an optional extra on a damage spell ({cost, die, text}), effect is what happens instead, halfMax costs half of maximum Energy, and uses works as it does for features. */
   'healing-touch': { id: 'healing-touch', name: 'Healing Touch', cost: 2, spell: true, tn: 10, healing: true, heal: ['spirit', 'wisdom'],
     text: 'Touch spell. Restore HP equal to half your Spirit plus half your Wisdom (at least 1) to an ally within 1 tile.' },
-  'aethereal-wave': { id: 'aethereal-wave', name: 'Aethereal Wave', cost: 4, spell: true, healing: true,
+  'aethereal-wave': { id: 'aethereal-wave', name: 'Aethereal Wave', cost: 4, spell: true, healing: true, cures: ['poison', 'disease'],
     text: 'Remove one poison or disease from allies within a 3 tile cone.', effect: 'remove one poison or disease from allies within a 3 tile cone.' },
   'overflowing-spirit': { id: 'overflowing-spirit', name: 'Overflowing Spirit', halfMax: true, spell: true, uses: 'full rest',
     text: 'Your healing spells heal twice as much. Lasts 1 minute.', effect: 'your healing spells heal twice as much for 1 minute.' },

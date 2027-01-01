@@ -100,7 +100,7 @@ CLASSES.forEach(function (c) {
   var low = c.id.toLowerCase();
   var basic = { id: 'basic-ammo-' + low, name: 'Class ' + c.id + ' ammo', kind: 'ammo', category: 'ammo', ammo: null, n: 0, s: 0, mult: {}, cls: c };
   var poison = { id: c.id === 'A' ? 'poison-coated-1' : 'poison-coated-1-' + low, name: 'Class ' + c.id + ' poison coated (1)', kind: 'ammo', category: 'ammo', n: 0, s: 0, mult: {}, cls: c,
-    ammo: { label: 'Poison', save: 'Might save 12', turns: 1, die: 4, text: 'Target makes a Might save 12, or is poisoned for 1 turn.' } };
+    ammo: { label: 'Poison', gives: 'poisoned:1:1:Might save 12', die: 4, text: 'Target makes a Might save 12, or is Poisoned (1) for 1 turn.' } };
   [basic, poison].forEach(function (it) { ITEMS.push(it); ITEM_BY_ID[it.id] = it; });
 });
 /* Tools and supplies, mostly from lifestyles. They sit in the bag and have no numbers. */

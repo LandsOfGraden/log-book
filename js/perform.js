@@ -25,6 +25,7 @@ function instrumentFor(t) {
 }
 function tuneNeeds(t) {
   if (statOf('charisma') < t.cha) return 'Needs Charisma ' + t.cha + '. You have ' + num(statOf('charisma')) + '.';
+  if (t.voice && condMods(C.conds).mute) return 'You are silenced and cannot sing.';
   if (t.voice) return C.wounds.some(function (w) { return w.id === 'shattered-jaw'; }) ? 'A Shattered Jaw makes singing impossible.' : '';
   return instrumentFor(t) ? '' : 'You are no longer carrying the instrument.';
 }

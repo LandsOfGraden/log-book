@@ -17,8 +17,8 @@ function gmActing(f) {
   if (foes.length && foes.every(gmDown)) return { text: 'Every enemy is defeated', ready: false };
   if (!gmPlayer(f)) {
     /* Enemies spend their AP on attacks, which are counted, and have no UP to track. */
-    var left = Math.max(0, ENEMY_ATTACKS - f.hits);
-    return { text: apText(left, null) + ' left', ready: !left && !gmOpenAttack(f) };
+    var left = Math.max(0, gmAttacks(f) - f.hits);
+    return { text: gmAttacks(f) ? apText(left, null) + ' left' : 'Stunned', ready: !left && !gmOpenAttack(f) };
   }
   var p = SES.players[f.pid];
   if (!p) return { text: 'Phone not linked', ready: false };
@@ -34,9 +34,10 @@ function turnBarNow() {
   if (!now) return null;
   var next = turnAfter(fight.list, fight.now, gm ? gmDown : function (f) { return f.down; }), me = gm ? null : sesMe(), mine = !!me && now === me;
   var own = mine && C.id === SES.cid, t = C.turn;
+  var conds = gm ? gmConds(now) : own ? C.conds : now.conds;
   var acting = gm ? gmActing(now) : { text: own ? (t.active ? apText(t.ap, t.up) + ' left' : 'Turn ended') : 'Round ' + fight.round, ready: own && t.active && t.ap < 1 };
   return { gm: gm, round: fight.round, mine: mine, ready: acting.ready, go: gm ? 'Next turn' : own && t.active ? 'End turn' : '',
-    who: mine ? 'You' : now.name, tone: gmTone(now.side), text: acting.text,
+    who: mine ? 'You' : now.name, tone: gmTone(now.side), text: acting.text + (!conds.length || acting.text === 'Stunned' ? '' : ' \u00B7 ' + (conds.length === 1 ? condNames(conds) : conds.length + ' conditions')),
     next: !next ? 'Nobody' : next.f === me ? 'You' : next.f.name, nextTone: next ? gmTone(next.f.side) : '', nextText: next && next.wraps ? 'Round ' + (fight.round + 1) : '', soon: !!next && next.f === me };
 }
 function renderTurnBar() {

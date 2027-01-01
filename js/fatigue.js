@@ -4,9 +4,11 @@ function clampFatigue(n) { return Math.max(0, Math.min(FATIGUE.length, clampInt(
 /* The current level's entry, with no penalties when the character is not fatigued. */
 function fatigueMods(c) { return FATIGUE[(c.fatigue || 0) - 1] || { name: '', move: 0, physical: 0, all: 0, rest: 1 }; }
 /* What fatigue adds to a roll: 0 or less. */
-function tiredRoll() { return 0 - fatigueMods(C).all; }
-function tiredSkill(sk) { var f = fatigueMods(C); return 0 - (f.all || (PHYSICAL_SKILLS.indexOf(sk.id) >= 0 ? f.physical : 0)); }
-function turnAP(c) { return fatigueMods(c).ap || TURN_AP; }
+/* Conditions count here too. tiredHit is for hit rolls, which more of them affect. */
+function tiredRoll() { return 0 - fatigueMods(C).all - condMods(C.conds).roll; }
+function tiredHit() { return tiredRoll() - condMods(C.conds).hit; }
+function tiredSkill(sk) { var f = fatigueMods(C); return 0 - (f.all || (PHYSICAL_SKILLS.indexOf(sk.id) >= 0 ? f.physical : 0)) - condMods(C.conds).roll; }
+function turnAP(c) { return condMods(c.conds).stun ? 0 : fatigueMods(c).ap || TURN_AP; }
 
 /* ---- weight ---- */
 function itemWeight(it) { var x = infoOf(it); return x && x.weight !== undefined ? x.weight : (it === UNKNOWN ? 0 : 1); }

@@ -1,11 +1,11 @@
 /* The GM's saved work: the compendium here, shops in js/gm-shops.js and plans in js/gm-plans.js.
    It is kept in LIB, saved on this device apart from the fight (GM), and never sent to players except an open shop's stock. */
 
-var LIB_KEY = 'weaponRoller.world', LIB_APP = 'graden-gm', LIB_FORMAT = 3, SCENES_ON = 12;
+var LIB_KEY = 'weaponRoller.world', LIB_APP = 'graden-gm', LIB_FORMAT = 4, SCENES_ON = 12;
 var ITEM_CATS = [['weapon', 'Weapons'], ['implement', 'Implements'], ['instrument', 'Instruments'], ['armour', 'Armour'], ['shield', 'Shields'], ['ammo', 'Ammo'], ['tool', 'Tools'], ['regional', 'Regional items'], ['pack', 'Packs']];
-var LIB_MAX = { foes: 300, scenes: 300, shops: 60, world: 500, tales: 200, hexes: 8000, maps: 100 };
+var LIB_MAX = { foes: 300, scenes: 300, shops: 60, world: 500, tales: 200, hexes: 8000, maps: 100, hands: 30, notes: 100 };
 /* foes: enemies and NPCs. scenes: narrative encounters. tales: adventures, and one-offs when one is true. maps, hexes and map: js/gm-maps.js and js/gm-map.js. */
-var LIB = { foes: [], scenes: [], shops: [], world: [], tales: [], hexes: [], maps: [], map: null };
+var LIB = { foes: [], scenes: [], shops: [], world: [], tales: [], hexes: [], maps: [], map: null, hands: [], notes: [] };
 var libOpen = {}; /* the uids of the cards that are open */
 var libTimer = 0;
 
@@ -15,7 +15,7 @@ function normList(list, max, fn) { return (Array.isArray(list) ? list : []).filt
 function libUid(d) { return typeof d.uid === 'string' && /^[\w-]{1,40}$/.test(d.uid) ? d.uid : newUid(); }
 function normSide(s) { return s === 'neutral' || s === 'ally' ? s : 'enemy'; }
 function normCreature(d) {
-  var x = { uid: libUid(d), name: gmText(d.name, 30), side: normSide(d.side), note: gmText(d.note, 1000) };
+  var x = { uid: libUid(d), name: gmText(d.name, 30), side: normSide(d.side), note: gmText(d.note, 1000), gives: normGives(d.gives) };
   GM_FIELDS.forEach(function (k) { x[k[0]] = gmInt(d[k[0]], k[2], k[3], k[0] === 'crit' ? ENEMY_CRIT : k[0] === 'die' ? 6 : Math.max(k[2], 1)); });
   return x;
 }
@@ -31,7 +31,7 @@ function normRunning(d) { return { uid: libUid(d), from: gmText(d.from, 40), nam
 function normLib(d) {
   d = d && typeof d === 'object' ? d : {};
   return mapsCheck({ foes: normList(d.foes, LIB_MAX.foes, normCreature), scenes: normList(d.scenes, LIB_MAX.scenes, normScene), shops: normList(d.shops, LIB_MAX.shops, normShop),
-           world: normList(d.world, LIB_MAX.world, normPlace), tales: normList(d.tales, LIB_MAX.tales, normTale),
+           world: normList(d.world, LIB_MAX.world, normPlace), tales: normList(d.tales, LIB_MAX.tales, normTale), hands: normList(d.hands, LIB_MAX.hands, normHand), notes: normList(d.notes, LIB_MAX.notes, normNote),
            hexes: normList(d.hexes, LIB_MAX.hexes, normHex).filter(hexUsed), maps: normList(d.maps, LIB_MAX.maps, normOneMap), map: normMap(d.map) }, d.map);
 }
 function loadLib() {
@@ -123,6 +123,9 @@ function itemFinder(label, onPick) {
 }
 
 /* ---- enemies and NPCs ---- */
+/* Starts again at Nothing, so the next enemy does not get it by mistake. */
+function gmNewClear() { gmNew.gives = ''; $('gmGives').innerHTML = ''; $('gmGives').appendChild(givesPicker(gmNew, function () {})); }
+gmNewClear();
 function gmAddToFight(noteId, x, count) {
   var added = gmAddFoes(x, count);
   gmChanged();
@@ -130,7 +133,7 @@ function gmAddToFight(noteId, x, count) {
   if (typeof noteId === 'string') showNote(noteId, text); else noteId.say(text);
 }
 function foeCard(x) {
-  function sub() { return (x.side === 'enemy' ? 'Enemy' : x.side === 'ally' ? 'Allied NPC' : 'Neutral NPC') + ' \u00B7 AT ' + x.at + ' \u00B7 ' + x.max + ' Health \u00B7 d20' + plus('', x.hit) + ' \u00B7 ' + gmDice(x) + plus('', x.dmg); }
+  function sub() { return (x.side === 'enemy' ? 'Enemy' : x.side === 'ally' ? 'Allied NPC' : 'Neutral NPC') + ' \u00B7 AT ' + x.at + ' \u00B7 ' + x.max + ' Health \u00B7 d20' + plus('', x.hit) + ' \u00B7 ' + gmDice(x) + plus('', x.dmg) + (x.gives ? ' \u00B7 gives ' + givesText(x.gives) : ''); }
   return libCard(x, function () { return x.name || 'Unnamed'; }, sub, function () { return gmTone(x.side); }, function (body, redraw, retitle) {
     var many = gmNumber('1', 'How many ' + x.name), note = libNote();
     body.appendChild(libRow(many, gmBtn('Add to the fight', 'btn', function () { gmAddToFight(note, Object.assign({}, x, { name: x.name || 'Unnamed' }), gmInt(many.value, 1, 20, 1)); })));
@@ -153,6 +156,7 @@ function foeCard(x) {
       grid.appendChild(lab);
     });
     body.appendChild(grid);
+    body.appendChild(givesPicker(x, function () { libSave(); retitle(); }));
     body.appendChild(libField('Notes (only you see these)', x.note, 1000, 3, function (v) { x.note = v; }));
     body.appendChild(libRow(gmBtn('Copy', 'btn ghost', function () { libAdd('foes', normCreature(Object.assign({}, x, { uid: '', name: (x.name + ' copy').slice(0, 30) }))); }), gmSureBtn('Delete', 'Delete ' + x.name, function () { libRemove('foes', x.uid); })));
   });
@@ -229,6 +233,8 @@ function renderScenes() {
 function renderLib() {
   renderFoes();
   libList('libScenes', 'libSceneCount', LIB.scenes.filter(function (s) { return !s.fight; }), sceneCard);
+  renderHands();
+  renderNotes();
   renderShops();
   renderPlans();
   peekCheck();
@@ -242,6 +248,7 @@ $('libAddFoe').addEventListener('click', function () {
   $('libSearch').value = '';
   showNote('gmFoeMsg', libAdd('foes', x) ? 'Saved ' + x.name + ' to your compendium.' : 'Your compendium is full.');
   $('gmFoeName').value = '';
+  gmNewClear();
 });
 $('libAddScene').addEventListener('click', function () { libAdd('scenes', normScene({})); });
 
