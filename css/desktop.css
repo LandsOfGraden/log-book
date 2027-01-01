@@ -124,3 +124,4 @@ body.desk:not(.on-menu) { padding-left: var(--side); padding-right: 0; }
 
 @media (prefers-reduced-motion: reduce) { .desk .sheet { animation: none; } }
 .desk #worldMap { height: 480px; }
+.desk .cols.one { grid-template-columns: minmax(0, 1fr); }

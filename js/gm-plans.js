@@ -61,10 +61,10 @@ function taleClocks(x) {
   taleWorld(x).forEach(function (w) { if (w.kind === 'group') w.clocks.forEach(function (c) { out.push({ clock: c, owner: w }); }); });
   return out;
 }
-/* Every clock now moving: all factions, and the stories ready or being played. */
+/* Every clock now moving: the story being run, and all factions. */
 function allClocks() {
   var out = [];
-  LIB.tales.forEach(function (t) { if (t.state === 'ready' || t.state === 'running') t.clocks.forEach(function (c) { out.push({ clock: c, owner: t }); }); });
+  if (runTale()) runTale().clocks.forEach(function (c) { out.push({ clock: c, owner: runTale() }); });
   worldOf('group').forEach(function (w) { w.clocks.forEach(function (c) { out.push({ clock: c, owner: w }); }); });
   return out;
 }
@@ -170,7 +170,6 @@ function clockFold(x) {
 }
 function renderMotion() {
   var list = allClocks(), host = $('clockList');
-  $('clockPanel').hidden = !list.length;
   host.innerHTML = '';
   list.forEach(function (r) { host.appendChild(clockView(r.clock, r.owner)); });
 }
@@ -356,9 +355,9 @@ function castFold(x) {
 }
 function secretFold(x) {
   function note() {
-    var all = 0, got = 0;
-    x.secrets.forEach(function (s) { s.clues.forEach(function (c) { all++; if (c.found) got++; }); });
-    return all ? got + ' of ' + all + ' clues found' : countText(x.secrets);
+    var all = 0;
+    x.secrets.forEach(function (s) { all += s.clues.length; });
+    return all ? x.secrets.length + ' \u00B7 ' + all + (all === 1 ? ' clue' : ' clues') : countText(x.secrets);
   }
   return planFold(x, 'secrets', 'Secrets and clues', note, function (body, again, tell) {
     body.appendChild(el('p', 'hint', 'Give each secret at least ' + CLUES_MIN + ' clues in different places, so the story never hangs on one roll.'));
@@ -367,8 +366,7 @@ function secretFold(x) {
       box.appendChild(libField('Secret ' + (i + 1), s.text, 500, 2, function (v) { s.text = v; }));
       s.clues.forEach(function (c, j) {
         var row = el('div', 'clue');
-        row.appendChild(planTick('Clue ' + (j + 1) + ' found', c.found, function (on) { c.found = on; tell(); }));
-        row.appendChild(libField('What it shows', c.text, 300, 2, function (v) { c.text = v; }));
+        row.appendChild(libField('Clue ' + (j + 1) + ': what it shows', c.text, 300, 2, function (v) { c.text = v; }));
         var where = worldSelect('Where', 'place', c.place, function (v) { c.place = v; });
         if (where) row.appendChild(where);
         row.appendChild(libRow(gmSureBtn('Remove clue', 'Remove clue ' + (j + 1), function () { s.clues.splice(s.clues.indexOf(c), 1); libSave(); again(); })));
@@ -392,15 +390,14 @@ function checkFold(x) {
 function taleCard(x) {
   function sub() {
     var place = placeOf(x.place), s = shapeOf(x);
-    return kindName(TALE_STATES, x.state) + (s ? ' \u00B7 ' + s.name : '') + (place ? ' \u00B7 ' + nameOf(place) : '') + (x.steps.length ? ' \u00B7 Scenes: ' + stepsDone(x) : '');
+    return kindName(TALE_STATES, x.state) + (s ? ' \u00B7 ' + s.name : '') + (place ? ' \u00B7 ' + nameOf(place) : '') + (x.steps.length ? ' \u00B7 ' + playSteps(x).length + (playSteps(x).length === 1 ? ' scene' : ' scenes') : '');
   }
-  return libCard(x, function () { return x.name || (x.one ? 'Untitled one-off' : 'Untitled adventure'); }, sub, function () { return x.state === 'running' ? 'a' : x.one ? 'b' : 'gold'; }, function (card, redraw, retitle) {
+  var li = libCard(x, function () { return taleName(x); }, sub, function () { return x.state === 'running' ? 'a' : x.one ? 'b' : 'gold'; }, function (card, redraw, retitle) {
     var body = el('div', 'plan-body'), s = shapeOf(x), check = checkFold(x), steps = stepFold(x);
     var fights = combatFold(x, function () { if (steps.open) steps.again(); else { steps.lastChild.innerHTML = ''; steps.tell(); } retitle(); });
     card.appendChild(body);
     body.appendChild(planTwo(libField('Title', x.name, 60, 0, function (v) { x.name = v; retitle(); }),
-                             libSelect('Progress', TALE_STATES, x.state, function (v) { x.state = v; libSave(); retitle(); renderMotion(); renderPlay(); })));
-    if (x.state !== 'running') body.appendChild(el('p', 'hint', 'Set Progress to Being played to run it from your Main page.'));
+                             libSelect('Status', TALE_STATES.filter(function (s) { return s[0] !== 'running' || x.state === 'running'; }), x.state, function (v) { x.state = v; libSave(); retitle(); renderMotion(); renderRun(); })));
     body.appendChild(planTwo(libSelect('Shape', [['', 'Not chosen']].concat(TALE_SHAPES.map(function (t) { return [t.id, t.name]; })), x.shape, function (v) { x.shape = v; libSave(); redraw(); }),
                              worldSelect('Main place', 'place', x.place, function (v) { x.place = v; retitle(); })));
     if (s) body.appendChild(el('p', 'hint', s.text));
@@ -421,6 +418,13 @@ function taleCard(x) {
     steps.addEventListener('change', function () { fights.lastChild.innerHTML = ''; if (fights.open) fights.again(); else fights.tell(); });
     steps.addEventListener('click', function () { setTimeout(function () { if (fights.open) fights.again(); else { fights.lastChild.innerHTML = ''; fights.tell(); } }, 0); });
   });
+  /* The two things to do with a story, always in view. */
+  var head = li.firstChild, edit = gmBtn('', 'btn ghost', function () { head.click(); });
+  function word() { var open = head.getAttribute('aria-expanded') === 'true'; edit.textContent = open ? 'Close' : 'Edit'; edit.setAttribute('aria-label', edit.textContent + ' ' + taleName(x)); }
+  head.addEventListener('click', word);
+  word();
+  li.insertBefore(libRow(gmBtn(x.state === 'running' ? 'Continue running' : 'Run', 'btn', function () { startRun(x); }, 'Run ' + taleName(x)), edit), li.lastChild);
+  return li;
 }
 
 /* ---- drawing ---- */
@@ -455,12 +459,13 @@ function planLists() {
   libList('oneList', 'oneCount', LIB.tales.filter(function (x) { return x.one; }), taleCard);
 }
 function renderPlans() {
+  renderMode();
   renderWorld();
   renderCombats();
   renderMap();
   renderMotion();
   planLists();
-  renderPlay();
+  renderRun();
 }
 WORLD_KINDS.forEach(function (k) {
   $('worldNew').appendChild(gmBtn('+ ' + k[1], 'chip', function () { var x = normPlace({ kind: k[0], map: LIB.map.now }); $('worldSearch').value = ''; if (worldShow !== k[0]) worldShow = 'all'; if (libAdd('world', x)) openWorld(x.uid, true); }, 'New ' + k[1].toLowerCase()));

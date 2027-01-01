@@ -102,7 +102,7 @@ function flowLine(svg, id, x1, y1, x2, y2, arrow) {
 /* The flowchart, or null when nothing is linked yet. */
 function flowChart(x) {
   var plan = flowPlan(x), host = el('div', 'flow'), chart = el('div', 'flow-chart'), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  var y = 0, cols = 1, now = flowNow(x), nexts = now ? stepNext(x, now).map(function (r) { return r.step; }) : [], id = 'flowArrow' + (++flowIds);
+  var y = 0, cols = 1, now = runOn() ? flowNow(x) : null, nexts = now ? stepNext(x, now).map(function (r) { return r.step; }) : [], id = 'flowArrow' + (++flowIds);
   if (!plan.rows.length) return null;
   plan.rows.forEach(function (row, n) {
     row.y = y;
@@ -133,8 +133,8 @@ function flowChart(x) {
       var s = it.step, b, loops, bits;
       if (!s) return;
       loops = plan.back.filter(function (r) { return r[0] === s; }).map(function (r) { return x.steps.indexOf(r[1]) + 1; });
-      bits = [s === now ? 'Now' : s.done ? '\u2713 Done' : s.kind === 'end' ? 'Ending' : s.kind ? kindName(STEP_KINDS, s.kind) : '', loops.length ? '\u21A9 to ' + loops.join(', ') : ''].filter(Boolean).join(' \u00B7 ');
-      b = el('button', 'flow-box' + (s === now ? ' now' : s.done ? ' done' : nexts.indexOf(s) >= 0 ? ' next' : '') + (s.kind === 'end' ? ' end' : ''));
+      bits = [s === now ? 'Now' : s.done && runOn() ? '\u2713 Done' : s.kind === 'end' ? 'Ending' : s.kind ? kindName(STEP_KINDS, s.kind) : '', loops.length ? '\u21A9 to ' + loops.join(', ') : ''].filter(Boolean).join(' \u00B7 ');
+      b = el('button', 'flow-box' + (s === now ? ' now' : s.done && runOn() ? ' done' : nexts.indexOf(s) >= 0 ? ' next' : '') + (s.kind === 'end' ? ' end' : ''));
       b.type = 'button';
       b.title = stepLabel(x, s);
       b.setAttribute('aria-haspopup', 'dialog');
@@ -158,7 +158,7 @@ function flowView(x) {
   if (loose.length) {
     var part = el('div', 'peek-links');
     part.appendChild(el('div', 'res-label', chart ? 'Could happen any time' : 'Scenes'));
-    loose.forEach(function (s) { var row = playLine(stepLabel(x, s), (s.done ? '\u2713 Done' + (stepSub(s) ? ' \u00B7 ' : '') : '') + stepSub(s), gmBtn('Open', 'btn ghost', function () { openStep(s.uid); }, 'Open ' + stepLabel(x, s))); part.appendChild(row); });
+    loose.forEach(function (s) { var row = playLine(stepLabel(x, s), (s.done && runOn() ? '\u2713 Done' + (stepSub(s) ? ' \u00B7 ' : '') : '') + stepSub(s), gmBtn('Open', 'btn ghost', function () { openStep(s.uid); }, 'Open ' + stepLabel(x, s))); part.appendChild(row); });
     box.appendChild(part);
   }
   return box;
@@ -179,7 +179,7 @@ function newStep(x) {
 function sceneRead(body, scene) {
   peekLinks(body, 'Combat', scene.fight ? [[sceneName(scene), combatSub(scene), 'scenes', scene.uid]] : []);
   if (!scene.fight) peekText(body, 'Encounter', sceneName(scene) + (scene.read ? '\n' + scene.read : ''), true);
-  body.appendChild(libRow(gmBtn('Put on the Roller', 'btn', function () { startScene(scene); })));
+  if (runOn()) body.appendChild(libRow(gmBtn('Put on the Roller', 'btn', function () { startScene(scene); })));
 }
 function stepRead(body, s) {
   var x = taleOfStep(s.uid), scene = libFind('scenes', s.scene), place = placeOf(s.place), from;
@@ -190,7 +190,9 @@ function stepRead(body, s) {
   peekLinks(body, 'Leads to', rows(stepNext(x, s)));
   from = stepFrom(x, s);
   peekLinks(body, 'Comes from', rows(from));
+  if (!runOn()) return;
   body.appendChild(planTick(s.kind === 'end' ? 'This is how it ended' : 'This scene is done', s.done, function (on) { s.done = on; }));
+  if (x === runTale() && s !== flowNow(x)) body.appendChild(libRow(gmBtn('Play this scene now', 'btn', function () { closePeek(); runGo(x, s); })));
 }
 function stepForm(body, s, redraw, retitle) {
   var x = taleOfStep(s.uid), i = x.steps.indexOf(s), taken = stepNext(x, s).map(function (r) { return r.step; }), left = x.steps.filter(function (o) { return o !== s && taken.indexOf(o) < 0; });
@@ -229,7 +231,7 @@ function stepForm(body, s, redraw, retitle) {
 
 /* ---- the Scenes part of a story on the Plans page ---- */
 function stepFold(x) {
-  return planFold(x, 'steps', 'Scenes', function () { return x.steps.length ? stepsDone(x) : ''; }, function (body, again) {
+  return planFold(x, 'steps', 'Scenes', function () { return countText(playSteps(x)); }, function (body, again) {
     body.appendChild(el('p', 'hint', 'What could lead to what, not a script. Tap a scene to read or change it, and to choose what it leads to.'));
     if (x.steps.length > 1 && !x.steps.some(function (s) { return stepLinked(x, s); })) body.appendChild(libRow(gmBtn('Link them in this order', 'btn', function () { linkInOrder(x); again(); })));
     body.appendChild(flowView(x));
@@ -237,33 +239,3 @@ function stepFold(x) {
   });
 }
 
-/* ---- what comes next, on the Main page ---- */
-function flowPlay(box, x, again) {
-  var now = flowNow(x), nexts = now ? stepNext(x, now) : [], scene = now && libFind('scenes', now.scene), to = now && placeOf(now.place), at = placeOf(x.at) || placeOf(x.place), head, others;
-  if (!x.steps.length) return;
-  function go(s) { flowGo(x, s); again(); planLists(); var n = box.querySelector('.flow-now'); if (n) n.focus(); }
-  function rows(label, list) {
-    if (!list.length) return;
-    playHead(box, label);
-    list.forEach(function (r) { box.appendChild(playLine(stepLabel(x, r.step), [r.link ? r.link.text : '', stepSub(r.step)].filter(Boolean).join(' \u00B7 '), gmBtn('Go', 'btn', function () { go(r.step); }, 'Go to ' + stepLabel(x, r.step)))); });
-  }
-  if (now) {
-    head = el('div', 'flow-now');
-    head.tabIndex = -1;
-    head.appendChild(el('div', 'res-label', now.kind === 'end' ? 'How it ends' : 'Happening now'));
-    head.appendChild(el('b', null, stepLabel(x, now)));
-    if (stepSub(now)) head.appendChild(el('span', 'hint', stepSub(now)));
-    if (now.text.trim() && now.text.trim() !== stepName(now)) head.appendChild(el('p', 'scene-text', now.text));
-    head.appendChild(libRow(scene ? gmBtn(scene.fight ? 'Start combat' : 'Start encounter', 'btn', function () { startScene(scene); }) : null,
-      to && to !== at ? gmBtn('Move the party to ' + nameOf(to), 'btn ghost', function () { x.at = to.uid; partyTo(x.at); again(); }) : null,
-      gmBtn('Open', 'btn ghost', function () { openStep(now.uid); }, 'Open ' + stepLabel(x, now)),
-      gmBtn('Undo', 'btn ghost', function () { flowBack(x); again(); planLists(); }, 'Undo: go back to the scene before')));
-    box.appendChild(head);
-  }
-  if (now) rows(nexts.length > 1 ? 'What\u2019s next: the players choose' : 'What\u2019s next', nexts);
-  else rows('Start with', flowStarts(x).map(function (s) { return { step: s }; }));
-  if (now && !nexts.length) box.appendChild(el('p', 'hint', now.kind === 'end' ? 'The story ends here. Set its Progress to Finished on the Plans page when you are done.' : 'Nothing is linked after this scene. Open it and tap Edit to add what comes next.'));
-  others = x.steps.filter(function (s) { return s !== now && !nexts.some(function (r) { return r.step === s; }); });
-  if (others.length) box.appendChild(libSelect('Jump to any scene', [['', 'Choose']].concat(others.map(function (s) { return [s.uid, stepLabel(x, s) + (s.done ? ' (done)' : '')]; })), '', function (v) { if (v) go(stepIn(x, v)); }));
-  if (x.steps.some(function (s) { return stepLinked(x, s); })) box.appendChild(planFold(x, 'chart', 'Flowchart', function () { return ''; }, function (body) { body.appendChild(flowView(x)); }));
-}

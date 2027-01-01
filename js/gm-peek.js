@@ -49,14 +49,16 @@ function drawPeek() {
   $('peekUp').hidden = !back;
   $('peekUp').textContent = back ? '\u2039 ' + peekTitle(back) : '';
   $('peekUp').setAttribute('aria-label', back ? 'Back to ' + peekTitle(back) : 'Back');
+  /* Nothing can be changed while an adventure is being run. */
+  if (runOn()) p.edit = false;
   $('peekEdit').textContent = p.edit ? 'Read' : 'Edit';
-  $('peekEdit').hidden = x === MAP_LIST;
+  $('peekEdit').hidden = x === MAP_LIST || runOn();
   $('peekSub').textContent = peekSub(p);
   body.innerHTML = '';
   if (p.edit) ({ world: worldForm, scenes: combatForm, steps: stepForm, hexes: hexForm, maps: mapForm })[p.kind](body, x, redraw, function () { peekDirty = true; title(); $('peekSub').textContent = peekSub(p); });
   else {
     ({ world: worldRead, scenes: combatRead, steps: stepRead, hexes: hexRead, maps: mapRead })[p.kind](body, x);
-    if (!body.firstChild) body.appendChild(el('p', 'hint', 'Nothing written yet. Tap Edit to add to it.'));
+    if (!body.firstChild) body.appendChild(el('p', 'hint', runOn() ? 'Nothing written here.' : 'Nothing written yet. Tap Edit to add to it.'));
   }
   body.scrollTop = p.top;
 }
@@ -96,7 +98,7 @@ function worldRead(body, x) {
           peekText(inner, 'What is here', a.notes, true);
           peekText(inner, 'Ways out', a.exits, true);
           if (s && s.fight) peekLinks(inner, 'Combat', [[sceneName(s), combatSub(s), 'scenes', s.uid]]);
-          inner.appendChild(libRow(gmBtn('Put this on the Roller', 'btn ghost', function () { startArea(x, a); }, 'Put ' + (a.name || 'this area') + ' on the Roller')));
+          if (runOn()) inner.appendChild(libRow(gmBtn('Put this on the Roller', 'btn ghost', function () { startArea(x, a); }, 'Put ' + (a.name || 'this area') + ' on the Roller')));
         }));
       });
       body.appendChild(rooms);
@@ -109,7 +111,7 @@ function worldRead(body, x) {
     body.appendChild(placeMapRow(x));
     if (here) body.appendChild(el('p', 'hint', 'The party is here.'));
     body.appendChild(libRow(here ? null : gmBtn('Move the party here', 'btn ghost', function () { partyTo(x.uid); peekDirty = true; drawPeek(); }),
-                            gmBtn(x.locked ? 'Unlock its position' : 'Lock its position', 'btn ghost', function () { x.locked = !x.locked; libSave(); renderMap(); drawPeek(); }, (x.locked ? 'Unlock ' : 'Lock ') + nameOf(x) + ' on the map')));
+                            runOn() ? null : gmBtn(x.locked ? 'Unlock its position' : 'Lock its position', 'btn ghost', function () { x.locked = !x.locked; libSave(); renderMap(); drawPeek(); }, (x.locked ? 'Unlock ' : 'Lock ') + nameOf(x) + ' on the map')));
   }
   if (home) peekLinks(body, x.kind === 'group' ? 'Based at' : 'Found at', worldLinks([home]));
   if (group) peekLinks(body, 'Faction', worldLinks([group]));

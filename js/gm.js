@@ -8,6 +8,7 @@ var GM = { list: [], active: false, begun: 0, round: 0, now: '', morale: 0, spen
   tray: '', ready: false, /* js/gm-tray.js */
   mapOn: '', /* the map is shown to players: an id for this showing (js/map-view.js) */
   mapUid: '', /* which map that is */
+  planRun: false, run: '', /* whether the Plans page is running a story rather than building, and which (js/gm-play.js) */
   scenes: [], /* narrative encounters running now: { uid, name, read, notes, shown } (js/gm-lib.js) */
   orders: [], /* what the GM has done to players that their devices have not confirmed yet (js/gm-party.js) */
   shop: null }; /* the open shop: { id, to, at } (js/gm-shops.js) */
@@ -60,6 +61,8 @@ function loadGM() {
   GM.ready = d.ready === true;
   GM.scenes = normList(d.scenes, SCENES_ON, normRunning);
   GM.orders = normList(d.orders, 200, normOrder);
+  GM.planRun = d.planRun === true;
+  GM.run = gmText(d.run, 40);
   GM.mapOn = gmText(d.mapOn, 40);
   GM.mapUid = gmText(d.mapUid, 40) || (GM.mapOn ? 'main' : '');
   GM.shop = d.shop && typeof d.shop === 'object' ? { id: gmText(d.shop.id, 40), to: gmText(d.shop.to, 80), at: gmText(d.shop.at, 40) } : null;

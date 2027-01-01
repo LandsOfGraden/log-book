@@ -69,7 +69,7 @@ function routeText(from, r) { return [r.link.text, mapFar(from, r.place)].filter
 
 /* ---- the party ---- */
 function partyWhere() {
-  var on = LIB.map.party, t = LIB.tales.find(function (x) { return x.state === 'running'; }), p = placeOf(on) || (landFrom(on) ? null : t && (placeOf(t.at) || placeOf(t.place)));
+  var on = LIB.map.party, t = runTale(), p = placeOf(on) || (landFrom(on) ? null : t && (placeOf(t.at) || placeOf(t.place)));
   if (p && p.q === null) mapSettle(p.map);
   return p ? { q: p.q, r: p.r, map: p.map } : landFrom(on);
 }
@@ -78,7 +78,7 @@ function partyHex(id) { var w = partyWhere(); return w && w.map === (id || LIB.m
 /* to: a location's uid or a hexagon's. A story being played follows when it is a location, and so does the map on screen. */
 function partyTo(to) {
   LIB.map.party = to;
-  if (placeOf(to)) LIB.tales.forEach(function (t) { if (t.state === 'running') t.at = to; });
+  if (placeOf(to) && runTale()) runTale().at = to;
   var w = partyWhere();
   if (w && w.map !== LIB.map.now) { LIB.map.now = w.map; mapNow = null; }
   libSave();
@@ -130,7 +130,7 @@ function mapPin(m, p) {
   g.style.setProperty('--tone', 'var(--' + worldTone(p) + ')');
   g.setAttribute('tabindex', '0');
   g.setAttribute('role', 'button');
-  g.setAttribute('aria-label', nameOf(p) + (p.locked ? '. Locked in place.' : '. Use the arrow keys to move it.'));
+  g.setAttribute('aria-label', nameOf(p) + (runOn() ? '' : p.locked ? '. Locked in place.' : '. Use the arrow keys to move it.'));
   /* Moves it to a free hexagon. The paths follow, and one that has never had a route reaches for the nearest location. */
   function go(h) {
     var paths;
@@ -145,7 +145,7 @@ function mapPin(m, p) {
     hexRoads(m, paths);
   }
   function settle() { if (near) { p.links.push({ to: near.uid, text: '' }); p.tied = true; near = null; } libSave(); renderMap(); }
-  g.addEventListener('pointerdown', function (e) { if (mapTool || p.locked || e.button) return; from = { x: e.clientX, y: e.clientY }; moved = false; try { g.setPointerCapture(e.pointerId); } catch (err) {} });
+  g.addEventListener('pointerdown', function (e) { if (mapTool || p.locked || runOn() || e.button) return; from = { x: e.clientX, y: e.clientY }; moved = false; try { g.setPointerCapture(e.pointerId); } catch (err) {} });
   g.addEventListener('pointermove', function (e) {
     var box;
     if (hexPinching) from = null;
@@ -160,7 +160,7 @@ function mapPin(m, p) {
   g.addEventListener('pointercancel', drop);
   g.addEventListener('keydown', function (e) {
     var d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], again;
-    if (!d || p.locked) return;
+    if (!d || p.locked || runOn()) return;
     e.preventDefault();
     go({ q: p.q + d[0], r: p.r + d[1] });
     settle();
@@ -265,26 +265,26 @@ function renderMapTools() {
     b.setAttribute('aria-pressed', String(mapTool === t[0]));
     host.appendChild(b);
   });
-  $('mapHint').textContent = mapTool ? (mapTool === 'none' ? 'Clearing.' : 'Painting ' + biomeName(mapTool) + '.') + ' Tap or drag across hexagons. Choose Select when you are finished.' + (mapFull ? ' Two fingers move the map.' : '') : !places.length ? 'Nothing here yet. Tap a hexagon and choose Make this a location, or paint the land first.' : 'Drag a location and it snaps into a hexagon, with its paths following. Drag the flag to move the party. Tap any hexagon to open it.';
+  $('mapHint').textContent = mapTool ? (mapTool === 'none' ? 'Clearing.' : 'Painting ' + biomeName(mapTool) + '.') + ' Tap or drag across hexagons. Choose Select when you are finished.' + (mapFull ? ' Two fingers move the map.' : '') : runOn() ? 'Drag the flag to move the party. Tap any hexagon to read about it.' : !places.length ? 'Nothing here yet. Tap a hexagon and choose Make this a location, or paint the land first.' : 'Drag a location and it snaps into a hexagon, with its paths following. Drag the flag to move the party. Tap any hexagon to open it.';
   share.innerHTML = '';
   if (places.length && !partyHex()) share.appendChild(libRow(gmBtn(partyWhere() ? 'Bring the party to this map' : 'Put the party on the map', 'btn ghost', function () { partyTo((places.find(function (p) { return p.type === 'hub'; }) || places[0]).uid); })));
   if (SES.role !== 'gm') { share.appendChild(el('p', 'hint', 'Start a session on your Main page to show this map to your players.')); return; }
-  share.appendChild(el('p', 'hint', (GM.mapOn && !showing ? 'Players are looking at ' + mapName(mapOf(GM.mapUid)) + '. Here they would see' : showing ? 'Players can see' : 'Players would see') + ' the land, distances, and ' + seen + ' of ' + places.length + ' locations by name. To hide one, open it, tap Edit and tick Hidden from players.'));
+  share.appendChild(el('p', 'hint', (GM.mapOn && !showing ? 'Players are looking at ' + mapName(mapOf(GM.mapUid)) + '. Here they would see' : showing ? 'Players can see' : 'Players would see') + ' the land, distances, and ' + seen + ' of ' + places.length + ' locations by name.' + (runOn() ? '' : ' To hide one, open it, tap Edit and tick Hidden from players.')));
   share.appendChild(libRow(gmBtn(showing ? 'Hide the map from players' : 'Show this map to players', showing ? 'btn ghost' : 'btn', function () { GM.mapOn = showing ? '' : newUid(); GM.mapUid = showing ? '' : here.uid; gmChanged(); renderMapTools(); })));
 }
 function mapZoom(n) { mapSize = hexSize(n); renderMap(); }
 $('mapLess').addEventListener('click', function () { mapZoom(mapSize / HEX_STEP); });
 $('mapMore').addEventListener('click', function () { mapZoom(mapSize * HEX_STEP); });
 $('mapKm').addEventListener('input', function () { var n = gmInt(this.value.trim(), 1, 1000, null); if (n) { mapHere().km = n; libSave(); } });
-$('mapKm').addEventListener('change', function () { this.value = mapHere().km; renderPlay(); });
+$('mapKm').addEventListener('change', function () { this.value = mapHere().km; });
 MAP_UNITS.forEach(function (u) { var o = el('option', null, u[1]); o.value = u[0]; $('mapUnit').appendChild(o); });
-$('mapUnit').addEventListener('change', function () { mapHere().unit = this.value; libSave(); renderPlay(); });
+$('mapUnit').addEventListener('change', function () { mapHere().unit = this.value; libSave(); });
 window.addEventListener('resize', function () { if ($('worldMap').clientWidth && LIB.map) renderMap(); });
 
 /* ---- filling the screen ---- */
 function openMap() {
   if (mapFull) return;
-  if (deskOn) { goTo('gm-plans'); return; }
+  if (deskOn) return;
   mapFull = location.hash || '#';
   $('mapFullBody').appendChild($('mapIn'));
   $('mapFull').hidden = false;

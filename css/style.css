@@ -1260,3 +1260,16 @@ body:not(.desk) .map-view .plan-in { max-height: 30vh; overflow: auto; }
   .map-full .map-bar .adj-amt { width: 44px; }
   .map-full .plan-fold { min-height: 0; overflow: auto; }
 }
+
+/* Building or running on the Plans page. Running has its own green heading, and hides what only belongs to building. */
+.mode-pick { grid-template-columns: repeat(2, 1fr); margin-bottom: 14px; }
+.run-mode .mode-pick button[aria-pressed="true"] { background: var(--a); color: var(--surface); }
+.run-head { padding: 12px 14px; margin-bottom: 10px; border: 2px solid var(--a); background: var(--surface); border-radius: calc(12px * var(--round)); }
+.run-head h1 { margin: 2px 0; font-size: 24px; line-height: 1.15; overflow-wrap: anywhere; }
+.run-head p { margin: 0; color: var(--muted); font-size: 15px; }
+.run-flag { font-size: 13px; font-weight: 800; color: var(--a); }
+.run-tabs { margin-bottom: 12px; }
+.run-back { width: 100%; margin-bottom: 10px; text-align: left; }
+.desk .run-back { display: none; }
+.run-mode :is(#mapPanel, .map-full) :is(.plan-fold, .map-bar > label, #mapUnit) { display: none; }
+body:not(.run-mode) .clock .step { display: none; }

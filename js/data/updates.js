@@ -13,6 +13,14 @@ var ROADMAP = [
 
 /* What's new, newest first. The top entry's version is the app version shown on the main menu. */
 var UPDATES = [
+  { version: '0.62.0', title: 'Build it, then run it', notes: [
+    'The GM Plans page now has two sides. Build is for writing your world and adventures. Run is for playing them.',
+    'Run shows one adventure at a time, in four parts: Now, Place, Clues and Scenes. It starts with your hook and the first scene.',
+    'Nothing you wrote can be changed while running, and locations stay put on the map. Switch to Build to edit.',
+    'Every adventure has its own Run and Edit buttons. Start over clears your progress but keeps what you wrote.',
+    'After starting a combat, a button on the Roller takes you back to your adventure.',
+    'Scenes that were never linked now play in the order they are listed.'
+  ] },
   { version: '0.61.0', title: 'Maps inside maps', notes: [
     'GMs can build as many maps as they like and keep them inside each other: a world, a valley in it, a cave in the valley.',
     'A location can lead to its own map. Each map has its own scale, in km, miles, metres or feet.',

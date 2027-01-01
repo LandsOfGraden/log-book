@@ -41,6 +41,7 @@ function visitMap(uid) {
   mapNow = null;
   libSave();
   closePeek();
+  if (runOn() && runTale()) { runPart = 'place'; renderRun(); }
   openMap();
   renderMap();
 }
@@ -89,18 +90,18 @@ function mapListRead(body) {
     var m = r[0], row = playLine(mapName(m), mapSub(m), gmBtn('Show', 'btn ghost', function () { visitMap(m.uid); }, 'Show ' + mapName(m)));
     row.style.setProperty('--deep', Math.min(r[1], 6));
     if (r[1]) row.classList.add('inner');
-    row.appendChild(gmBtn('Edit', 'btn ghost', function () { openPeek('maps', m.uid, true); }, 'Edit ' + mapName(m)));
+    if (!runOn()) row.appendChild(gmBtn('Edit', 'btn ghost', function () { openPeek('maps', m.uid, true); }, 'Edit ' + mapName(m)));
     list.appendChild(row);
   });
   body.appendChild(list);
-  body.appendChild(libRow(gmBtn('New map', 'btn', function () { var m = mapNew(''); if (m) openPeek('maps', m.uid, true); })));
+  if (!runOn()) body.appendChild(libRow(gmBtn('New map', 'btn', function () { var m = mapNew(''); if (m) openPeek('maps', m.uid, true); })));
 }
 function mapRead(body, m) {
   if (m === MAP_LIST) { mapListRead(body); return; }
   peekLinks(body, 'Reached from', worldLinks(worldOf('place').filter(function (p) { return p.inside === m.uid; })));
   peekLinks(body, 'Maps inside', mapsIn(m.uid).map(function (o) { return [mapName(o), mapSub(o), 'maps', o.uid]; }));
   peekLinks(body, 'Locations', worldLinks(mapPlaces(m.uid)));
-  body.appendChild(libRow(gmBtn('Show this map', 'btn', function () { visitMap(m.uid); }), mapNewBtn(m)));
+  body.appendChild(libRow(gmBtn('Show this map', 'btn', function () { visitMap(m.uid); }), runOn() ? null : mapNewBtn(m)));
 }
 function mapNewBtn(m) { return gmBtn('New map inside', 'btn ghost', function () { var x = mapNew(m.uid); if (x) openPeek('maps', x.uid, true); }); }
 function mapForm(body, m, redraw, retitle) {
@@ -110,7 +111,7 @@ function mapForm(body, m, redraw, retitle) {
   var far = libField('Each hexagon is about', String(m.km), 4, 0, function (v) { var n = gmInt(v.trim(), 1, 1000, null); if (n) { m.km = n; retitle(); } });
   far.querySelector('input').inputMode = 'numeric';
   body.appendChild(planTwo(far, libSelect('Measured in', MAP_UNITS, m.unit, function (v) { m.unit = v; libSave(); retitle(); })));
-  body.appendChild(libRow(gmBtn('Show this map', 'btn', function () { visitMap(m.uid); }), mapNewBtn(m)));
+  body.appendChild(libRow(gmBtn('Show this map', 'btn', function () { visitMap(m.uid); }), runOn() ? null : mapNewBtn(m)));
   if (m.uid === 'main') return;
   body.appendChild(el('p', 'hint', 'If you delete this map, its painted land goes. Its locations, and any maps inside it, move to ' + mapName(mapOf(m.up || 'main')) + '.'));
   body.appendChild(libRow(gmSureBtn('Delete map', 'Delete ' + mapName(m), function () { mapRemove(m); })));
@@ -118,7 +119,7 @@ function mapForm(body, m, redraw, retitle) {
 /* In a location's pop-up: the map it leads to, or a way to make one. */
 function placeMapRow(p) {
   var m = p.inside && libFind('maps', p.inside);
-  return libRow(m ? gmBtn('Go to ' + mapName(m), 'btn', function () { visitMap(m.uid); }) : gmBtn('Make a map inside', 'btn ghost', function () { var x = mapNew(p.map, p); if (x) visitMap(x.uid); }, 'Make a map inside ' + nameOf(p)),
+  return libRow(m ? gmBtn('Go to ' + mapName(m), 'btn', function () { visitMap(m.uid); }) : runOn() ? null : gmBtn('Make a map inside', 'btn ghost', function () { var x = mapNew(p.map, p); if (x) visitMap(x.uid); }, 'Make a map inside ' + nameOf(p)),
                 LIB.maps.length > 1 && p.map !== LIB.map.now ? gmBtn('Show on ' + mapName(mapOf(p.map)), 'btn ghost', function () { visitMap(p.map); }) : null);
 }
 /* In a location's fields: which map it is on, and where it leads. */
